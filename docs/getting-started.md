@@ -64,8 +64,23 @@ Cross-Origin-Resource-Policy: same-origin
 - **CORP** is needed because COEP `require-corp` also applies to same-origin sub-resource fetches
   (worker scripts included), and Chrome rejects those without an explicit CORP header.
 
-Missing any one of the three breaks the boot. `examples/app-builder/public/_headers` in the bolo
-repo is a working reference for a Cloudflare Pages-style deploy; copy its pattern for your host.
+Missing any one of the three breaks the boot. If you build with
+`@bolojs/vite-preset`, this is done for you: the preset emits a `_headers`
+file (Cloudflare Pages / Netlify format) into your build output and sends the
+same headers on its dev and preview servers, so dev and production agree.
+Otherwise, `examples/app-builder/public/_headers` in the bolo repo is a
+working reference for a Cloudflare Pages-style deploy; copy its pattern for
+your host.
+
+## Service worker
+
+bolo's network sandbox is a ServiceWorker that intercepts the app origin. It
+must be served as real JavaScript at the app root (`/sw.js`): a 404 falls
+through to your host's HTML fallback and the browser rejects the MIME type,
+leaving containers with no sandbox. `@bolojs/vite-preset` emits `sw.js` into
+the build output and serves it on the dev server automatically; the script is
+generated from the sandbox protocol source in `packages/sw-sandbox/src/sw.ts`,
+so there is one implementation to keep in sync.
 
 ## Run the demo
 

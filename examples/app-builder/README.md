@@ -65,14 +65,12 @@ page. Do not flip that flag on for a chat-driven code generator: it would
 let AI-authored code read/write this page's cookies, localStorage (including
 the API key above), and DOM.
 
-## Known debt
+## Service worker + headers
 
-`public/sw.js` is a **copied**, not built, service worker script (mirrors
-`apps/site/landing/public/sw.js`). `@bolojs/sandbox`'s `SWSandbox`
-registers the service worker as a classic (non-`type: "module"`) script, but
-`packages/sw-sandbox/src/sw.ts` is written as an ES module (`export function
-initSW(...)`) — shipping its build output directly would be invalid in a
-classic worker context. Properly fixing this (e.g. a bundled classic-script
-entry point built from `packages/sw-sandbox`) is generic infrastructure any
-consumer of the sandbox would benefit from, so it's left as follow-up
-project work rather than being bolted onto this example.
+`public/sw.js` and `public/_headers` used to be hand-copied here. They are
+now generated: `@bolojs/vite-preset`'s `bolojsHostConfigPlugin()` (part of
+`bolojsPreset()`) serves `/sw.js` in dev, and emits `sw.js` plus `_headers`
+into `dist/` at build time, both derived from `packages/sw-sandbox/src/sw.ts`
+via `packages/sw-sandbox/scripts/build-classic-sw.mjs`. The preset's dev
+server also sends the same COOP/COEP/CORP header set the `_headers` file
+asks a static host for.
