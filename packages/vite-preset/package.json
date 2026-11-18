@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@bolojs/node-web-shims": "workspace:*",
+    "@bolojs/sandbox": "workspace:*",
     "vite-plugin-node-polyfills": "^0.28.0"
   },
   "peerDependencies": {
