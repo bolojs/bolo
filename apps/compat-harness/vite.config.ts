@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, searchForWorkspaceRoot, type Plugin } from "vite";
 import { nodePolyfills } from "vite-plugin-node-polyfills";
 import { nodeWebShims } from "@bolojs/node-web-shims/vite-plugin";
 
@@ -21,16 +21,24 @@ const requireFromApp = createRequire(import.meta.url);
 
 // Absolute path to the installed `@rolldown/browser` package's `dist/` dir.
 // The harness publishes it to the container's bundler as a same-origin URL
-// (`/__rolldownBrowserUrl` seam in packages/wasm-registry/src/bundle.ts) so
-// bare `rolldown` imports — vite 8.x statically imports the native package,
-// which has no browser binding — resolve to the browser build instead.
-// Resolved from wasm-registry's scope (it owns the dependency); the
-// pnpm store path changes with the installed version, so resolve it at
+// (`__rolldownBrowserUrl` seam in packages/wasm-registry/src/bundle.ts) so
+// bare `rolldown` imports — vite 8.x statically imports the native `rolldown`
+// package, which has no browser binding and dies at module init — resolve to
+// the browser build instead. Serving it from this origin (Vite's `/@fs/`
+// prefix, kept un-pre-bundled via optimizeDeps.exclude) keeps
+// `import.meta.url` resolvable for its WASI worker, which a cross-origin
+// (esm.sh) URL cannot do.
+//
+// Resolved from wasm-registry's scope (it owns the dependency); the pnpm
+// store path changes with the installed version, so resolve it at
 // config-load time rather than hardcoding it.
-const rolldownBrowserDist = path.dirname(
+const rolldownBrowserDist = path.join(
+  path.dirname(
   createRequire(
     fileURLToPath(new URL("../../packages/wasm-registry/package.json", import.meta.url)),
   ).resolve("@rolldown/browser/package.json"),
+  ),
+  "dist",
 );
 
 // vite-plugin-node-polyfills@0.28.0 injects internal imports
@@ -52,8 +60,46 @@ const resolvePolyfillsShim = (): Plugin => ({
   },
 });
 
+// Rewrite the browser dist's Node-only internal import chains to their
+// `.browser` equivalents (the `browser` condition only applies to Vite's
+// *own* resolver, not to files served raw via /@fs/):
+// - `shared/parse-BOsKGaik.mjs` (the parseAst chain) → imports
+//   `rolldown-binding.wasi.cjs` (native napi CJS) which has no browser
+//   binding; point it at `rolldown-binding.wasi-browser.js` instead.
+// - `utils-index.browser.mjs` imports `node:fs`/`node:events` for its
+//   watcher helpers — dead code paths behind feature checks, but the static
+//   import still has to parse in the browser realm, so route them to the
+//   harness's own shims.
+const browserChainRewrite = (): Plugin => ({
+  name: "rewrite-rolldown-browser-chains",
+  transform(code, id) {
+    if (!id.includes("@rolldown/browser/dist")) return null;
+    let out = code;
+    const bare = id.split("?")[0];
+    if (bare.endsWith("shared/parse-BOsKGaik.mjs")) {
+      out = out.replace(
+        /from "\.\.\/rolldown-binding\.wasi\.cjs"/,
+        'from "../rolldown-binding.wasi-browser.js"',
+      );
+    } else if (bare.endsWith("utils-index.browser.mjs")) {
+      // Watcher helpers import node builtins for feature-probed code paths
+      // that never run in the browser — route to unenv so the static import
+      // parses in the browser realm.
+      out = out
+        .replace(
+          /from "node:fs"/,
+          'from "/src/rolldown-node-fs-stub.mjs"',
+        )
+        .replace(/from "node:events"/, `from "${shimsDir}events.js"`);
+    }
+    if (out !== code) return { code: out, map: null };
+    return null;
+  },
+});
+
 export default defineConfig({
   plugins: [
+    browserChainRewrite(),
     resolvePolyfillsShim(),
     nodeWebShims(),
     nodePolyfills({
@@ -81,7 +127,13 @@ export default defineConfig({
     // the pnpm store, outside the app root — allow Vite's `/@fs/` file-serving
     // to reach it so the container's bundler can import @rolldown/browser
     // same-origin.
-    fs: { allow: ["node_modules/@rolldown/browser/dist", rolldownBrowserDist] },
+    fs: {
+      allow: [
+        searchForWorkspaceRoot(process.cwd()),
+        "node_modules/@rolldown/browser/dist",
+        rolldownBrowserDist,
+      ],
+    },
     headers: {
       "Cross-Origin-Opener-Policy": "same-origin",
       "Cross-Origin-Embedder-Policy": "credentialless",
