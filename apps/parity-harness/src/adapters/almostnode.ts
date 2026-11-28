@@ -20,6 +20,7 @@ export const createAlmostnodeAdapter = (): RuntimeAdapter => {
 
   const adapter: RuntimeAdapter = {
     id: "almostnode",
+    root: "",
     boot: async () => {
       container = createContainer(containerOptions());
     },

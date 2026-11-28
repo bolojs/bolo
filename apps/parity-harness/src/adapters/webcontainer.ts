@@ -15,6 +15,7 @@ export const createWebContainerAdapter = (): RuntimeAdapter => {
 
   return {
     id: "webcontainer",
+    root: "/project",
     boot: async () => {
       // WebContainer.boot() rejects outside a cross-origin-isolated page —
       // report that as unsupported so the cell explains itself.

@@ -34,6 +34,13 @@ export interface ProcHandle {
 
 export interface RuntimeAdapter {
   readonly id: RuntimeId;
+  /**
+   * Absolute path of the runtime's working directory inside its virtual
+   * filesystem. Probes build absolute paths from it so the same probe text
+   * works on runtimes whose root differs (bolo: /home/parity, WebContainers:
+   * /project, almostnode: /).
+   */
+  readonly root: string;
   /** Boots the runtime to interactive state. Timed by the runner. */
   boot(): Promise<void>;
   /** Mounts a file tree into the runtime's filesystem root. */

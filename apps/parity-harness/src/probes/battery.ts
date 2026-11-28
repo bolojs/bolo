@@ -4,6 +4,9 @@
  * Probes are data: each entry declares id/stage/timeout/fixture and a run()
  * body. Adding a probe means adding an entry here (or in a sibling file);
  * the runner and report need no changes.
+ *
+ * All probe paths are relative to `adapter.root`; helpers join them so the
+ * same probe text runs against runtimes with different working directories.
  */
 import type { ProbeDefinition, RuntimeAdapter } from "../types.js";
 import { UnsupportedError } from "../types.js";
@@ -34,11 +37,8 @@ const runToExit = async (
       reject(new Error(`spawn ${cmd} ${args.join(" ")} timed out after ${timeoutMs}ms`));
     }, timeoutMs),
   );
-  const [output, exitCode] = await Promise.race([
-    Promise.all([readAll(proc.output), proc.exit]),
-    timeout,
-  ]);
-  return { output, exitCode };
+  const result = await Promise.race([Promise.all([readAll(proc.output), proc.exit]), timeout]);
+  return { output: result[0], exitCode: result[1] };
 };
 
 const REACT_VERSION = "19.1.1";
@@ -65,29 +65,31 @@ export const PROBES: ProbeDefinition[] = [
     name: "fs write/read/readdir/stat semantics",
     stage: "fs",
     description:
-      "Write a file, read it back byte-for-byte, list its directory, and stat it. Asserts content round-trip, directory listing contains the entry, and stat reports a regular file with the right size.",
+      "Mount a small tree, then run a node script that reads it back, lists the directory, and stats the file. Asserts content round-trip, directory listing, and stat semantics.",
     timeoutMs: 30_000,
     fixture: {
-      "probe-fs": { directory: {} },
+      "probe-fs/data.txt": { file: { contents: "hello-parity" } },
+      "probe-fs/nested/inner.txt": { file: { contents: "inner" } },
     },
     run: async ({ adapter }) => {
-      await adapter.mount({
-        "probe-fs/data.txt": { file: { contents: "hello-parity" } },
-        "probe-fs/nested/inner.txt": { file: { contents: "inner" } },
-      });
-      // Verify through the runtime itself, not the adapter's private fs:
-      // run a node script that exercises node:fs against the mounted tree.
-      const script = `
+      const root = adapter.root;
+      const check = `
 const fs = require('node:fs');
-const data = fs.readFileSync('/probe-fs/data.txt', 'utf8');
+const dir = ${JSON.stringify(`${root}/probe-fs`)};
+const data = fs.readFileSync(dir + '/data.txt', 'utf8');
 console.log('roundtrip:', data === 'hello-parity');
-const entries = fs.readdirSync('/probe-fs');
+const entries = fs.readdirSync(dir);
 console.log('readdir:', entries.includes('data.txt') && entries.includes('nested'));
-const st = fs.statSync('/probe-fs/data.txt');
+const st = fs.statSync(dir + '/data.txt');
 console.log('stat:', st.isFile() && st.size === 12);
 `;
-      await adapter.mount({ "probe-fs/check.js": { file: { contents: script } } });
-      const { output, exitCode } = await runToExit(adapter, "node", ["/probe-fs/check.js"], 20_000);
+      await adapter.mount({ "probe-fs/check.js": { file: { contents: check } } });
+      const { output, exitCode } = await runToExit(
+        adapter,
+        "node",
+        [`${root}/probe-fs/check.js`],
+        20_000,
+      );
       if (exitCode !== 0) throw new Error(`fs probe exited ${exitCode}: ${output.slice(0, 300)}`);
       const missing = ["roundtrip: true", "readdir: true", "stat: true"].filter(
         (s) => !output.includes(s),
@@ -104,14 +106,14 @@ console.log('stat:', st.isFile() && st.size === 12);
       "Register a watcher on a directory, write a file into it, and assert a watch event with the right filename arrives within the deadline. Runtimes without watch support report unsupported.",
     timeoutMs: 30_000,
     run: async ({ adapter }) => {
+      const root = adapter.root;
       await adapter.mount({ "probe-watch/.keep": { file: { contents: "" } } });
-      // Watch from inside the runtime: the script registers fs.watch, then a
-      // second mount writes the file, and the script prints what it saw.
       const script = `
 const fs = require('node:fs');
+const dir = ${JSON.stringify(`${root}/probe-watch`)};
 let seen = null;
 try {
-  fs.watch('/probe-watch', (event, filename) => { seen = event + ':' + filename; });
+  fs.watch(dir, (event, filename) => { seen = event + ':' + filename; });
 } catch (e) {
   console.log('watch-error:' + e.message);
   process.exit(3);
@@ -122,7 +124,7 @@ setTimeout(() => {
 }, 1500);
 `;
       await adapter.mount({ "probe-watch/watch.js": { file: { contents: script } } });
-      const proc = await adapter.spawn("node", ["/probe-watch/watch.js"]);
+      const proc = await adapter.spawn("node", [`${root}/probe-watch/watch.js`]);
       // Give the watcher a moment to register, then trigger a change.
       await new Promise((r) => setTimeout(r, 500));
       await adapter.mount({ "probe-watch/trigger.txt": { file: { contents: "x" } } });
@@ -132,10 +134,11 @@ setTimeout(() => {
           reject(new Error("watch probe timed out"));
         }, 20_000),
       );
-      const [output, exitCode] = await Promise.race([
+      const result = await Promise.race([
         Promise.all([readAll(proc.output), proc.exit]),
         timeout,
       ]);
+      const [output, exitCode] = result;
       if (exitCode === 3) throw new UnsupportedError(`fs.watch threw: ${output.slice(0, 200)}`);
       if (exitCode === 4) throw new Error("no watch event delivered within 1.5s");
       if (!output.includes("event:")) throw new Error(`unexpected output: ${output.slice(0, 200)}`);
@@ -147,7 +150,7 @@ setTimeout(() => {
     name: `install pinned react@${REACT_VERSION} + react-dom`,
     stage: "install",
     description:
-      "Install the pinned react and react-dom fixture via the runtime's own package manager, then require/import react from a script and assert the version matches the pin.",
+      "Install the pinned react and react-dom fixture via the runtime's own package manager, then require react from a script and assert the version matches the pin.",
     timeoutMs: 180_000,
     fixture: reactViteProject(REACT_VERSION),
     run: async ({ adapter }) => {
@@ -174,28 +177,28 @@ console.log('react-version:' + react.version);
   },
   {
     id: "PARITY-N005",
-    name: "vite dev server boot to first byte",
+    name: "dev server boot to first byte",
     stage: "dev-server",
     description:
-      "With the react fixture installed, start `vite` and measure time from spawn to the first HTTP byte served by the dev server (via the runtime's port/server-ready event or virtual URL fetch).",
+      "Start a dev server (`vite` where the runtime supports it, the runtime's built-in preview otherwise) after installing the react fixture, and measure spawn-to-first-HTTP-byte.",
     timeoutMs: 180_000,
     run: async ({ adapter }) => {
-      const proc = await adapter.spawn("npm", ["run", "dev"]);
       const start = performance.now();
-      // Wait for any output that looks like a ready banner, then probe the
-      // virtual URL. Adapters expose the dev-server URL via the port event;
-      // the generic path fetches the runtime's preview URL once announced.
+      const proc = await adapter.spawn("npm", ["run", "dev"]);
+      // The dev server announces itself in stdout (vite prints a Local: URL;
+      // bolo's built-in preview prints its own banner). Probe the first URL
+      // that appears once the banner says ready.
       const ready = new Promise<string>((resolve, reject) => {
         const reader = proc.output.getReader();
         let buf = "";
-        const timer = setTimeout(() => reject(new Error("vite ready banner timeout")), 120_000);
-        const pump = async () => {
+        const timer = setTimeout(() => reject(new Error("dev server ready banner timeout")), 120_000);
+        const pump = async (): Promise<void> => {
           for (;;) {
             const { done, value } = await reader.read();
             if (done) break;
             buf += value;
             const m = buf.match(/https?:\/\/[^\s]+/);
-            if (m && /ready in|Local:/i.test(buf)) {
+            if (m && /ready in|Local:|server running|preview/i.test(buf)) {
               clearTimeout(timer);
               resolve(m[0]);
               return;
@@ -300,7 +303,7 @@ http.get(url, (res) => {
       await adapter.boot();
       const script = `
 const fs = require('node:fs');
-console.log('leaked:' + fs.existsSync('/leak-marker.txt'));
+console.log('leaked:' + fs.existsSync(${JSON.stringify(`${adapter.root}/leak-marker.txt`)}));
 `;
       await adapter.mount({ "check-leak.cjs": { file: { contents: script } } });
       const { output, exitCode } = await runToExit(adapter, "node", ["check-leak.cjs"], 30_000);

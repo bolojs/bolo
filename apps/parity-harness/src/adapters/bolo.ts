@@ -21,6 +21,7 @@ export const createBoloAdapter = (): RuntimeAdapter => {
 
   const adapter: RuntimeAdapter = {
     id: "bolo",
+    root: "/home/parity",
     boot: async () => {
       container = await boot({ workdirName: "/home/parity" });
     },
