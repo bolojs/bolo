@@ -1,0 +1,16 @@
+import { VfsBus } from "@bolojs/fs";
+import { PackageManager } from "@bolojs/pm";
+const vfs=new VfsBus(); const cwd="/home/web/app";
+vfs.hot.mkdirSync(cwd,{recursive:true});
+vfs.hot.writeFileSync(`${cwd}/package.json`,JSON.stringify({name:"p",version:"1.0.0"}));
+const pm=new PackageManager({vfs,cwd,stdout:()=>{},stderr:()=>{}});
+await pm.install(["rolldown"]);
+const nm=`${cwd}/node_modules/.bolo`;
+const ls=(d)=>{try{console.log(d.replace(cwd,"")+" -> "+vfs.hot.readdirSync(d).join(","))}catch(e){console.log(d.replace(cwd,"")+" ERR")}};
+ls(`${nm}/rolldown@1.3.2/node_modules/rolldown`);
+const pj=JSON.parse(vfs.hot.readFileSync(`${nm}/rolldown@1.3.2/node_modules/rolldown/package.json`,"utf8"));
+console.log("exports keys:", Object.keys(pj.exports||{}));
+console.log("main:", pj.main, "browser:", typeof pj.browser);
+console.log("opt:", JSON.stringify(pj.optionalDependencies||{}));
+ls(`${nm}/@rolldown`);
+for (const d of vfs.hot.readdirSync(`${nm}/@rolldown`)) ls(`${nm}/@rolldown/${d}`);

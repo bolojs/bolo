@@ -83,6 +83,14 @@ export interface ModuleShimOptions {
   /** Resolves a node builtin name (no `node:` prefix) to its live shim, if any. */
   readonly getShim: (builtin: string) => unknown;
   readonly nativeAddonLoader?: (modulePath: string, vfs: VfsBus) => unknown;
+  /**
+   * Resolution root for bare-specifier requires whose `createRequire` base
+   * is not a VFS path. A bundled module calls
+   * `createRequire(import.meta.url)` — a blob: URL — so the walk up the
+   * `node_modules` chain cannot start there; the container's cwd (where the
+   * installed tree lives) is the correct base instead.
+   */
+  readonly cwd?: string;
 }
 
 /**
@@ -109,7 +117,7 @@ const CJS_EXTENSIONS = [".js", ".cjs"];
  * rather than a silent 404, per this codebase's compat-reporting contract.
  */
 export const createModuleShim = (options: ModuleShimOptions) => {
-  const { vfs, getShim, nativeAddonLoader } = options;
+  const { vfs, getShim, nativeAddonLoader, cwd } = options;
 
   /**
    * Node's `require.cache` is per-`Module` graph, but the browser runtime has
@@ -137,6 +145,86 @@ export const createModuleShim = (options: ModuleShimOptions) => {
       if (vfs.hot.existsSync(index)) return index;
     }
     return undefined;
+  };
+
+  /** Reads and parses a package.json, tolerating a missing or broken file. */
+  const readPackageJson = (dir: string): Record<string, unknown> => {
+    const path = joinPath(dir, "package.json");
+    if (!vfs.hot.existsSync(path)) return {};
+    try {
+      return JSON.parse(vfs.hot.readFileSync(path, "utf8") as string) as Record<string, unknown>;
+    } catch {
+      return {};
+    }
+  };
+
+  /**
+   * A package `exports` subpath lookup: only the plain string form is
+   * honoured (the `.` root and a literal subpath). Conditional export maps
+   * are already resolved by the bundler, so a package that reaches this
+   * path at runtime is one the bundler could not follow statically.
+   */
+  const resolveExportsSubpath = (
+    pkgJson: Record<string, unknown>,
+    pkgDir: string,
+    subpath: string,
+  ): string | undefined => {
+    const exportsField = pkgJson.exports;
+    if (!exportsField) return undefined;
+    const pick = (value: unknown): string | undefined => {
+      if (typeof value === "string") return value;
+      if (value && typeof value === "object" && !Array.isArray(value)) {
+        const map = value as Record<string, unknown>;
+        const root = map["."] ?? map;
+        if (typeof root === "string") return root;
+      }
+      return undefined;
+    };
+    const target = subpath
+      ? pick((exportsField as Record<string, unknown>)[subpath] ?? exportsField)
+      : pick(exportsField);
+    if (!target) return undefined;
+    return resolveCjsFile(joinPath(pkgDir, target));
+  };
+
+  /**
+   * Resolves a bare package specifier to a file in the installed
+   * `node_modules` tree, the way Node's own resolver would — with one
+   * browser-specific addition: the package's `browser` field (when it is a
+   * plain string) replaces the main entry, because the runtime IS a browser.
+   *
+   * Runtime `require()` of a package is rare but not exotic: napi-rs
+   * binding loaders (rolldown, and therefore vite) resolve their WASM
+   * binding through `require('@rolldown/binding-wasm32-wasi')` at module
+   * init, and that package ships only a browser build behind the `browser`
+   * field. Without this the require failed with "Cannot find native
+   * binding" — the napi loader catches every failure and reports the
+   * generic message, hiding the real cause.
+   */
+  const resolvePackageFile = (specifier: string, fromDir: string): string | undefined => {
+    const parts = specifier.split("/");
+    const name = specifier.startsWith("@") ? parts.slice(0, 2).join("/") : parts[0];
+    const subpath = specifier.startsWith("@") ? parts.slice(2).join("/") : parts.slice(1).join("/");
+    let dir = fromDir;
+    for (;;) {
+      const pkgDir = joinPath(dir, "node_modules", name);
+      if (vfs.hot.existsSync(pkgDir)) {
+        const pkgJson = readPackageJson(pkgDir);
+        const viaExports = subpath ? resolveExportsSubpath(pkgJson, pkgDir, subpath) : undefined;
+        if (viaExports) return viaExports;
+        if (!subpath) {
+          const browser = pkgJson.browser;
+          const main =
+            typeof browser === "string"
+              ? browser
+              : ((pkgJson.main as string | undefined) ?? "index.js");
+          const resolved = resolveCjsFile(joinPath(pkgDir, main)) ?? resolveCjsFile(joinPath(pkgDir, "index"));
+          if (resolved) return resolved;
+        }
+      }
+      if (dir === "/") return undefined;
+      dir = dirname(dir);
+    }
   };
 
   /**
@@ -179,6 +267,13 @@ export const createModuleShim = (options: ModuleShimOptions) => {
   };
 
   const createRequire = (filename: string) => {
+    // A bundled module's `createRequire(import.meta.url)` base is a blob:
+    // URL — not a VFS path — so bare-specifier resolution starts at the
+    // container cwd instead. A `/`-rooted filename keeps its own base.
+    const baseDir =
+      filename.startsWith("/") && vfs.hot.existsSync(filename.startsWith("/") ? filename : filename)
+        ? dirname(filename)
+        : (cwd ?? "/");
     const require = (specifier: string): unknown => {
       const bare = stripNodePrefix(specifier);
 
@@ -245,6 +340,13 @@ export const createModuleShim = (options: ModuleShimOptions) => {
         throw new Error(`Cannot find module "${specifier}" (resolved from "${filename}")`);
       }
 
+      // Bare npm specifier: resolve against the installed tree (with the
+      // browser entry). Node itself has no such limitation; the previous
+      // blanket DYNAMIC_REQUIRE error predates packages that need runtime
+      // require to boot (napi-rs WASM binding loaders — vite's rolldown).
+      const pkgFile = resolvePackageFile(stripNodePrefix(specifier), baseDir);
+      if (pkgFile !== undefined) return compileCjsModule(pkgFile);
+
       throw unsupportedError(
         "DYNAMIC_REQUIRE",
         `require("${specifier}") is not supported: dynamic require() of npm packages is not available in ` +
@@ -259,6 +361,11 @@ export const createModuleShim = (options: ModuleShimOptions) => {
         if (specifier.startsWith(".") || specifier.startsWith("/")) {
           return specifier.startsWith("/") ? specifier : joinPath(dirname(filename), specifier);
         }
+        // A bare package resolves against the installed tree — napi-rs
+        // binding loaders probe `require.resolve(pkg)` before requiring it
+        // and treat a MODULE_NOT_FOUND as "no binding for this platform".
+        const pkgFile = resolvePackageFile(bare, baseDir);
+        if (pkgFile !== undefined) return pkgFile;
         throw unsupportedError(
           "REQUIRE_RESOLVE",
           `require.resolve("${specifier}") is not supported for npm packages post-bundle.`,

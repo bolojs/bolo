@@ -1,0 +1,13 @@
+import { VfsBus } from "@bolojs/fs";
+import { PackageManager } from "@bolojs/pm";
+const vfs=new VfsBus(); const cwd="/home/web/app";
+vfs.hot.mkdirSync(cwd,{recursive:true});
+vfs.hot.writeFileSync(`${cwd}/package.json`,JSON.stringify({name:"p",version:"1.0.0"}));
+const pm=new PackageManager({vfs,cwd,stdout:()=>{},stderr:()=>{}});
+await pm.install(["@rolldown/browser"]);
+const nm=`${cwd}/node_modules/.bolo`;
+console.log(vfs.hot.readdirSync(nm));
+const base=`${nm}/@rolldown/browser@1.2.19/node_modules/@rolldown/browser`;
+const pj=JSON.parse(vfs.hot.readFileSync(`${base}/package.json`,"utf8"));
+console.log("exports:", JSON.stringify(pj.exports,null,1).slice(0,1500));
+console.log("files:", vfs.hot.readdirSync(base));

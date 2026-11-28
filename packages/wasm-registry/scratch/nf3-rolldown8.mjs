@@ -1,0 +1,15 @@
+import { VfsBus } from "@bolojs/fs";
+import { PackageManager } from "@bolojs/pm";
+const vfs=new VfsBus(); const cwd="/home/web/app";
+vfs.hot.mkdirSync(cwd,{recursive:true});
+vfs.hot.writeFileSync(`${cwd}/package.json`,JSON.stringify({name:"p",version:"1.0.0"}));
+const pm=new PackageManager({vfs,cwd,stdout:()=>{},stderr:()=>{}});
+await pm.install(["rolldown"]);
+const pkgDir=`${cwd}/node_modules/.bolo/rolldown@1.3.2/node_modules/rolldown`;
+const pj=JSON.parse(vfs.hot.readFileSync(`${pkgDir}/package.json`,"utf8"));
+console.log("exports['.']:", JSON.stringify(pj.exports["."],null,1));
+console.log("browser:", JSON.stringify(pj.browser));
+const f=`${pkgDir}/dist/shared/binding-CDFeuY-7.mjs`;
+const c=vfs.hot.readFileSync(f,"utf8");
+const i=c.indexOf("__napiWasiResolveCandidate = ");
+console.log("=== resolveCandidate:\n", c.slice(i, i+2000));

@@ -1,0 +1,11 @@
+import { VfsBus } from "@bolojs/fs";
+import { PackageManager } from "@bolojs/pm";
+const vfs=new VfsBus(); const cwd="/home/web/app";
+vfs.hot.mkdirSync(cwd,{recursive:true});
+vfs.hot.writeFileSync(`${cwd}/package.json`,JSON.stringify({name:"p",version:"1.0.0"}));
+const pm=new PackageManager({vfs,cwd,stdout:()=>{},stderr:()=>{}});
+await pm.install(["@rollup/wasm-node"]);
+const base="/home/web/app/node_modules/.bolo/@rollup/wasm-node@4.68.3/node_modules/@rollup/wasm-node/dist";
+const c = vfs.hot.readFileSync(base+"/native.js","utf8");
+console.log("LEN",c.length);
+console.log(c.slice(0,1500));

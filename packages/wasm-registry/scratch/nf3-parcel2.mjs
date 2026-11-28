@@ -1,0 +1,11 @@
+import { VfsBus } from "@bolojs/fs";
+import { PackageManager } from "@bolojs/pm";
+const vfs=new VfsBus(); const cwd="/home/web/app";
+vfs.hot.mkdirSync(cwd,{recursive:true});
+vfs.hot.writeFileSync(`${cwd}/package.json`,JSON.stringify({name:"p",version:"1.0.0"}));
+const pm=new PackageManager({vfs,cwd,stdout:()=>{},stderr:()=>{}});
+await pm.install(["parcel"]);
+const pj=JSON.parse(vfs.hot.readFileSync(`${cwd}/node_modules/.bolo/parcel@2.16.4/node_modules/parcel/package.json`,"utf8"));
+console.log("main:", pj.main, "module:", pj.module, "browser:", pj.browser);
+console.log("exports:", JSON.stringify(pj.exports,null,1).slice(0,800));
+console.log("bin:", JSON.stringify(pj.bin));

@@ -1,0 +1,13 @@
+import { VfsBus } from "@bolojs/fs";
+import { PackageManager } from "@bolojs/pm";
+const vfs=new VfsBus(); const cwd="/home/web/app";
+vfs.hot.mkdirSync(cwd,{recursive:true});
+vfs.hot.writeFileSync(`${cwd}/package.json`,JSON.stringify({name:"p",version:"1.0.0"}));
+const pm=new PackageManager({vfs,cwd,stdout:()=>{},stderr:()=>{}});
+await pm.install(["parcel"]);
+const f=`${cwd}/node_modules/.bolo/parcel@2.16.4/node_modules/parcel/lib/bin.js`;
+const c=vfs.hot.readFileSync(f,"utf8");
+console.log("len:", c.length);
+console.log("head:\n", c.slice(0,600));
+console.log("LOOKS_ESM:", /^\s*(?:import|export)\s/m.test(c));
+console.log("HAS_DEFAULT:", /\bexport\s+default\b|\bexport\s*\{[^}]*\bdefault\b/.test(c));

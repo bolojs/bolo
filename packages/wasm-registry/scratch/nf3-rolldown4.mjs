@@ -1,0 +1,13 @@
+import { VfsBus } from "@bolojs/fs";
+import { PackageManager } from "@bolojs/pm";
+const vfs=new VfsBus(); const cwd="/home/web/app";
+vfs.hot.mkdirSync(cwd,{recursive:true});
+vfs.hot.writeFileSync(`${cwd}/package.json`,JSON.stringify({name:"p",version:"1.0.0"}));
+const pm=new PackageManager({vfs,cwd,stdout:()=>{},stderr:()=>{}});
+await pm.install(["rolldown"]);
+const b=`${cwd}/node_modules/.bolo/rolldown@1.3.2/node_modules/rolldown/dist`;
+const ls=(d)=>{try{console.log(d.replace(cwd,"")+" -> "+vfs.hot.readdirSync(d).join(","))}catch(e){console.log(d.replace(cwd,"")+" ERR")}};
+ls(b); ls(`${b}/shared`);
+const idx= vfs.hot.readFileSync(`${b}/index.mjs`,"utf8");
+const m=idx.match(/binding[^\n]{0,200}/);
+console.log("INDEX head:\n", idx.slice(0,1500));

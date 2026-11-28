@@ -404,6 +404,9 @@ export const createLiveShimRegistry = (
     vfs: options.vfs,
     getShim: (name) => registry[name],
     nativeAddonLoader: options.nativeAddonLoader,
+    // Bare-specifier runtime requires resolve from the container cwd (the
+    // bundled code's own createRequire base is a blob: URL).
+    cwd: options.cwd,
   });
 
   return registry;

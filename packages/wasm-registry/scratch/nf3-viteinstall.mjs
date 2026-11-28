@@ -1,0 +1,10 @@
+import { VfsBus } from "@bolojs/fs";
+import { PackageManager } from "@bolojs/pm";
+const vfs=new VfsBus(); const cwd="/home/web/app";
+vfs.hot.mkdirSync(cwd,{recursive:true});
+vfs.hot.writeFileSync(`${cwd}/package.json`,JSON.stringify({name:"p",version:"1.0.0"}));
+const pm=new PackageManager({vfs,cwd,stdout:()=>{},stderr:()=>{}});
+await pm.install(["vite"]);
+const nm=`${cwd}/node_modules`;
+const walk=(d,p="")=>{for(const e of vfs.hot.readdirSync(d)){if(e===".bolo")continue;const f=`${d}/${e}`;let st;try{st=vfs.hot.statSync(f)}catch{continue}if(st.isDirectory())walk(f,p+"/"+e);else if(e.includes("binding")||f.includes("napi")||f.includes("rolldown"))console.log(p+"/"+e);}};
+walk(nm);
