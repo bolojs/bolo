@@ -27,16 +27,18 @@ export const createAlmostnodeAdapter = (): RuntimeAdapter => {
     mount: async (tree) => {
       if (!container) throw new Error("AlmostnodeAdapter: boot() must resolve before mount()");
       for (const [path, node] of Object.entries(tree)) {
+        // almostnode's VirtualFS rejects relative paths ("invalid file name").
+        const abs = path.startsWith("/") ? path : `/${path}`;
         if ("file" in node) {
-          container.vfs.mkdirSync(path.slice(0, path.lastIndexOf("/")) || "/", { recursive: true });
+          container.vfs.mkdirSync(abs.slice(0, abs.lastIndexOf("/")) || "/", { recursive: true });
           container.vfs.writeFileSync(
-            path,
+            abs,
             typeof node.file.contents === "string"
               ? node.file.contents
               : new TextDecoder().decode(node.file.contents),
           );
         } else {
-          container.vfs.mkdirSync(path, { recursive: true });
+          container.vfs.mkdirSync(abs, { recursive: true });
         }
       }
     },
@@ -86,6 +88,10 @@ export const createAlmostnodeAdapter = (): RuntimeAdapter => {
       };
       return handle;
     },
+    devServerUrl: () =>
+      Promise.reject(
+        new Error("almostnode dev server requires ServiceWorker bridge wiring (not in harness v0)"),
+      ),
     teardown: async () => {
       container = null;
     },

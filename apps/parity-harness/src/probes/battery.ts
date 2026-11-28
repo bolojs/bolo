@@ -53,7 +53,10 @@ export const PROBES: ProbeDefinition[] = [
     timeoutMs: 120_000,
     run: async ({ adapter }) => {
       // boot() already ran in the runner; verify interactivity with a trivial spawn.
-      const { output, exitCode } = await runToExit(adapter, "node", ["-e", "console.log('ok')"], 30_000);
+      // A mounted file is used instead of `node -e`: not every runtime
+      // supports inline eval (WebContainers' node has no `-e`).
+      await adapter.mount({ "probe-boot.cjs": { file: { contents: "console.log('ok');" } } });
+      const { output, exitCode } = await runToExit(adapter, "node", ["probe-boot.cjs"], 30_000);
       if (exitCode !== 0 || !output.includes("ok")) {
         throw new Error(`post-boot spawn failed: exit=${exitCode} output=${output.slice(0, 200)}`);
       }
@@ -83,11 +86,11 @@ console.log('readdir:', entries.includes('data.txt') && entries.includes('nested
 const st = fs.statSync(dir + '/data.txt');
 console.log('stat:', st.isFile() && st.size === 12);
 `;
-      await adapter.mount({ "probe-fs/check.js": { file: { contents: check } } });
+      await adapter.mount({ "probe-fs/check.cjs": { file: { contents: check } } });
       const { output, exitCode } = await runToExit(
         adapter,
         "node",
-        [`${root}/probe-fs/check.js`],
+        [`${root}/probe-fs/check.cjs`],
         20_000,
       );
       if (exitCode !== 0) throw new Error(`fs probe exited ${exitCode}: ${output.slice(0, 300)}`);
@@ -123,8 +126,8 @@ setTimeout(() => {
   process.exit(seen ? 0 : 4);
 }, 1500);
 `;
-      await adapter.mount({ "probe-watch/watch.js": { file: { contents: script } } });
-      const proc = await adapter.spawn("node", [`${root}/probe-watch/watch.js`]);
+      await adapter.mount({ "probe-watch/watch.cjs": { file: { contents: script } } });
+      const proc = await adapter.spawn("node", [`${root}/probe-watch/watch.cjs`]);
       // Give the watcher a moment to register, then trigger a change.
       await new Promise((r) => setTimeout(r, 500));
       await adapter.mount({ "probe-watch/trigger.txt": { file: { contents: "x" } } });
@@ -165,7 +168,7 @@ setTimeout(() => {
       }
       const check = `
 const react = require('react');
-console.log('react-version:' + react.version);
+console.log('react-version:' + (react.version || (react.default && react.default.version)));
 `;
       await adapter.mount({ "check-react.cjs": { file: { contents: check } } });
       const run = await runToExit(adapter, "node", ["check-react.cjs"], 30_000);
@@ -184,30 +187,12 @@ console.log('react-version:' + react.version);
     timeoutMs: 180_000,
     run: async ({ adapter }) => {
       const start = performance.now();
+      // bolo's `npm run dev` is a no-op that points at the built-in preview
+      // server (already live at boot); WebContainers/almostnode need a real
+      // `vite` spawn. The devServerUrl() adapter method abstracts the
+      // announcement either way.
       const proc = await adapter.spawn("npm", ["run", "dev"]);
-      // The dev server announces itself in stdout (vite prints a Local: URL;
-      // bolo's built-in preview prints its own banner). Probe the first URL
-      // that appears once the banner says ready.
-      const ready = new Promise<string>((resolve, reject) => {
-        const reader = proc.output.getReader();
-        let buf = "";
-        const timer = setTimeout(() => reject(new Error("dev server ready banner timeout")), 120_000);
-        const pump = async (): Promise<void> => {
-          for (;;) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            buf += value;
-            const m = buf.match(/https?:\/\/[^\s]+/);
-            if (m && /ready in|Local:|server running|preview/i.test(buf)) {
-              clearTimeout(timer);
-              resolve(m[0]);
-              return;
-            }
-          }
-        };
-        pump().catch(reject);
-      });
-      const url = await ready;
+      const url = await adapter.devServerUrl();
       const firstByte = await fetch(url, { method: "GET" });
       const ttfbMs = performance.now() - start;
       proc.kill();
@@ -239,10 +224,15 @@ console.log('react-version:' + react.version);
       "Run a script exercising node:path, node:fs, node:crypto, and node:events together and assert all four behave (path join, fs round-trip, crypto.randomUUID, EventEmitter emit/on).",
     timeoutMs: 60_000,
     fixture: {
-      "probe-node.js": { file: { contents: nodeScript() } },
+      "probe-node.cjs": { file: { contents: nodeScript() } },
     },
     run: async ({ adapter }) => {
-      const { output, exitCode } = await runToExit(adapter, "node", ["probe-node.js"], 45_000);
+      const { output, exitCode } = await runToExit(
+        adapter,
+        "node",
+        [`${adapter.root}/probe-node.cjs`],
+        45_000,
+      );
       if (exitCode !== 0) throw new Error(`exit ${exitCode}: ${output.slice(0, 300)}`);
       const missing = ["read: true", "event: true", "join: true"].filter((s) => !output.includes(s));
       if (missing.length > 0) throw new Error(`assertions failed: ${missing.join(", ")}`);
@@ -257,10 +247,10 @@ console.log('react-version:' + react.version);
       "Spawn `node exit7.js` (which calls process.exit(7)) and assert the parent's spawn handle resolves with exit code 7.",
     timeoutMs: 30_000,
     fixture: {
-      "exit7.js": { file: { contents: exitScript(7) } },
+      "exit7.cjs": { file: { contents: exitScript(7) } },
     },
     run: async ({ adapter }) => {
-      const { exitCode } = await runToExit(adapter, "node", ["exit7.js"], 20_000);
+      const { exitCode } = await runToExit(adapter, "node", ["exit7.cjs"], 20_000);
       if (exitCode !== 7) throw new Error(`expected exit 7, got ${exitCode}`);
       return { exitCode };
     },
@@ -283,7 +273,12 @@ http.get(url, (res) => {
 }).on('error', (e) => { console.log('error:' + e.message); process.exit(1); });
 `;
       await adapter.mount({ "probe-fetch.cjs": { file: { contents: script } } });
-      const { output, exitCode } = await runToExit(adapter, "node", ["probe-fetch.cjs"], 45_000);
+      const { output, exitCode } = await runToExit(
+        adapter,
+        "node",
+        [`${adapter.root}/probe-fetch.cjs`],
+        45_000,
+      );
       if (exitCode !== 0 || !output.includes("status:200")) {
         throw new Error(`fetch probe failed: exit=${exitCode} ${output.slice(0, 200)}`);
       }
@@ -306,7 +301,12 @@ const fs = require('node:fs');
 console.log('leaked:' + fs.existsSync(${JSON.stringify(`${adapter.root}/leak-marker.txt`)}));
 `;
       await adapter.mount({ "check-leak.cjs": { file: { contents: script } } });
-      const { output, exitCode } = await runToExit(adapter, "node", ["check-leak.cjs"], 30_000);
+      const { output, exitCode } = await runToExit(
+        adapter,
+        "node",
+        [`${adapter.root}/check-leak.cjs`],
+        30_000,
+      );
       if (exitCode !== 0) throw new Error(`check script failed: ${output.slice(0, 200)}`);
       if (output.includes("leaked:true")) throw new Error("state leaked across teardown/reboot");
       return { isolated: true };

@@ -47,6 +47,12 @@ export interface RuntimeAdapter {
   mount(tree: FileTree): Promise<void>;
   /** Spawns a command; used for `node`, `npm`, and dev servers. */
   spawn(cmd: string, args: string[]): Promise<ProcHandle>;
+  /**
+   * URL of the runtime's dev server, if it exposes one. Resolves with the
+   * first `server-ready` announcement (bolo's built-in vite preview, a
+   * WebContainers `npm run dev`, ...). Runtimes without a dev server reject.
+   */
+  devServerUrl(): Promise<string>;
   /** Shuts the runtime down and releases its workers/sandboxes. */
   teardown(): Promise<void>;
 }

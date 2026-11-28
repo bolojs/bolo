@@ -18,21 +18,56 @@ const toBoloTree = (tree: FileTree): FileSystemTree => {
 
 export const createBoloAdapter = (): RuntimeAdapter => {
   let container: BrowserContainer | null = null;
+  // The container's built-in vite preview server announces itself once, right
+  // after boot() resolves (the runtime defers the emit by a macrotask so
+  // post-boot listeners still see it). Keep the URL so devServerUrl() can
+  // answer immediately instead of waiting for an event that already fired.
+  let announcedUrl: string | null = null;
 
   const adapter: RuntimeAdapter = {
     id: "bolo",
     root: "/home/parity",
     boot: async () => {
       container = await boot({ workdirName: "/home/parity" });
+      container.on("server-ready", (_port, url) => {
+        announcedUrl = url;
+      });
     },
     mount: async (tree) => {
       if (!container) throw new Error("BoloAdapter: boot() must resolve before mount()");
-      await container.mount(toBoloTree(tree));
+      // container.mount() joins each key onto the workdir, so keys must be
+      // relative to the workdir root (no leading slash).
+      const relative: FileTree = {};
+      for (const [path, node] of Object.entries(tree)) {
+        relative[path.replace(/^\/+/, "")] = node;
+      }
+      await container.mount(toBoloTree(relative));
     },
     spawn: async (cmd, args) => {
       if (!container) throw new Error("BoloAdapter: boot() must resolve before spawn()");
       const proc = container.spawn(cmd, args);
       return { output: proc.output, exit: proc.exit, kill: () => proc.kill() };
+    },
+    devServerUrl: () => {
+      const current = container;
+      if (!current) return Promise.reject(new Error("BoloAdapter: not booted"));
+      if (announcedUrl) {
+        const base = announcedUrl.endsWith("/") ? announcedUrl : `${announcedUrl}/`;
+        return Promise.resolve(`${base}index.html`);
+      }
+      return new Promise<string>((resolve, reject) => {
+        const timer = setTimeout(() => {
+          unsubscribe();
+          reject(new Error("bolo dev server: no server-ready within 30s"));
+        }, 30_000);
+        const unsubscribe = current.on("server-ready", (_port, url) => {
+          clearTimeout(timer);
+          unsubscribe();
+          announcedUrl = url;
+          const base = url.endsWith("/") ? url : `${url}/`;
+          resolve(`${base}index.html`);
+        });
+      });
     },
     teardown: async () => {
       const closing = container;
