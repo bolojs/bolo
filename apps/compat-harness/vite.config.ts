@@ -34,9 +34,9 @@ const requireFromApp = createRequire(import.meta.url);
 // config-load time rather than hardcoding it.
 const rolldownBrowserDist = path.join(
   path.dirname(
-  createRequire(
-    fileURLToPath(new URL("../../packages/wasm-registry/package.json", import.meta.url)),
-  ).resolve("@rolldown/browser/package.json"),
+    createRequire(
+      fileURLToPath(new URL("../../packages/wasm-registry/package.json", import.meta.url)),
+    ).resolve("@rolldown/browser/package.json"),
   ),
   "dist",
 );
@@ -86,10 +86,7 @@ const browserChainRewrite = (): Plugin => ({
       // that never run in the browser — route to unenv so the static import
       // parses in the browser realm.
       out = out
-        .replace(
-          /from "node:fs"/,
-          'from "/src/rolldown-node-fs-stub.mjs"',
-        )
+        .replace(/from "node:fs"/, 'from "/src/rolldown-node-fs-stub.mjs"')
         .replace(/from "node:events"/, `from "${shimsDir}events.js"`);
     }
     if (out !== code) return { code: out, map: null };
