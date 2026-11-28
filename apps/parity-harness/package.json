@@ -1,0 +1,35 @@
+{
+  "name": "@bolojs/parity-harness",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "bin": {
+    "parity-harness": "./bin/run.js"
+  },
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "portless run --name parity-harness --force vite",
+    "preview": "portless run --name parity-harness --force vite preview",
+    "run": "node bin/run.js",
+    "lint": "oxlint src bin",
+    "format": "oxfmt --check src bin",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@bolojs/log": "workspace:*",
+    "@bolojs/runtime": "workspace:*",
+    "@webcontainer/api": "1.6.4",
+    "almostnode": "0.2.14",
+    "playwright-core": "^1.61.1"
+  },
+  "devDependencies": {
+    "portless": "latest",
+    "typescript": "^6.0.3",
+    "vite": "^8.0.0",
+    "vite-plugin-node-polyfills": "^0.28.0"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}

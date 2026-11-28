@@ -1,0 +1,270 @@
+{
+  "$comment": "UX-level comparison between the WebContainers/StackBlitz embedding story and bolo's. Measurements marked `measured: true` come from the probe battery (apps/parity-harness/src/probes/battery.ts); the rest are documented requirements, not measurements. Honest tradeoffs only.",
+  "version": "0.1.0",
+  "asOf": "2026-11-28",
+  "sources": [
+    "https://webcontainers.io/guides/quickstart",
+    "https://webcontainers.io/api",
+    "https://bolojs.dev/docs/getting-started",
+    "https://bolojs.dev/docs/alternatives",
+    "node_modules/@webcontainer/api (1.6.4)",
+    "node_modules/almostnode (0.2.14)"
+  ],
+  "embedderRequirements": {
+    "webcontainer": {
+      "label": "WebContainers (@webcontainer/api 1.6.4) / StackBlitz",
+      "license": "Proprietary. Free for non-commercial use; commercial use requires a paid plan or a StackBlitz Enterprise agreement.",
+      "licenseKeyRequired": true,
+      "accountRequired": true,
+      "headersRequired": [
+        "Cross-Origin-Opener-Policy: same-origin",
+        "Cross-Origin-Embedder-Policy: require-corp",
+        "Cross-Origin-Resource-Policy: cross-origin"
+      ],
+      "notes": "The API key is a Stripe-purchased token embedded in the client bundle. Because it ships to the browser, it is a publishable secret: the documented mitigation is origin restriction, not secrecy. Commercial embedding also imposes StackBlitz branding terms."
+    },
+    "bolo": {
+      "label": "bolo (@bolojs/runtime 0.3.0)",
+      "license": "Apache-2.0",
+      "licenseKeyRequired": false,
+      "accountRequired": false,
+      "headersRequired": [
+        "Cross-Origin-Opener-Policy: same-origin",
+        "Cross-Origin-Embedder-Policy: require-corp",
+        "Cross-Origin-Resource-Policy: same-origin"
+      ],
+      "notes": "No key, no account, no per-embed pricing. Apache-2.0 permits commercial embedding without a separate agreement. Headers are the same shape as WebContainers' — cross-origin isolation is required either way because both need SharedArrayBuffer."
+    },
+    "almostnode": {
+      "label": "almostnode (0.2.14)",
+      "license": "MIT",
+      "licenseKeyRequired": false,
+      "accountRequired": false,
+      "headersRequired": [
+        "Cross-Origin-Embedder-Policy: credentialless (only for the cross-origin sandbox mode)"
+      ],
+      "notes": "Same-origin trusted-code mode needs no special headers. Cross-origin sandbox mode needs a separately deployed sandbox origin with CORS headers. No hardened untrusted-code isolation."
+    }
+  },
+  "useCases": [
+    {
+      "id": "UX-VITE",
+      "pattern": "Vite dev server with HMR",
+      "embedderSteps": {
+        "webcontainer": [
+          "Create a StackBlitz/WebContainers account and buy an API key",
+          "Embed the API key in the client bundle (it is public; restrict by origin)",
+          "Serve the embedder page with COOP/COEP/CORP headers",
+          "boot(), mount the project, spawn `npm run dev`",
+          "Listen for the `server-ready` event and point an iframe at the preview URL"
+        ],
+        "bolo": [
+          "Serve the embedder page with COOP/COEP/CORP headers",
+          "boot() from @bolojs/runtime",
+          "mount() the project tree",
+          "spawn('npm', ['run', 'dev'])",
+          "Listen for `server-ready` and point an iframe at the preview URL"
+        ]
+      },
+      "stepsToRunning": { "webcontainer": 5, "bolo": 4 },
+      "timings": {
+        "timeToFirstInteractive": { "webcontainer": "not published by the vendor", "bolo": "measured — see the boot column of PARITY-N001" },
+        "timeToFirstPreviewRender": { "webcontainer": "vendor claims ~2-5s startup (their own comparison page, unverified)", "bolo": "measured — see PARITY-N005" }
+      },
+      "capabilityDeltas": {
+        "boloWins": [
+          "No API key, no account, no per-embed commercial agreement",
+          "Apache-2.0 embedding terms with no vendor branding requirement",
+          "Self-hostable: the whole stack (VFS, SW proxy, shims) is in the repo"
+        ],
+        "webcontainerWins": [
+          "Real Node.js toolchain semantics (WASM-compiled Node), far deeper npm compat",
+          "Battle-tested embedding story with production support and docs",
+          "Native-ish toolchains work out of the box; bolo still needs a WASM seam for many CLI tools"
+        ],
+        "bothLack": [
+          "Neither runs native NAPI addons (WebContainers disables them with --no-addons)"
+        ]
+      }
+    },
+    {
+      "id": "UX-NEXT",
+      "pattern": "Next.js app (Pages Router)",
+      "embedderSteps": {
+        "webcontainer": [
+          "Account + API key + COOP/COEP headers",
+          "mount a Next.js project with the App or Pages Router",
+          "spawn `next dev`",
+          "Preview URL requires the dev server to bind a port; WebContainers exposes it via `server-ready`"
+        ],
+        "bolo": [
+          "COOP/COEP/CORP headers",
+          "boot() and mount() the project",
+          "Note: the stock `next` CLI does not run in bolo. Use @bolojs/next-server (Pages Router emulation) mounted at /__next/, or run a framework the bundler supports"
+        ]
+      },
+      "stepsToRunning": { "webcontainer": 4, "bolo": 4 },
+      "timings": {
+        "timeToFirstInteractive": { "webcontainer": "not published", "bolo": "not published" },
+        "timeToFirstPreviewRender": { "webcontainer": "not published", "bolo": "not published" }
+      },
+      "capabilityDeltas": {
+        "boloWins": [
+          "No key/account/licensing friction"
+        ],
+        "webcontainerWins": [
+          "The real `next dev` CLI runs (WASM Node), including App Router and Turbopack",
+          "Bolo's Next support is Pages Router only, client-rendered: no SSR, no App Router, no Turbopack"
+        ],
+        "bothLack": []
+      }
+    },
+    {
+      "id": "UX-EXPRESS",
+      "pattern": "Express-style HTTP server (node:http)",
+      "embedderSteps": {
+        "webcontainer": [
+          "Account + API key + COOP/COEP headers",
+          "mount a package.json with express",
+          "spawn `node server.js`",
+          "Preview via the server-ready URL"
+        ],
+        "bolo": [
+          "COOP/COEP/CORP headers",
+          "boot() and mount()",
+          "spawn('node', ['server.js']) — the node:http shim registers the server with the SW proxy",
+          "Preview via the server-ready URL (virtual host path)"
+        ]
+      },
+      "stepsToRunning": { "webcontainer": 4, "bolo": 4 },
+      "timings": {
+        "timeToFirstInteractive": { "webcontainer": "not published", "bolo": "measured — PARITY-N001" },
+        "timeToFirstPreviewRender": { "webcontainer": "not published", "bolo": "measured — PARITY-N009" }
+      },
+      "capabilityDeltas": {
+        "boloWins": [
+          "No licensing friction; server code runs in a client-side container the embedder fully controls"
+        ],
+        "webcontainerWins": [
+          "The full Node http stack and its ecosystem (middleware, proxying) behave as on a server"
+        ],
+        "bothLack": [
+          "No inbound TLS termination",
+          "No raw TCP/IP without a relay: bolo's net.connect/net.listen need a self-hosted WS/WebTransport relay"
+        ]
+      }
+    },
+    {
+      "id": "UX-AGENT",
+      "pattern": "Run untrusted AI-agent code in a sandbox",
+      "embedderSteps": {
+        "webcontainer": [
+          "Account + API key + COOP/COEP headers",
+          "boot() and spawn the agent entry file",
+          "Rely on WebContainers' own isolation model for the agent code"
+        ],
+        "bolo": [
+          "COOP/COEP/CORP headers",
+          "boot() with the default IframeSandbox (opaque-origin cross-origin iframe) — untrusted code is isolated from the embedder",
+          "Optionally pass the QuickJSSandbox backend (separate repo) for hard memory/CPU/stack caps that JavaScript cannot bypass",
+          "spawn('agent', ['run', 'file.js']) to route code into the untrusted tier"
+        ]
+      },
+      "stepsToRunning": { "webcontainer": 3, "bolo": 3 },
+      "timings": {
+        "timeToFirstInteractive": { "webcontainer": "not published", "bolo": "measured — PARITY-N001" },
+        "timeToFirstPreviewRender": { "webcontainer": "n/a", "bolo": "n/a" }
+      },
+      "capabilityDeltas": {
+        "boloWins": [
+          "Two explicit execution tiers in one API: trusted (V8 worker) and untrusted (iframe / QuickJS) — a first-class trust boundary, not a configuration flag",
+          "Hard resource caps available via a pluggable SandboxBackend, which JavaScript-level isolation cannot provide"
+        ],
+        "webcontainerWins": [
+          "Better Node compat for the agent code itself, so fewer shims to work around"
+        ],
+        "bothLack": [
+          "Neither gives a hard guarantee that agent code cannot exfiltrate via network egress; both allow outbound requests from the container"
+        ]
+      }
+    },
+    {
+      "id": "UX-PERSIST",
+      "pattern": "Persist user work across sessions",
+      "embedderSteps": {
+        "webcontainer": [
+          "Account + API key",
+          "Persist the VFS yourself (export the tree, or snapshot to your own storage)"
+        ],
+        "bolo": [
+          "COOP/COEP/CORP headers",
+          "VFS persists to OPFS automatically (hot memfs layer + OPFS cold layer)",
+          "Optionally container.checkpoint() to snapshot/restore a container generation"
+        ]
+      },
+      "stepsToRunning": { "webcontainer": 3, "bolo": 2 },
+      "timings": {
+        "timeToFirstInteractive": { "webcontainer": "not published", "bolo": "measured — PARITY-N001" },
+        "timeToFirstPreviewRender": { "webcontainer": "n/a", "bolo": "n/a" }
+      },
+      "capabilityDeltas": {
+        "boloWins": [
+          "OPFS persistence is on by default and needs no export/import dance",
+          "Checkpoint/restore exists at the container level, not just the file level"
+        ],
+        "webcontainerWins": [
+          "A mature, documented persistence story for StackBlitz-hosted projects"
+        ],
+        "bothLack": []
+      }
+    },
+    {
+      "id": "UX-EMBED-SIZE",
+      "pattern": "Embed size / page weight budget",
+      "embedderSteps": {
+        "webcontainer": [
+          "Ship @webcontainer/api (~2MB gzipped per the almostnode comparison table; unverified here)"
+        ],
+        "bolo": [
+          "Ship @bolojs/runtime plus its dependency graph; the same shim layer is used by other bolo packages"
+        ],
+        "almostnode": ["Ship almostnode (~250KB gzipped per its own README, vendor claim)"]
+      },
+      "stepsToRunning": { "webcontainer": 1, "bolo": 1 },
+      "timings": {
+        "timeToFirstInteractive": { "webcontainer": "vendor claims 2-5s", "bolo": "measured — PARITY-N001", "almostnode": "vendor claims instant" },
+        "timeToFirstPreviewRender": { "webcontainer": "not published", "bolo": "measured — PARITY-N005", "almostnode": "not published" }
+      },
+      "capabilityDeltas": {
+        "boloWins": [
+          "No proprietary runtime blob shipped to users",
+          "Tree-shakeable, per-module npm packages: an embedder that only needs the VFS does not pay for the runtime"
+        ],
+        "webcontainerWins": [
+          "A single well-tested bundle with predictable performance; the vendor's size figure is at least documented"
+        ],
+        "bothLack": [],
+        "almostnodeWins": ["Smallest bundle of the three by a wide margin"]
+      }
+    }
+  ],
+  "summary": {
+    "boloWins": [
+      "Zero licensing friction: Apache-2.0, no API key, no account, no per-embed pricing or branding terms",
+      "Self-hostable end to end — the VFS, the network proxy, and every shim are in the repo",
+      "An explicit trusted/untrusted execution split with pluggable hard resource caps",
+      "OPFS persistence and container-level checkpoint/restore by default"
+    ],
+    "boloLoses": [
+      "Node.js compatibility depth: partial shims versus WebContainers' WASM-compiled real Node",
+      "Toolchain polish: no real `next dev`, no App Router, no Turbopack, no SSR in the Next emulation",
+      "Ecosystem and documentation maturity: WebContainers has production support and framework docs sites depend on it",
+      "Unverified performance: this repo's own timings are not yet published, and vendor boot-time claims are not independently confirmed"
+    ],
+    "unresolved": [
+      "Vendor boot-time claims for WebContainers and almostnode are not independently measured in this harness; only bolo's numbers here are ours",
+      "Bundle-size figures for WebContainers come from a third-party comparison, not from a measurement done here",
+      "HMR roundtrip parity (PARITY-N006) is not yet implemented, so the HMR UX claim is unproven"
+    ]
+  }
+}

@@ -1,0 +1,119 @@
+/**
+ * Shared types for the parity harness.
+ *
+ * The results schema mirrors the compat harness / site data shape
+ * (`meta`, `columns`, `rows`) so the frontend rendering path can be reused:
+ * each row is one probe, each column one runtime, each cell one measurement.
+ */
+
+export type RuntimeId = "bolo" | "webcontainer" | "almostnode";
+
+export type CellStatus = "pass" | "fail" | "unsupported" | "skip" | "error";
+
+export interface FileTree {
+  [path: string]: FileNode | DirectoryNode;
+}
+
+export interface FileNode {
+  file: { contents: string | Uint8Array };
+}
+
+export interface DirectoryNode {
+  directory: FileTree;
+}
+
+/** Handle to a running process, normalized across runtimes. */
+export interface ProcHandle {
+  /** Combined stdout+stderr chunks as they arrive. */
+  output: ReadableStream<string>;
+  /** Resolves with the process exit code (may never resolve for servers). */
+  exit: Promise<number>;
+  /** Best-effort kill; runtimes that cannot kill resolve exit with -1. */
+  kill(): void;
+}
+
+export interface RuntimeAdapter {
+  readonly id: RuntimeId;
+  /** Boots the runtime to interactive state. Timed by the runner. */
+  boot(): Promise<void>;
+  /** Mounts a file tree into the runtime's filesystem root. */
+  mount(tree: FileTree): Promise<void>;
+  /** Spawns a command; used for `node`, `npm`, and dev servers. */
+  spawn(cmd: string, args: string[]): Promise<ProcHandle>;
+  /** Shuts the runtime down and releases its workers/sandboxes. */
+  teardown(): Promise<void>;
+}
+
+export interface ProbeDefinition {
+  /** Stable id, e.g. PARITY-N001. */
+  id: string;
+  /** Human label shown in the report. */
+  name: string;
+  /** What the probe asserts, one paragraph. */
+  description: string;
+  /** Probe category, used for grouping in the report. */
+  stage: "boot" | "fs" | "install" | "dev-server" | "runtime" | "network" | "lifecycle";
+  /** Files mounted before the probe runs (relative to the container root). */
+  fixture?: FileTree;
+  /** Per-probe deadline in ms. */
+  timeoutMs: number;
+  /**
+   * The probe body. Receives the booted adapter and helpers; returns the
+   * expected value, or throws to fail. `unsupported` errors mark the cell
+   * as a first-class unsupported rather than a failure.
+   */
+  run: (ctx: ProbeContext) => Promise<ProbeOutcome>;
+}
+
+export interface ProbeContext {
+  adapter: RuntimeAdapter;
+  /** Waits `ms`, plus runs `until` every 50ms until it resolves or deadline. */
+  deadlineMs: number;
+}
+
+/** A probe either returns data or throws {UnsupportedError} / any error. */
+export type ProbeOutcome = Record<string, unknown>;
+
+export class UnsupportedError extends Error {
+  constructor(reason: string) {
+    super(reason);
+    this.name = "UnsupportedError";
+  }
+}
+
+export interface ProbeCell {
+  status: CellStatus;
+  /** ms from probe start to completion; absent for unsupported/skip. */
+  durationMs?: number;
+  /** Probe-produced measurement payload (timings, output samples). */
+  data?: Record<string, unknown>;
+  note?: string;
+}
+
+export interface ProbeRow {
+  id: string;
+  name: string;
+  stage: string;
+  description: string;
+  cells: Record<RuntimeId, ProbeCell>;
+}
+
+export interface ParityColumn {
+  key: RuntimeId;
+  label: string;
+  version: string;
+  measured: boolean;
+}
+
+export interface ParityReport {
+  meta: {
+    generatedAt: string;
+    harness: string;
+    userAgent: string;
+    crossOriginIsolated: boolean;
+  };
+  columns: ParityColumn[];
+  rows: ProbeRow[];
+  /** Aggregate timing comparison per runtime (boot, first preview, etc). */
+  timings: Record<RuntimeId, Record<string, number>>;
+}
