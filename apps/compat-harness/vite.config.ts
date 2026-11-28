@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import { nodePolyfills } from "vite-plugin-node-polyfills";
@@ -17,6 +18,21 @@ const requireFromNodeWebShims = createRequire(
 const streamPromisesShim = requireFromNodeWebShims.resolve("unenv/node/stream/promises");
 
 const requireFromApp = createRequire(import.meta.url);
+
+// Absolute path to the installed `@rolldown/browser` package's `dist/` dir.
+// The harness publishes it to the container's bundler as a same-origin URL
+// (`/__rolldownBrowserUrl` seam in packages/wasm-registry/src/bundle.ts) so
+// bare `rolldown` imports — vite 8.x statically imports the native package,
+// which has no browser binding — resolve to the browser build instead.
+// Resolved from wasm-registry's scope (it owns the dependency); the
+// pnpm store path changes with the installed version, so resolve it at
+// config-load time rather than hardcoding it.
+const rolldownBrowserDist = path.dirname(
+  createRequire(
+    fileURLToPath(new URL("../../packages/wasm-registry/package.json", import.meta.url)),
+  ).resolve("@rolldown/browser/package.json"),
+);
+
 // vite-plugin-node-polyfills@0.28.0 injects internal imports
 // (`vite-plugin-node-polyfills/shims/buffer` etc.) that Rollup's commonjs
 // plugin under Vite 6 can't resolve (tries to open the path as a literal file).
@@ -50,16 +66,22 @@ export default defineConfig({
   // IIFE which can't host TLA — emit ES workers instead so Rollup keeps it.
   // ponytail: top-level Vite config in v8, not nested under `build`.
   worker: { format: "es" },
+  // The absolute path to the installed @rolldown/browser `dist/` dir, injected
+  // into the page so the harness can publish the same-origin URL the
+  // container's bundler uses to alias bare `rolldown` imports
+  // (see src/main.ts and packages/wasm-registry/src/bundle.ts).
+  define: {
+    __rolldownBrowserDist: JSON.stringify(rolldownBrowserDist),
+  },
   // rolldown/browser's WASI+threads binary needs SharedArrayBuffer, which
   // requires cross-origin isolation — without these headers it traps with
   // a bare "unreachable" WASM RuntimeError on every bundleEntry() call.
   server: {
-    headers: {
-      "Cross-Origin-Opener-Policy": "same-origin",
-      "Cross-Origin-Embedder-Policy": "credentialless",
-    },
-  },
-  preview: {
+    // The injected `__rolldownBrowserDist` path (see src/main.ts) points into
+    // the pnpm store, outside the app root — allow Vite's `/@fs/` file-serving
+    // to reach it so the container's bundler can import @rolldown/browser
+    // same-origin.
+    fs: { allow: ["node_modules/@rolldown/browser/dist", rolldownBrowserDist] },
     headers: {
       "Cross-Origin-Opener-Policy": "same-origin",
       "Cross-Origin-Embedder-Policy": "credentialless",

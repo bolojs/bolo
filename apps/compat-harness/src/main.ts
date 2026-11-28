@@ -8,6 +8,8 @@ import { PARTIAL_CHANNEL, PARTIAL_CHANNEL_NAME_GLOBAL } from "./partial-channel.
 declare global {
   // eslint-disable-next-line no-var
   var __preferLocalBundler: boolean | undefined;
+  // eslint-disable-next-line no-var
+  var __rolldownBrowserUrl: string | undefined;
 }
 
 // Loads @bolojs/registry's rolldown/browser + oxc-transform
@@ -17,6 +19,20 @@ declare global {
 // internal QA tool, never shipped to end users, so bundle size doesn't
 // matter here the way it does for apps/site/demo and apps/site/landing.
 globalThis.__preferLocalBundler = true;
+
+// Publish the same-origin URL where this dev server serves the
+// `@rolldown/browser` package directory, so `bundleEntry`'s rolldown-alias
+// plugin (packages/wasm-registry/src/bundle.ts) can rewrite bare `rolldown`
+// imports — vite 8.x statically imports the native `rolldown` package, which
+// has no browser binding and dies at module init. Serving the browser build
+// from this origin (Vite's `/@fs/` prefix, kept un-pre-bundled via
+// optimizeDeps.exclude) keeps `import.meta.url` resolvable for its WASI
+// worker, which a cross-origin (esm.sh) URL cannot do.
+//
+// `__rolldownBrowserDist` is injected by vite.config.ts (an absolute path to
+// the installed package's `dist/` dir, resolved from wasm-registry's scope).
+declare const __rolldownBrowserDist: string;
+globalThis.__rolldownBrowserUrl = `${location.origin}/@fs${__rolldownBrowserDist}`;
 
 export interface ExecResult {
   exitCode: number;
