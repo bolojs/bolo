@@ -123,6 +123,49 @@ export const createModuleShim = (options: ModuleShimOptions) => {
    * VFS. Node's resolution tries the exact path first, then the extension
    * list (`.js`, `.json`, `.node`), then `<dir>/index.js`.
    */
+  /**
+   * Resolves a bare npm specifier ("picomatch", "lodash/merge") to an entry
+   * file in the VFS, walking ancestor node_modules directories from the
+   * requiring file (Node's resolution order). Reads the target package.json
+   * for `main` (falling back to `index.js`); `exports`-only packages are not
+   * followed here — dynamic require() of an exports-map package throws the
+   * DYNAMIC_REQUIRE error below, which is the honest outcome for packages
+   * whose public API the CJS loader cannot express.
+   */
+  const resolveBarePackageEntry = (specifier: string, from: string): string | undefined => {
+    const isScoped = specifier.startsWith("@");
+    const parts = specifier.split("/");
+    const name = isScoped ? parts.slice(0, 2).join("/") : parts[0];
+    const subpath = isScoped ? parts.slice(2) : parts.slice(1);
+    let dir = dirname(from);
+    for (;;) {
+      const pkgDir = joinPath(dir, "node_modules", name);
+      if (vfs.hot.existsSync(pkgDir)) {
+        if (subpath.length > 0) {
+          const target = joinPath(pkgDir, ...subpath);
+          const resolved = resolveCjsFile(target);
+          if (resolved !== undefined) return resolved;
+          return undefined;
+        }
+        let main = "index.js";
+        const pkgJsonPath = joinPath(pkgDir, "package.json");
+        if (vfs.hot.existsSync(pkgJsonPath)) {
+          try {
+            const pkgJson = JSON.parse(vfs.hot.readFileSync(pkgJsonPath, "utf8") as string) as {
+              main?: string;
+            };
+            if (typeof pkgJson.main === "string" && pkgJson.main !== "") main = pkgJson.main;
+          } catch {
+            // Malformed package.json — keep the index.js default.
+          }
+        }
+        return resolveCjsFile(joinPath(pkgDir, main));
+      }
+      if (dir === "/") return undefined;
+      dir = dirname(dir);
+    }
+  };
+
   const resolveCjsFile = (base: string): string | undefined => {
     const candidates = [base, ...CJS_EXTENSIONS.map((ext) => base + ext)];
     for (const candidate of candidates) {
@@ -178,7 +221,16 @@ export const createModuleShim = (options: ModuleShimOptions) => {
     return module.exports;
   };
 
-  const createRequire = (filename: string) => {
+  const createRequire = (filenameArg: string) => {
+    // Node's `createRequire` takes a *file path or file: URL*. Bundled
+    // packages call `createRequire(import.meta.url)`, and the bundler binds
+    // `import.meta.url` to a `file://` URL of the module's VFS path (see
+    // bundle.ts's import.meta.url rewrite) — so the URL form has to become a
+    // plain VFS path before any resolution (relative requires, node_modules
+    // ancestor walks) can use it.
+    const filename = filenameArg.startsWith("file://")
+      ? decodeURIComponent(filenameArg.slice("file://".length))
+      : filenameArg;
     const require = (specifier: string): unknown => {
       const bare = stripNodePrefix(specifier);
 
@@ -244,6 +296,16 @@ export const createModuleShim = (options: ModuleShimOptions) => {
         if (resolved !== undefined) return compileCjsModule(resolved);
         throw new Error(`Cannot find module "${specifier}" (resolved from "${filename}")`);
       }
+
+      // Bare npm specifier: resolve from the VFS's node_modules tree the way
+      // Node walks ancestor node_modules dirs from the requiring file, then
+      // compile the resolved entry (main → index fallback; ESM entry sources
+      // are still compiled as CJS — the wrapper tolerates `export` in the
+      // same way Node's loader never sees them here, so only CJS-shaped
+      // packages resolve cleanly, which is the common dynamic-require case:
+      // vite requires picomatch at runtime behind feature probes).
+      const pkgEntry = resolveBarePackageEntry(specifier, filename);
+      if (pkgEntry !== undefined) return compileCjsModule(pkgEntry);
 
       throw unsupportedError(
         "DYNAMIC_REQUIRE",
