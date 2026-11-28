@@ -270,6 +270,23 @@ export interface RawBundleSourceMap {
   readonly names?: string[];
 }
 
+/**
+ * Rewrites `import.meta.url` occurrences to a literal URL.
+ *
+ * A blind string replace breaks bundler-injected object literals — vite
+ * emits `"import.meta.url": importMetaUrlVarName` (a define map) where the
+ * key must stay a string but the value is an identifier. So only replace
+ * occurrences that are *not* immediately followed by a `:` (object key
+ * position) and not preceded by a quote (already a string key).
+ */
+const replaceImportMetaUrl = (code: string, url: string): string => {
+  const literal = JSON.stringify(url);
+  return code.replace(
+    /(^|[^"'\w$.])import\.meta\.url(?!\s*:)/g,
+    (_match, prefix: string) => `${prefix}${literal}`,
+  );
+};
+
 const dirname = (path: string): string => {
   const idx = path.lastIndexOf("/");
   return idx <= 0 ? "/" : path.slice(0, idx);
@@ -1188,6 +1205,16 @@ const vfsPlugin = (vfs: VfsBus, warnings?: string[]): Plugin => ({
     // Strip shebangs — `#!/usr/bin/env node` bin entries (dotenv, parcel) are
     // not parseable JS.
     if (contents.startsWith("#!")) contents = contents.replace(/^#![^\n]*(\n|$)/, "");
+    // Packages that capture `import.meta.url` (vite's package-dir probes,
+    // `createRequire(import.meta.url)`, `fileURLToPath(import.meta.url)`)
+    // assume a file: URL in Node — a blob: URL inside the bundle would make
+    // those `new URL(..., import.meta.url)` calls throw at module init.
+    // Bind it to a synthetic file: URL for the VFS path so the package-dir
+    // arithmetic (`new URL('../../..', import.meta.url)`, dirname, resolve)
+    // sees a well-formed absolute path under the VFS root.
+    if (contents.includes("import.meta.url")) {
+      contents = replaceImportMetaUrl(contents, `file://${id}`);
+    }
     // A `.js` file with CommonJS markers is CommonJS. Rolldown's own CJS
     // detection needs a `module.exports`/`exports.foo` write or a top-level
     // `return` — a file that only *requires* (parcel's `lib/bin.js`:
