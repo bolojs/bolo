@@ -2,26 +2,44 @@
 
 Branch: fix/vite-probe-rolldown
 
-## Plan
-Alias bare `rolldown` (+ subpaths) to a same-origin `@rolldown/browser` URL at
-bundle time via a new alias plugin in packages/wasm-registry/src/bundle.ts,
-driven by a globalThis.__rolldownBrowserUrl seam set by the host page.
-apps/compat-harness publishes the URL.
+## Result
+VITE PROBE PASSES (2 consecutive runs: 37.6s, 25.0s). The probe imports
+`vite` (8.4.0 installed by the harness) and asserts `typeof vite.createServer === 'function'`.
 
-## Subpath mapping (vite 8.1.5 imports: rolldown, /utils, /plugins, /parseAst, /experimental, /filter)
-- rolldown -> dist/index.browser.mjs
-- rolldown/utils -> dist/utils-index.browser.mjs
-- rolldown/plugins -> dist/plugins-index.browser.mjs
-- rolldown/parseAst -> dist/parse-ast-index.mjs
-- rolldown/experimental -> dist/experimental-index.browser.mjs
-- rolldown/filter -> dist/filter-index.mjs
+## What shipped
+1. `packages/wasm-registry/src/bundle.ts`
+   - `__rolldownBrowserUrl` global seam + `rolldownBrowserAliasPlugin`
+     (registered before vfsPlugin) rewrites bare `rolldown` + subpaths to the
+     host-served same-origin `@rolldown/browser` dist URL as EXTERNAL imports.
+   - `import.meta.url` in VFS modules is bound to a synthetic `file://` URL of
+     the module's VFS path (quote/key-aware rewrite) so package-dir probes and
+     `createRequire(import.meta.url)` see a well-formed absolute path instead
+     of the bundle's blob: URL.
+2. `apps/compat-harness/vite.config.ts` + `src/main.ts`
+   - Publishes `__rolldownBrowserUrl = origin + /@fs/<abs dist>` (resolved from
+     wasm-registry's scope at config load).
+   - `server.fs.allow` includes the workspace root + the pnpm-store dist dir.
+   - `browserChainRewrite` transform: `shared/parse-BOsKGaik.mjs` →
+     `rolldown-binding.wasi-browser.js` (the parseAst chain otherwise imports
+     the native CJS binding); `utils-index.browser.mjs` node:fs/node:events →
+     stub + shim.
+   - `src/rolldown-node-fs-stub.mjs`: throwing stubs for fs sync helpers the
+     browser build imports at module scope (watcher-only, never run).
+3. `packages/node-runtime-shims/src/module-shim.ts`
+   - `createRequire` accepts `file://` URLs (the bundler now emits them).
+   - Bare npm `require()` resolves from the VFS node_modules tree (ancestor
+     walk, main/index fallback) and compiles the CJS entry — vite's runtime
+     `require("picomatch")` now works.
 
-## Done
-- Design confirmed; vite import surface verified.
+## Verify loop
+- `flock /tmp/tsc.lock pnpm build` (registry, runtime-shims, harness) green.
+- Harness dev server: `npx vite --port 5199 --strictPort` (tmux session vitefix).
+- `node bin/cli.js --url http://localhost:5199 --packages "vite" --output /tmp/x.json`
+  → status pass.
 
-## In progress
-- bundle.ts alias plugin + compat-harness wiring.
-
-## Out of scope (ledger)
-- Follow-on vite probe failures after the rolldown fix: esbuild/yaml/jiti/tsx
-  MODULE_NOT_FOUND inside the container — separate resolution work.
+## Out of scope (ledgered, not fixed)
+- Bundle warnings for esbuild/yaml/jiti/tsx/@vitejs/devtools — optional deps
+  vite requires lazily; the probe passes without them. Fixing the require-time
+  MODULE_NOT_FOUND for those is separate work.
+- `optimizeDeps.esbuildOptions` deprecation warning in vite 8 (pre-existing).
+- `inlineDynamicImports` deprecation warning from rolldown (pre-existing).
