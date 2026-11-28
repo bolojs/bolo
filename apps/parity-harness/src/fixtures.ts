@@ -2,7 +2,7 @@
  * Shared file fixtures used by probes. Keep them minimal — probes mount
  * what they declare; these factories just avoid duplicating literals.
  */
-import type { FileTree } from "../types.js";
+import type { FileTree } from "./types.js";
 
 export const helloJs = (message: string): string => `console.log(${JSON.stringify(message)});
 `;

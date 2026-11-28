@@ -1,9 +1,30 @@
-import { defineConfig } from "vite";
+import { existsSync } from "node:fs";
+import { createRequire } from "node:module";
+import { defineConfig, type Plugin } from "vite";
 import { nodePolyfills } from "vite-plugin-node-polyfills";
 import { nodeWebShims } from "@bolojs/node-web-shims/vite-plugin";
 
+const requireFromApp = createRequire(import.meta.url);
+// vite-plugin-node-polyfills@0.28.0 injects internal imports
+// (`vite-plugin-node-polyfills/shims/buffer` etc.) that Rollup's commonjs
+// plugin under Vite 6+ can't resolve (tries to open the path as a literal
+// file). Pre-resolve them via a plugin hook that runs before commonjs.
+const resolvePolyfillsShim = (): Plugin => ({
+  name: "resolve-polyfills-shims",
+  enforce: "pre",
+  resolveId(source: string) {
+    if (source.startsWith("vite-plugin-node-polyfills/shims/")) {
+      const resolved = requireFromApp.resolve(source);
+      const esm = resolved.replace(/\.cjs$/, ".js");
+      return existsSync(esm) ? esm : resolved;
+    }
+    return null;
+  },
+});
+
 export default defineConfig({
   plugins: [
+    resolvePolyfillsShim(),
     nodeWebShims(),
     nodePolyfills({
       include: ["buffer"],

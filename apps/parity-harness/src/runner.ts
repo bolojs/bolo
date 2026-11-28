@@ -3,8 +3,8 @@
  * produces one cell per probe. Timing is measured per probe; unsupported is a
  * first-class state, distinct from fail.
  */
-import type { ProbeCell, ProbeDefinition, ProbeRow, RuntimeAdapter, RuntimeId } from "../types.js";
-import { UnsupportedError } from "../types.js";
+import type { ProbeCell, ProbeDefinition, ProbeRow, RuntimeAdapter, RuntimeId } from "./types.js";
+import { UnsupportedError } from "./types.js";
 
 export interface RuntimeRunResult {
   id: RuntimeId;

@@ -4,6 +4,7 @@
  * explicitly out of scope; the table is the deliverable.
  */
 import type { RuntimeAdapter } from "./types.js";
+import type { RuntimeRunResult } from "./runner.js";
 import { createBoloAdapter, createWebContainerAdapter, createAlmostnodeAdapter } from "./adapters/index.js";
 import { runBattery } from "./runner.js";
 import { buildReport, uxMatrixData } from "./report.js";
@@ -116,9 +117,9 @@ const renderUx = (): void => {
   uxEl.innerHTML = `<h2>UX comparison</h2><table><tr><th>runtime</th><th>license</th><th>required headers</th></tr>${reqRows}</table><h3>use cases</h3>${cases}${summary}`;
 };
 
-const runOne = async (factory: () => RuntimeAdapter): Promise<void> => {
+const runOne = async (factory: () => RuntimeAdapter): Promise<RuntimeRunResult> => {
   const adapter = factory();
-  return runBattery(adapter, PROBES).then((r) => r as never);
+  return runBattery(adapter, PROBES);
 };
 
 window.__parityHarness = {

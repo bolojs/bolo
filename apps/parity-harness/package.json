@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@bolojs/log": "workspace:*",
+    "@bolojs/node-web-shims": "workspace:*",
     "@bolojs/runtime": "workspace:*",
     "@webcontainer/api": "1.6.4",
     "almostnode": "0.2.14",

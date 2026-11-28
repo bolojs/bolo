@@ -7,29 +7,8 @@ import { WebContainer, type FileSystemTree, type WebContainerProcess } from "@we
 import type { ProcHandle, RuntimeAdapter } from "../types.js";
 import { UnsupportedError } from "../types.js";
 
-/** Combines a process's stdout+stderr into one stream (WC splits them). */
-const mergeStreams = (proc: WebContainerProcess): ReadableStream<string> =>
-  new ReadableStream<string>({
-    start(controller) {
-      const pump = async (reader: ReadableStreamDefaultReader<string>): Promise<void> => {
-        for (;;) {
-          const { done, value } = await reader.read();
-          if (done) return;
-          controller.enqueue(value);
-        }
-      };
-      pump(proc.output.getReader()).catch(() => {
-        try {
-          controller.close();
-        } catch {
-          /* already closed */
-        }
-      });
-      pump(proc.stderr.getReader()).catch(() => {
-        /* merged stream closed by the stdout pump */
-      });
-    },
-  });
+/** WC's `process.output` already merges stdout+stderr; pass it through. */
+const passthrough = (proc: WebContainerProcess): ReadableStream<string> => proc.output;
 
 export const createWebContainerAdapter = (): RuntimeAdapter => {
   let wc: WebContainer | null = null;
@@ -52,7 +31,7 @@ export const createWebContainerAdapter = (): RuntimeAdapter => {
       if (!wc) throw new Error("WebContainerAdapter: boot() must resolve before spawn()");
       const proc = await wc.spawn(cmd, args);
       const handle: ProcHandle = {
-        output: mergeStreams(proc),
+        output: passthrough(proc),
         exit: proc.exit,
         kill: () => {
           void proc.kill();

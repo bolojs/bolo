@@ -2,7 +2,7 @@
  * Report assembly — merges per-runtime rows into the shared meta/columns/rows
  * schema used by the compat site, so the frontend rendering path is reusable.
  */
-import type { ParityReport, ProbeRow, RuntimeId } from "../types.js";
+import type { ParityReport, ProbeRow, RuntimeId } from "./types.js";
 import type { RuntimeRunResult } from "./runner.js";
 import uxMatrix from "./ux-matrix.json" with { type: "json" };
 
@@ -40,7 +40,7 @@ export const buildReport = (runs: RuntimeRunResult[]): ParityReport => {
       measured: byRuntime.has(key),
     })),
     rows: [...merged.values()],
-    timings: Object.fromEntries(runs.map((r) => [r.id, r.timings])),
+    timings: Object.fromEntries(runs.map((r) => [r.id, r.timings])) as ParityReport["timings"],
   };
 };
 
