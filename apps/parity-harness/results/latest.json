@@ -1,0 +1,420 @@
+{
+  "meta": {
+    "generatedAt": "2026-11-29T03:08:47.924Z",
+    "harness": "@bolojs/parity-harness 0.1.0",
+    "userAgent": "Mozilla/5.0 (bolo; V8) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36",
+    "crossOriginIsolated": true,
+    "source": "apps/parity-harness (headless battery run, bin/run.js)"
+  },
+  "columns": [
+    {
+      "key": "bolo",
+      "label": "bolo (@bolojs/runtime)",
+      "version": "0.3.0",
+      "measured": true
+    },
+    {
+      "key": "webcontainer",
+      "label": "WebContainers (@webcontainer/api)",
+      "version": "1.6.4",
+      "measured": true
+    },
+    {
+      "key": "almostnode",
+      "label": "almostnode",
+      "version": "0.2.14",
+      "measured": true
+    }
+  ],
+  "rows": [
+    {
+      "id": "PARITY-N001",
+      "name": "cold boot to interactive",
+      "stage": "boot",
+      "description": "Boot the runtime from a cold page and measure wall time until spawn() is usable. The runner times boot(); this probe records the measurement and asserts it completed.",
+      "cells": {
+        "bolo": {
+          "status": "pass",
+          "durationMs": 1203,
+          "data": {
+            "interactive": true
+          },
+          "attempts": 1
+        },
+        "webcontainer": {
+          "status": "pass",
+          "durationMs": 3014,
+          "data": {
+            "interactive": true
+          },
+          "attempts": 1
+        },
+        "almostnode": {
+          "status": "pass",
+          "durationMs": 23,
+          "data": {
+            "interactive": true
+          },
+          "attempts": 1
+        }
+      }
+    },
+    {
+      "id": "PARITY-N002",
+      "name": "fs write/read/readdir/stat semantics",
+      "stage": "fs",
+      "description": "Mount a small tree, then run a node script that reads it back, lists the directory, and stats the file. Asserts content round-trip, directory listing, and stat semantics.",
+      "cells": {
+        "bolo": {
+          "status": "pass",
+          "durationMs": 452,
+          "data": {
+            "checks": 3
+          },
+          "attempts": 1
+        },
+        "webcontainer": {
+          "status": "pass",
+          "durationMs": 1004,
+          "data": {
+            "checks": 3
+          },
+          "attempts": 1
+        },
+        "almostnode": {
+          "status": "pass",
+          "durationMs": 12,
+          "data": {
+            "checks": 3
+          },
+          "attempts": 1
+        }
+      }
+    },
+    {
+      "id": "PARITY-N003",
+      "name": "fs.watch event delivery",
+      "stage": "fs",
+      "description": "Register fs.watch() watchers on a directory and on a file path, write a file into the directory from inside the runtime, and assert at least one watch event with the right filename arrives within the deadline. Records which watch granularity delivered the event (directory vs exact-path), because the runtimes differ there. Runtimes without watch support report unsupported.",
+      "cells": {
+        "bolo": {
+          "status": "pass",
+          "durationMs": 1878,
+          "data": {
+            "granularity": "file",
+            "output": "dir:none | file:add:/home/parity/probe-watch/trigger.txt | event:add:/home/parity/probe-watch/trigger.txt"
+          },
+          "attempts": 1
+        },
+        "webcontainer": {
+          "status": "unsupported",
+          "durationMs": 856,
+          "note": "fs.watch threw: watch-error:ENOENT: no such file or directory, watch '/home/3tswrme1ac75mgloqj3zqawavku6l8-ghm5/probe-watch/trigger.txt'\r\n",
+          "attempts": 1
+        },
+        "almostnode": {
+          "status": "pass",
+          "durationMs": 1503,
+          "data": {
+            "granularity": "directory",
+            "output": "dir:rename:trigger.txt | file:rename:trigger.txt | event:rename:trigger.txt"
+          },
+          "attempts": 1
+        }
+      }
+    },
+    {
+      "id": "PARITY-N004",
+      "name": "install pinned react@19.1.1 + react-dom",
+      "stage": "install",
+      "description": "Install the pinned react and react-dom fixture via the runtime's own package manager, then require react from a script and assert the version matches the pin.",
+      "cells": {
+        "bolo": {
+          "status": "pass",
+          "durationMs": 3099,
+          "data": {
+            "installed": [
+              "react",
+              "react-dom"
+            ],
+            "pinned": "19.1.1",
+            "resolved": "19.1.1",
+            "pinStrictness": "major",
+            "pinnedExact": true
+          },
+          "attempts": 1
+        },
+        "webcontainer": {
+          "status": "pass",
+          "durationMs": 15956,
+          "data": {
+            "installed": [
+              "react",
+              "react-dom"
+            ],
+            "pinned": "19.1.1",
+            "resolved": "19.1.1",
+            "pinStrictness": "major",
+            "pinnedExact": true
+          },
+          "attempts": 1
+        },
+        "almostnode": {
+          "status": "pass",
+          "durationMs": 2424,
+          "data": {
+            "installed": [
+              "react",
+              "react-dom"
+            ],
+            "pinned": "19.1.1",
+            "resolved": "19.3.1",
+            "pinStrictness": "major",
+            "pinnedExact": false
+          },
+          "attempts": 1
+        }
+      }
+    },
+    {
+      "id": "PARITY-N005",
+      "name": "dev server boot to first byte",
+      "stage": "dev-server",
+      "description": "Start a dev server (`vite` where the runtime supports it, the runtime's built-in preview otherwise) and measure spawn-to-first-HTTP-byte. The devServerUrl() adapter method abstracts the announcement; the byte is fetched from the harness page, falling back to an opaque no-cors fetch when the preview origin is cross-origin (WebContainers).",
+      "cells": {
+        "bolo": {
+          "status": "pass",
+          "durationMs": 9,
+          "data": {
+            "url": "/__preview/index.html",
+            "ttfbMs": 9,
+            "mode": "cors"
+          },
+          "attempts": 1
+        },
+        "webcontainer": {
+          "status": "pass",
+          "durationMs": 5294,
+          "data": {
+            "url": "https://3tswrme1ac75mgloqj3zqawavku6l8-ghm5--5173--ca94085c.local-corp.webcontainer-api.io/index.html",
+            "ttfbMs": 5294,
+            "mode": "opaque"
+          },
+          "attempts": 1
+        },
+        "almostnode": {
+          "status": "unsupported",
+          "durationMs": 2,
+          "note": "almostnode dev server requires ServiceWorker bridge wiring (not in harness v0) | dev server output: (none)",
+          "attempts": 1
+        }
+      }
+    },
+    {
+      "id": "PARITY-N006",
+      "name": "HMR roundtrip (edit \u2192 preview update)",
+      "stage": "dev-server",
+      "description": "With the vite dev server running, edit src/main.jsx to change the rendered marker and assert the served module reflects the new content (poll the module URL). Measures edit-to-update latency.",
+      "cells": {
+        "bolo": {
+          "status": "unsupported",
+          "durationMs": 0,
+          "note": "HMR roundtrip probe requires preview iframe wiring (Q1)",
+          "attempts": 1
+        },
+        "webcontainer": {
+          "status": "unsupported",
+          "durationMs": 0,
+          "note": "HMR roundtrip probe requires preview iframe wiring (Q1)",
+          "attempts": 1
+        },
+        "almostnode": {
+          "status": "unsupported",
+          "durationMs": 0,
+          "note": "HMR roundtrip probe requires preview iframe wiring (Q1)",
+          "attempts": 1
+        }
+      }
+    },
+    {
+      "id": "PARITY-N007",
+      "name": "node script: path/fs/crypto/events",
+      "stage": "runtime",
+      "description": "Run a script exercising node:path, node:fs, node:crypto, and node:events together and assert all four behave (path join, fs round-trip, crypto.randomUUID, EventEmitter emit/on).",
+      "cells": {
+        "bolo": {
+          "status": "pass",
+          "durationMs": 395,
+          "data": {
+            "modules": [
+              "path",
+              "fs",
+              "crypto",
+              "events"
+            ]
+          },
+          "attempts": 1
+        },
+        "webcontainer": {
+          "status": "pass",
+          "durationMs": 1142,
+          "data": {
+            "modules": [
+              "path",
+              "fs",
+              "crypto",
+              "events"
+            ]
+          },
+          "attempts": 1
+        },
+        "almostnode": {
+          "status": "pass",
+          "durationMs": 2,
+          "data": {
+            "modules": [
+              "path",
+              "fs",
+              "crypto",
+              "events"
+            ]
+          },
+          "attempts": 1
+        }
+      }
+    },
+    {
+      "id": "PARITY-N008",
+      "name": "subprocess exit-code propagation",
+      "stage": "runtime",
+      "description": "Spawn `node exit7.js` (which calls process.exit(7)) and assert the parent's spawn handle resolves with exit code 7.",
+      "cells": {
+        "bolo": {
+          "status": "pass",
+          "durationMs": 372,
+          "data": {
+            "exitCode": 7
+          },
+          "attempts": 1
+        },
+        "webcontainer": {
+          "status": "pass",
+          "durationMs": 1027,
+          "data": {
+            "exitCode": 7
+          },
+          "attempts": 1
+        },
+        "almostnode": {
+          "status": "pass",
+          "durationMs": 1,
+          "data": {
+            "exitCode": 7
+          },
+          "attempts": 1
+        }
+      }
+    },
+    {
+      "id": "PARITY-N009",
+      "name": "outbound fetch / node:http GET",
+      "stage": "network",
+      "description": "From inside the runtime, issue an HTTP GET against the harness origin (same-origin, always reachable from the embedding page) and assert a 2xx response. Exercises the runtime's network egress path. Runtimes whose VMs cannot reach the host origin report an honest fail here.",
+      "cells": {
+        "bolo": {
+          "status": "pass",
+          "durationMs": 414,
+          "data": {
+            "status": 200
+          },
+          "attempts": 1
+        },
+        "webcontainer": {
+          "status": "fail",
+          "durationMs": 880,
+          "note": "fetch probe failed: exit=1 error:connect ECONNREFUSED 127.0.0.1:4183\r\n (also failed before retry: fetch probe failed: exit=1 error:connect ECONNREFUSED 127.0.0.1:4183\r\n)",
+          "attempts": 2
+        },
+        "almostnode": {
+          "status": "fail",
+          "durationMs": 45002,
+          "note": "spawn node /probe-fetch.cjs timed out after 45000ms (also failed before retry: spawn node /probe-fetch.cjs timed out after 45000ms)",
+          "attempts": 2
+        }
+      }
+    },
+    {
+      "id": "PARITY-N010",
+      "name": "teardown + reboot isolation",
+      "stage": "lifecycle",
+      "description": "Write a marker file, tear the runtime down, boot a fresh one, and assert the marker is gone (no state leakage across container generations).",
+      "cells": {
+        "bolo": {
+          "status": "pass",
+          "durationMs": 499,
+          "data": {
+            "isolated": true
+          },
+          "attempts": 1
+        },
+        "webcontainer": {
+          "status": "pass",
+          "durationMs": 5098,
+          "data": {
+            "isolated": true
+          },
+          "attempts": 1
+        },
+        "almostnode": {
+          "status": "pass",
+          "durationMs": 5,
+          "data": {
+            "isolated": true
+          },
+          "attempts": 1
+        }
+      }
+    }
+  ],
+  "timings": {
+    "bolo": {
+      "bootMs": 161,
+      "PARITY-N001": 1203,
+      "PARITY-N002": 452,
+      "PARITY-N003": 1878,
+      "PARITY-N004": 3099,
+      "PARITY-N005": 9,
+      "PARITY-N006": 0,
+      "PARITY-N007": 395,
+      "PARITY-N008": 372,
+      "PARITY-N009": 414,
+      "PARITY-N010": 499
+    },
+    "webcontainer": {
+      "bootMs": 3771,
+      "PARITY-N001": 3014,
+      "PARITY-N002": 1004,
+      "PARITY-N003": 856,
+      "PARITY-N004": 15956,
+      "PARITY-N005": 5294,
+      "PARITY-N006": 0,
+      "PARITY-N007": 1142,
+      "PARITY-N008": 1027,
+      "PARITY-N009": 880,
+      "PARITY-N010": 5098
+    },
+    "almostnode": {
+      "bootMs": 3,
+      "PARITY-N001": 23,
+      "PARITY-N002": 12,
+      "PARITY-N003": 1503,
+      "PARITY-N004": 2424,
+      "PARITY-N005": 2,
+      "PARITY-N006": 0,
+      "PARITY-N007": 2,
+      "PARITY-N008": 1,
+      "PARITY-N009": 45002,
+      "PARITY-N010": 5
+    }
+  }
+}
