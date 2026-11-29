@@ -24,6 +24,18 @@ declare global {
   var __preferLocalBundler: boolean | undefined;
   var __preferLocalRolldown: boolean | undefined;
   var __preferLocalOxc: boolean | undefined;
+  // Same-origin URL where the host serves the `@rolldown/browser` package
+  // directory (e.g. `http://localhost:5199/@fs/<abs-path>/dist/index.browser.mjs`).
+  // When set, `bundleEntry`'s rolldown-alias plugin rewrites bare `rolldown`
+  // (+ subpaths) imports to this URL as an EXTERNAL import, so packages that
+  // statically import the native `rolldown` npm package (vite 8.x does, from
+  // `dist/node/chunks/node.js`) get the browser build instead of dying at
+  // module init with "Cannot find native binding". The URL must be
+  // same-origin: the module does `new Worker(new URL('./wasi-worker-browser.mjs',
+  // import.meta.url))`, and classic workers cannot load cross-origin scripts —
+  // the same constraint documented above for the esm.sh path. Hosts that do
+  // not set it keep the esm.sh fallback for unresolved bare imports.
+  var __rolldownBrowserUrl: string | undefined;
 }
 
 const preferLocalRolldown = () =>
@@ -257,6 +269,23 @@ export interface RawBundleSourceMap {
   readonly mappings: string;
   readonly names?: string[];
 }
+
+/**
+ * Rewrites `import.meta.url` occurrences to a literal URL.
+ *
+ * A blind string replace breaks bundler-injected object literals — vite
+ * emits `"import.meta.url": importMetaUrlVarName` (a define map) where the
+ * key must stay a string but the value is an identifier. So only replace
+ * occurrences that are *not* immediately followed by a `:` (object key
+ * position) and not preceded by a quote (already a string key).
+ */
+const replaceImportMetaUrl = (code: string, url: string): string => {
+  const literal = JSON.stringify(url);
+  return code.replace(
+    /(^|[^"'\w$.])import\.meta\.url(?!\s*:)/g,
+    (_match, prefix: string) => `${prefix}${literal}`,
+  );
+};
 
 const dirname = (path: string): string => {
   const idx = path.lastIndexOf("/");
@@ -1176,6 +1205,16 @@ const vfsPlugin = (vfs: VfsBus, warnings?: string[]): Plugin => ({
     // Strip shebangs — `#!/usr/bin/env node` bin entries (dotenv, parcel) are
     // not parseable JS.
     if (contents.startsWith("#!")) contents = contents.replace(/^#![^\n]*(\n|$)/, "");
+    // Packages that capture `import.meta.url` (vite's package-dir probes,
+    // `createRequire(import.meta.url)`, `fileURLToPath(import.meta.url)`)
+    // assume a file: URL in Node — a blob: URL inside the bundle would make
+    // those `new URL(..., import.meta.url)` calls throw at module init.
+    // Bind it to a synthetic file: URL for the VFS path so the package-dir
+    // arithmetic (`new URL('../../..', import.meta.url)`, dirname, resolve)
+    // sees a well-formed absolute path under the VFS root.
+    if (contents.includes("import.meta.url")) {
+      contents = replaceImportMetaUrl(contents, `file://${id}`);
+    }
     // A `.js` file with CommonJS markers is CommonJS. Rolldown's own CJS
     // detection needs a `module.exports`/`exports.foo` write or a top-level
     // `return` — a file that only *requires* (parcel's `lib/bin.js`:
@@ -1300,6 +1339,57 @@ const nativeAddonVariantPlugin: Plugin = {
     if (name !== id || !NATIVE_ADDON_WASM_VARIANTS[name]) return null;
     const url = buildEsmShUrl(NATIVE_ADDON_WASM_VARIANTS[name]);
     return { id: url, external: true };
+  },
+};
+
+/**
+ * Subpath → file map for the browser build of `rolldown`. The native `rolldown`
+ * npm package is a napi-rs native addon; no platform binding exists in the
+ * browser container, so importing it throws "Cannot find native binding" at
+ * module init. `@rolldown/browser` is the same public API compiled to WASI.
+ *
+ * Only the entries vite actually imports are mapped; the `browser` variants
+ * are required for the ones that pull in the WASM binding (`index`,
+ * `utils`, `experimental`) — the rest are pure JS.
+ */
+const ROLLDOWN_BROWSER_SUBPATHS: Record<string, string> = {
+  "": "index.browser.mjs",
+  "/utils": "utils-index.browser.mjs",
+  "/plugins": "plugins-index.browser.mjs",
+  "/parseAst": "parse-ast-index.mjs",
+  "/experimental": "experimental-index.browser.mjs",
+  "/filter": "filter-index.mjs",
+};
+
+/**
+ * Bundle-time alias: bare `rolldown` imports (and its subpaths) are rewritten
+ * to the host-provided same-origin `@rolldown/browser` URL and left EXTERNAL.
+ *
+ * The URL must be same-origin and served over http(s): the browser build does
+ * `new Worker(new URL('./wasi-worker-browser.mjs', import.meta.url))`, and a
+ * classic/module worker cannot load a cross-origin script — the same
+ * constraint that rules out the esm.sh CDN fallback (see the header comment
+ * above `getRolldown`). Keeping the import external (rather than inlining the
+ * module into the bundle) is what preserves `import.meta.url` resolution: an
+ * inlined copy would run from the bundle's own `blob:` URL and the worker
+ * URL would not resolve.
+ *
+ * Registered BEFORE vfsPlugin so the alias wins over the installed native
+ * package's own resolution. Hosts that do not set `__rolldownBrowserUrl`
+ * keep today's behavior (the native package resolves from node_modules and
+ * dies at init, or the esm.sh fallback catches the unresolved bare import).
+ */
+const rolldownBrowserAliasPlugin: Plugin = {
+  name: "bolo-rolldown-browser-alias",
+  resolveId(id) {
+    const base = globalThis.__rolldownBrowserUrl;
+    if (!base) return null;
+    if (id !== "rolldown" && !id.startsWith("rolldown/")) return null;
+    const subpath = id === "rolldown" ? "" : id.slice("rolldown".length);
+    const file = ROLLDOWN_BROWSER_SUBPATHS[subpath];
+    if (!file) return null;
+    const sep = base.endsWith("/") ? "" : "/";
+    return { id: `${base}${sep}${file}`, external: true };
   },
 };
 
@@ -1505,6 +1595,7 @@ export const bundleEntry = async (
     cwd: options.cwd ?? "/",
     treeshake: false,
     plugins: [
+      rolldownBrowserAliasPlugin,
       nativeAddonVariantPlugin,
       jsrAliasPlugin(),
       vfsPlugin(vfs, warnings),
