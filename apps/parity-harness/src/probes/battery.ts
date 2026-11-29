@@ -10,7 +10,7 @@
  */
 import type { ProbeDefinition, RuntimeAdapter } from "../types.js";
 import { UnsupportedError } from "../types.js";
-import { exitScript, nodeScript, reactViteProject } from "../fixtures.js";
+import { exitScript, nodeScript, reactViteProject, stripAnsi } from "../fixtures.js";
 
 const readAll = async (stream: ReadableStream<string>): Promise<string> => {
   const reader = stream.getReader();
@@ -96,7 +96,7 @@ console.log('stat:', st.isFile() && st.size === 12);
       if (exitCode !== 0) throw new Error(`fs probe exited ${exitCode}: ${output.slice(0, 300)}`);
       // Strip ANSI color codes — some runtimes (WebContainers) colorize
       // console.log output even when piped.
-      const plain = output.replace(/\x1b\[[0-9;]*m/g, "");
+      const plain = stripAnsi(output);
       const missing = ["roundtrip: true", "readdir: true", "stat: true"].filter(
         (s) => !plain.includes(s),
       );
@@ -189,7 +189,11 @@ console.log('react-version:' + (react.version || (react.default && react.default
       if (!m || m[1] !== pinnedMajor) {
         throw new Error(`react version mismatch: ${run.output.slice(0, 200)}`);
       }
-      return { installed: ["react", "react-dom"], pinned: REACT_VERSION, resolved: m[0].slice("react-version:".length) };
+      return {
+        installed: ["react", "react-dom"],
+        pinned: REACT_VERSION,
+        resolved: m[0].slice("react-version:".length),
+      };
     },
   },
   {
@@ -220,7 +224,9 @@ console.log('react-version:' + (react.version || (react.default && react.default
         // Include the dev server's own output so the cell explains itself.
         const out = await readAll(proc.output).catch(() => "");
         proc.kill();
-        throw new Error(`dev server never announced ready: ${err instanceof Error ? err.message : String(err)} | output: ${out.slice(-400)}`);
+        throw new Error(
+          `dev server never announced ready: ${err instanceof Error ? err.message : String(err)} | output: ${out.slice(-400)}`,
+        );
       }
       let firstByte: Response | null = null;
       let fetchError: string | null = null;
@@ -235,7 +241,9 @@ console.log('react-version:' + (react.version || (react.default && react.default
         // Cross-origin preview (WebContainers serves from *.webcontainer-api.io)
         // blocks a no-cors read from the harness origin; the server itself is
         // up (server-ready fired), we just can't read the first byte here.
-        throw new UnsupportedError(`dev server announced but first-byte fetch blocked: ${fetchError}`);
+        throw new UnsupportedError(
+          `dev server announced but first-byte fetch blocked: ${fetchError}`,
+        );
       }
       if (!firstByte || (!firstByte.ok && firstByte.status !== 304)) {
         throw new Error(`dev server responded ${firstByte?.status}`);
@@ -275,7 +283,7 @@ console.log('react-version:' + (react.version || (react.default && react.default
         45_000,
       );
       if (exitCode !== 0) throw new Error(`exit ${exitCode}: ${output.slice(0, 300)}`);
-      const plain = output.replace(/\x1b\[[0-9;]*m/g, "");
+      const plain = stripAnsi(output);
       const missing = ["read: true", "event: true", "join: true"].filter((s) => !plain.includes(s));
       if (missing.length > 0) throw new Error(`assertions failed: ${missing.join(", ")}`);
       return { modules: ["path", "fs", "crypto", "events"] };

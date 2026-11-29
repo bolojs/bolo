@@ -4,6 +4,11 @@
  */
 import type { FileTree } from "./types.js";
 
+/** Removes ANSI SGR escape sequences (some runtimes colorize stdout). */
+export const stripAnsi = (text: string): string =>
+  // eslint-disable-next-line no-control-regex
+  text.replace(new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g"), "");
+
 export const helloJs = (message: string): string => `console.log(${JSON.stringify(message)});
 `;
 

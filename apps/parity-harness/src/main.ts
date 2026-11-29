@@ -5,7 +5,11 @@
  */
 import type { RuntimeAdapter } from "./types.js";
 import type { RuntimeRunResult } from "./runner.js";
-import { createBoloAdapter, createWebContainerAdapter, createAlmostnodeAdapter } from "./adapters/index.js";
+import {
+  createBoloAdapter,
+  createWebContainerAdapter,
+  createAlmostnodeAdapter,
+} from "./adapters/index.js";
 import { runBattery } from "./runner.js";
 import { buildReport, uxMatrixData } from "./report.js";
 import { PROBES } from "./probes/battery.js";
@@ -81,12 +85,18 @@ const renderMatrix = (): void => {
 };
 
 const escapeHtml = (s: string): string =>
-  s.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch] ?? ch);
+  s.replace(
+    /[&<>"]/g,
+    (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch] ?? ch,
+  );
 
 const renderUx = (): void => {
   if (!uxEl) return;
   const m = uxMatrixData as {
-    embedderRequirements: Record<string, { label: string; license: string; headersRequired: string[]; notes: string }>;
+    embedderRequirements: Record<
+      string,
+      { label: string; license: string; headersRequired: string[]; notes: string }
+    >;
     useCases: {
       id: string;
       pattern: string;
@@ -118,7 +128,9 @@ const renderUx = (): void => {
     .map((i) => `<li>${i}</li>`)
     .join("")}</ul></div><div class="boloLoses"><em>where bolo loses</em><ul>${m.summary.boloLoses
     .map((i) => `<li>${i}</li>`)
-    .join("")}</ul></div><div class="unresolved"><em>unverified / unresolved</em><ul>${m.summary.unresolved
+    .join(
+      "",
+    )}</ul></div><div class="unresolved"><em>unverified / unresolved</em><ul>${m.summary.unresolved
     .map((i) => `<li>${i}</li>`)
     .join("")}</ul></div>`;
   uxEl.innerHTML = `<h2>UX comparison</h2><table><tr><th>runtime</th><th>license</th><th>required headers</th></tr>${reqRows}</table><h3>use cases</h3>${cases}${summary}`;

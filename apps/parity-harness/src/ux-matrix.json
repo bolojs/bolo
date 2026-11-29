@@ -68,8 +68,14 @@
       },
       "stepsToRunning": { "webcontainer": 5, "bolo": 4 },
       "timings": {
-        "timeToFirstInteractive": { "webcontainer": "not published by the vendor", "bolo": "measured — see the boot column of PARITY-N001" },
-        "timeToFirstPreviewRender": { "webcontainer": "vendor claims ~2-5s startup (their own comparison page, unverified)", "bolo": "measured — see PARITY-N005" }
+        "timeToFirstInteractive": {
+          "webcontainer": "not published by the vendor",
+          "bolo": "measured — see the boot column of PARITY-N001"
+        },
+        "timeToFirstPreviewRender": {
+          "webcontainer": "vendor claims ~2-5s startup (their own comparison page, unverified)",
+          "bolo": "measured — see PARITY-N005"
+        }
       },
       "capabilityDeltas": {
         "boloWins": [
@@ -109,9 +115,7 @@
         "timeToFirstPreviewRender": { "webcontainer": "not published", "bolo": "not published" }
       },
       "capabilityDeltas": {
-        "boloWins": [
-          "No key/account/licensing friction"
-        ],
+        "boloWins": ["No key/account/licensing friction"],
         "webcontainerWins": [
           "The real `next dev` CLI runs (WASM Node), including App Router and Turbopack",
           "Bolo's Next support is Pages Router only, client-rendered: no SSR, no App Router, no Turbopack"
@@ -138,8 +142,14 @@
       },
       "stepsToRunning": { "webcontainer": 4, "bolo": 4 },
       "timings": {
-        "timeToFirstInteractive": { "webcontainer": "not published", "bolo": "measured — PARITY-N001" },
-        "timeToFirstPreviewRender": { "webcontainer": "not published", "bolo": "measured — PARITY-N009" }
+        "timeToFirstInteractive": {
+          "webcontainer": "not published",
+          "bolo": "measured — PARITY-N001"
+        },
+        "timeToFirstPreviewRender": {
+          "webcontainer": "not published",
+          "bolo": "measured — PARITY-N009"
+        }
       },
       "capabilityDeltas": {
         "boloWins": [
@@ -172,7 +182,10 @@
       },
       "stepsToRunning": { "webcontainer": 3, "bolo": 3 },
       "timings": {
-        "timeToFirstInteractive": { "webcontainer": "not published", "bolo": "measured — PARITY-N001" },
+        "timeToFirstInteractive": {
+          "webcontainer": "not published",
+          "bolo": "measured — PARITY-N001"
+        },
         "timeToFirstPreviewRender": { "webcontainer": "n/a", "bolo": "n/a" }
       },
       "capabilityDeltas": {
@@ -204,7 +217,10 @@
       },
       "stepsToRunning": { "webcontainer": 3, "bolo": 2 },
       "timings": {
-        "timeToFirstInteractive": { "webcontainer": "not published", "bolo": "measured — PARITY-N001" },
+        "timeToFirstInteractive": {
+          "webcontainer": "not published",
+          "bolo": "measured — PARITY-N001"
+        },
         "timeToFirstPreviewRender": { "webcontainer": "n/a", "bolo": "n/a" }
       },
       "capabilityDeltas": {
@@ -232,8 +248,16 @@
       },
       "stepsToRunning": { "webcontainer": 1, "bolo": 1 },
       "timings": {
-        "timeToFirstInteractive": { "webcontainer": "vendor claims 2-5s", "bolo": "measured — PARITY-N001", "almostnode": "vendor claims instant" },
-        "timeToFirstPreviewRender": { "webcontainer": "not published", "bolo": "measured — PARITY-N005", "almostnode": "not published" }
+        "timeToFirstInteractive": {
+          "webcontainer": "vendor claims 2-5s",
+          "bolo": "measured — PARITY-N001",
+          "almostnode": "vendor claims instant"
+        },
+        "timeToFirstPreviewRender": {
+          "webcontainer": "not published",
+          "bolo": "measured — PARITY-N005",
+          "almostnode": "not published"
+        }
       },
       "capabilityDeltas": {
         "boloWins": [

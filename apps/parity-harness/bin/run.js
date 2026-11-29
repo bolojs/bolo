@@ -36,16 +36,13 @@ const main = async () => {
     timeout: 30_000,
   });
 
-  const report = await page.evaluate(
-    async (timeout) => {
-      const result = await Promise.race([
-        window.__parityHarness.runAll().then(() => window.__parityHarness.getReport()),
-        new Promise((_, reject) => setTimeout(() => reject(new Error("battery timeout")), timeout)),
-      ]);
-      return result;
-    },
-    TIMEOUT_MS,
-  );
+  const report = await page.evaluate(async (timeout) => {
+    const result = await Promise.race([
+      window.__parityHarness.runAll().then(() => window.__parityHarness.getReport()),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("battery timeout")), timeout)),
+    ]);
+    return result;
+  }, TIMEOUT_MS);
 
   await browser.close();
 
