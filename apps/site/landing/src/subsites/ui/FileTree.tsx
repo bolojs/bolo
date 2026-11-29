@@ -1,5 +1,5 @@
 /** @jsxImportSource solid-js */
-import { createSignal, For, onCleanup, onMount } from "solid-js";
+import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import type { VfsBus } from "@bolojs/fs";
 
@@ -8,7 +8,12 @@ interface Props {
   /** Directory to show as the tree root, e.g. the container workdir. */
   root: string;
   activePath: string | null;
+  /** Paths with unsaved editor changes; rendered with a dirty dot. */
+  dirtyPaths?: string[];
   onSelect(path: string): void;
+  onRename?(oldPath: string, newPath: string): void;
+  onDelete?(path: string): void;
+  onCreate?(parentDir: string, name: string, kind: "file" | "directory"): void;
   /** Extra paths to hide, matched by prefix. Defaults to hiding nothing. */
   exclude?: (path: string) => boolean;
 }
@@ -20,13 +25,50 @@ interface Node {
   children: Node[];
 }
 
+/** Phosphor-ish glyph per extension — cheap parity with SB's file icons. */
+const EXT_GLYPH: Record<string, string> = {
+  ts: "⌘",
+  tsx: "⚛",
+  js: "✦",
+  jsx: "⚛",
+  json: "🧾",
+  css: "#",
+  html: "◇",
+  md: "¶",
+  txt: "≡",
+  svg: "▣",
+};
+
+const glyphFor = (name: string) => EXT_GLYPH[name.split(".").pop()?.toLowerCase() ?? ""] ?? "•";
+
 /**
  * File tree over a VfsBus directory: initial recursive read, then kept in
  * sync by the VFS watch stream. Directories expand/collapse locally.
+ *
+ * StackBlitz-parity interactions: click-to-open with dirty dots, per-node
+ * rename/delete actions (inline on hover) and a create-file/directory
+ * control on the root header — all wired through to the runtime fs by the
+ * host subsite via the optional callbacks.
  */
 export default function FileTree(props: Props) {
   const [tree, setTree] = createSignal<Node[]>([]);
   const [expanded, setExpanded] = createSignal<Set<string>>(new Set([props.root]));
+  const [filter, setFilter] = createSignal("");
+  const [creating, setCreating] = createSignal<"file" | "directory" | null>(null);
+  const [createName, setCreateName] = createSignal("");
+  const [renaming, setRenaming] = createSignal<string | null>(null);
+  const [renameValue, setRenameValue] = createSignal("");
+  const [error, setError] = createSignal<string | null>(null);
+
+  const parentOf = (path: string) => {
+    const idx = path.lastIndexOf("/");
+    return idx > 0 ? path.slice(0, idx) : props.root;
+  };
+
+  const matchesFilter = (node: Node, q: string): boolean => {
+    if (node.name.toLowerCase().includes(q)) return true;
+    return node.children.some((child) => matchesFilter(child, q));
+  };
 
   const readTree = async (dir: string): Promise<Node[]> => {
     const exclude = props.exclude;
@@ -72,33 +114,217 @@ export default function FileTree(props: Props) {
     });
   };
 
-  const renderNodes = (nodes: Node[], depth: number): JSX.Element => (
-    <For each={nodes}>
-      {(node) => (
-        <>
-          <button
-            type="button"
-            data-file={node.path}
-            style={{ "padding-left": `${8 + depth * 14}px` }}
-            class={`flex w-full items-center gap-1 rounded px-1.5 py-0.5 text-left text-[12.5px] ${
-              node.path === props.activePath ? "bg-[color-mix(in_srgb,var(--fg)_8%,transparent)] text-fg" : "text-muted hover:text-fg"
-            }`}
-            onClick={() => (node.dir ? toggle(node.path) : props.onSelect(node.path))}
-          >
-            <span class="w-3 shrink-0 text-[10px]">
-              {node.dir ? (expanded().has(node.path) ? "▾" : "▸") : ""}
-            </span>
-            <span class="truncate">{node.name}</span>
-          </button>
-          {node.dir && expanded().has(node.path) && renderNodes(node.children, depth + 1)}
-        </>
-      )}
-    </For>
-  );
+  const reportError = (err: unknown) => {
+    setError(err instanceof Error ? err.message : String(err));
+    setTimeout(() => setError(null), 4000);
+  };
+
+  const submitCreate = async () => {
+    const kind = creating();
+    const name = createName().trim();
+    setCreating(null);
+    setCreateName("");
+    if (!kind || !name) return;
+    const path = `${props.root.replace(/\/$/, "")}/${name}`;
+    try {
+      if (kind === "directory") {
+        await props.vfs.mkdir(path, { recursive: true });
+      } else {
+        await props.vfs.writeFile(path, "");
+      }
+      if (kind === "directory") toggle(path);
+      else props.onSelect(path);
+      props.onCreate?.(props.root, name, kind);
+    } catch (err) {
+      reportError(err);
+    }
+  };
+
+  const submitRename = async (node: Node) => {
+    const value = renameValue().trim();
+    setRenaming(null);
+    setRenameValue("");
+    if (!value || value === node.name) return;
+    const newPath = `${parentOf(node.path)}/${value}`;
+    try {
+      await props.vfs.rename(node.path, newPath);
+      props.onRename?.(node.path, newPath);
+    } catch (err) {
+      reportError(err);
+    }
+  };
+
+  const remove = async (node: Node) => {
+    try {
+      await props.vfs.rm(node.path, { recursive: true });
+      props.onDelete?.(node.path);
+    } catch (err) {
+      reportError(err);
+    }
+  };
+
+  const actionBtn =
+    "rounded px-1 text-[11px] leading-none text-muted opacity-0 transition-opacity hover:text-fg focus:opacity-100 group-hover/node:opacity-100";
+
+  const renderNodes = (nodes: Node[], depth: number): JSX.Element => {
+    const q = filter().trim().toLowerCase();
+    const visible = q ? nodes.filter((node) => matchesFilter(node, q)) : nodes;
+    return (
+      <For each={visible}>
+        {(node) => (
+          <>
+            <div
+              class={`group/node flex w-full items-center gap-1 rounded text-left text-[12.5px] ${
+                node.path === props.activePath
+                  ? "bg-[color-mix(in_srgb,var(--fg)_8%,transparent)] text-fg"
+                  : "text-muted hover:text-fg"
+              }`}
+              style={{ "padding-left": `${8 + depth * 14}px` }}
+            >
+              <button
+                type="button"
+                data-file={node.path}
+                class="flex min-w-0 flex-1 items-center gap-1 rounded px-1.5 py-0.5"
+                onClick={() => (node.dir ? toggle(node.path) : props.onSelect(node.path))}
+              >
+                <span class="w-3 shrink-0 text-[10px]">
+                  {node.dir ? (expanded().has(node.path) ? "▾" : "▸") : ""}
+                </span>
+                {node.dir ? (
+                  <span class="shrink-0 text-[11px] opacity-70">{expanded().has(node.path) ? "▾" : "▸"}</span>
+                ) : (
+                  <span class="w-3 shrink-0 text-center text-[10px] opacity-70">{glyphFor(node.name)}</span>
+                )}
+                <Show
+                  when={renaming() === node.path}
+                  fallback={<span class="truncate">{node.name}</span>}
+                >
+                  <input
+                    type="text"
+                    data-rename-input
+                    value={renameValue()}
+                    class="min-w-0 flex-1 rounded border border-border bg-[var(--surface-2)] px-1 text-[12px] text-fg outline-none"
+                    onInput={(e) => setRenameValue(e.currentTarget.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") void submitRename(node);
+                      if (e.key === "Escape") setRenaming(null);
+                    }}
+                    onBlur={() => void submitRename(node)}
+                    ref={(el) => setTimeout(() => el.focus(), 0)}
+                  />
+                </Show>
+                <Show when={props.dirtyPaths?.includes(node.path)}>
+                  <span
+                    data-dirty
+                    title="Unsaved changes"
+                    class="size-1.5 shrink-0 rounded-full bg-[var(--accent)]"
+                  />
+                </Show>
+              </button>
+              <span class="flex shrink-0 items-center gap-0.5 pr-1">
+                <button
+                  type="button"
+                  aria-label={`Rename ${node.name}`}
+                  title="Rename"
+                  class={actionBtn}
+                  onClick={() => {
+                    setRenaming(node.path);
+                    setRenameValue(node.name);
+                  }}
+                >
+                  ✎
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Delete ${node.name}`}
+                  title="Delete"
+                  class={actionBtn}
+                  onClick={() => void remove(node)}
+                >
+                  ×
+                </button>
+              </span>
+            </div>
+            {node.dir && expanded().has(node.path) && renderNodes(node.children, depth + 1)}
+          </>
+        )}
+      </For>
+    );
+  };
 
   return (
-    <nav data-panel="file-tree" aria-label="File tree" class="h-full min-h-0 overflow-auto py-1">
-      {renderNodes(tree(), 0)}
-    </nav>
+    <div data-panel="file-tree" class="flex h-full min-h-0 flex-col overflow-hidden">
+      <div class="flex shrink-0 items-center gap-1 border-b border-border px-2 py-1.5">
+        <span class="min-w-0 flex-1 truncate text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted">
+          Explorer
+        </span>
+        <button
+          type="button"
+          data-new-file
+          aria-label="New file"
+          title="New file"
+          class="rounded px-1 text-[12px] text-muted hover:text-fg"
+          onClick={() => {
+            setCreating("file");
+            setCreateName("");
+          }}
+        >
+          ＋
+        </button>
+        <button
+          type="button"
+          data-new-dir
+          aria-label="New folder"
+          title="New folder"
+          class="rounded px-1 text-[12px] text-muted hover:text-fg"
+          onClick={() => {
+            setCreating("directory");
+            setCreateName("");
+          }}
+        >
+          ▤+
+        </button>
+      </div>
+      <div class="shrink-0 px-2 pb-1">
+        <input
+          type="text"
+          data-file-filter
+          value={filter()}
+          placeholder="Filter files…"
+          aria-label="Filter files"
+          class="w-full rounded border border-border bg-[var(--surface-2)] px-1.5 py-0.5 text-[12px] text-fg outline-none placeholder:text-muted"
+          onInput={(e) => setFilter(e.currentTarget.value)}
+        />
+      </div>
+      <Show when={creating()}>
+        {(kind) => (
+          <div class="shrink-0 px-2 pb-1" style={{ "padding-left": "8px" }}>
+            <input
+              type="text"
+              data-create-input
+              value={createName()}
+              placeholder={kind() === "file" ? "new-file.ts" : "new-folder"}
+              aria-label={`New ${kind()} name`}
+              class="w-full rounded border border-border bg-[var(--surface-2)] px-1.5 py-0.5 text-[12px] text-fg outline-none placeholder:text-muted"
+              onInput={(e) => setCreateName(e.currentTarget.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") void submitCreate();
+                if (e.key === "Escape") setCreating(null);
+              }}
+              onBlur={() => void submitCreate()}
+              ref={(el) => setTimeout(() => el.focus(), 0)}
+            />
+          </div>
+        )}
+      </Show>
+      <Show when={error()}>
+        <p role="alert" data-tree-error class="shrink-0 px-2 py-1 text-[11.5px] text-[var(--danger)]">
+          {error()}
+        </p>
+      </Show>
+      <nav aria-label="File tree" class="h-full min-h-0 flex-1 overflow-auto py-1">
+        {renderNodes(tree(), 0)}
+      </nav>
+    </div>
   );
 }

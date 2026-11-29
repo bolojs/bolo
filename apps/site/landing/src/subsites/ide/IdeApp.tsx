@@ -90,6 +90,8 @@ export default function IdeApp() {
   const [lines, setLines] = createSignal<string[]>([]);
   const [inputValue, setInputValue] = createSignal("");
   const [replActive, setReplActive] = createSignal(false);
+  /** Paths whose editor buffer diverges from the saved file (dirty dots). */
+  const [dirtyPaths, setDirtyPaths] = createSignal<string[]>([]);
   const tabs = createWorkbenchTabs();
   let container: BrowserContainer | undefined;
   let currentProcess: ReturnType<BrowserContainer["spawn"]> | null = null;
@@ -143,9 +145,11 @@ export default function IdeApp() {
         documents={documents()}
         activePath={activeCodePath()}
         showTabs={false}
+        dirtyPaths={dirtyPaths()}
         onSelect={() => {}}
         onClose={(path) => tabs.close(codeTabId(path))}
         onChange={handleChange}
+        onSave={handleSave}
       />
     )));
 
@@ -167,10 +171,27 @@ export default function IdeApp() {
 
   const handleChange = (path: string, contents: string) => {
     setDocuments((docs) => docs.map((d) => (d.path === path ? { ...d, contents } : d)));
-    void container?.fs.writeFile(path, contents).catch((err: unknown) => {
-      logger.error("editor write failed", {
+    setDirtyPaths((prev) => (prev.includes(path) ? prev : [...prev, path]));
+    void container?.fs.writeFile(path, contents).then(
+      () => setDirtyPaths((prev) => prev.filter((p) => p !== path)),
+      (err: unknown) => {
+        logger.error("editor write failed", {
+          error: err instanceof Error ? err.message : String(err),
+        });
+      },
+    );
+  };
+
+  /** Ctrl+S flushes the buffer explicitly; content is already persisted on
+   *  change, so this only resolves the dirty marker. */
+  const handleSave = (path: string, contents: string) => {
+    if (!container) return;
+    setDirtyPaths((prev) => prev.filter((p) => p !== path));
+    void container.fs.writeFile(path, contents).catch((err: unknown) => {
+      logger.error("editor save failed", {
         error: err instanceof Error ? err.message : String(err),
       });
+      setDirtyPaths((prev) => (prev.includes(path) ? prev : [...prev, path]));
     });
   };
 
@@ -301,7 +322,24 @@ export default function IdeApp() {
           vfs={getBootedVfs()}
           root={container?.workdir ?? "/home/web"}
           activePath={activeCodePath()}
+          dirtyPaths={dirtyPaths()}
           onSelect={(path) => void openFile(path)}
+          onRename={(oldPath, newPath) => {
+            // Keep the open document pointing at the file's new path.
+            setDocuments((docs) =>
+              docs.map((d) => (d.path === oldPath ? { ...d, path: newPath } : d)),
+            );
+            const id = codeTabId(oldPath);
+            const tab = tabs.tabs().find((t) => t.id === id);
+            if (tab) {
+              tabs.close(id);
+              tabs.open({ ...tab, id: codeTabId(newPath), title: fileName(newPath) });
+            }
+          }}
+          onDelete={(path) => {
+            setDocuments((docs) => docs.filter((d) => d.path !== path));
+            tabs.close(codeTabId(path));
+          }}
           exclude={(path) => path.includes("node_modules") || path.includes("/.npm-cache/")}
         />
       ),
