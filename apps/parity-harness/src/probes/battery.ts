@@ -43,6 +43,47 @@ const runToExit = async (
 
 const REACT_VERSION = "19.1.1";
 
+/**
+ * How strictly PARITY-N004 treats the version pin.
+ *
+ * - "exact": the installed version must equal the pin. What a real pin
+ *   means; runtimes whose resolver floats off it fail here.
+ * - "major": the installed major must match the pin's major; the resolved
+ *   version is recorded honestly either way. This is the DEFAULT because
+ *   almostnode's resolver floats within the range and the probe's purpose is
+ *   to measure install-and-require, not resolver strictness. Set via
+ *   `PARITY_N004_STRICTNESS` ("exact" | "major"); the resolved-vs-pinned
+ *   delta is always recorded in the cell data so the looseness is visible
+ *   even in "major" mode.
+ */
+export type PinStrictness = "exact" | "major";
+
+export const resolvePinStrictness = (value?: string): PinStrictness =>
+  value === "exact" || value === "major" ? value : "major";
+
+export const versionMatches = (
+  resolved: string,
+  pinned: string,
+  strictness: PinStrictness,
+): boolean => {
+  if (strictness === "exact") return resolved === pinned;
+  return resolved.split(".")[0] === pinned.split(".")[0];
+};
+
+/**
+ * Live strictness setting. The harness page can flip it at runtime (e.g. from
+ * a `?n004=exact` query param) and the headless runner can set it through
+ * `window.__parityHarness.setPinStrictness(...)`.
+ */
+let pinStrictness: PinStrictness = "major";
+
+export const getPinStrictness = (): PinStrictness => pinStrictness;
+
+export const setPinStrictness = (value: string | undefined): PinStrictness => {
+  pinStrictness = resolvePinStrictness(value);
+  return pinStrictness;
+};
+
 export const PROBES: ProbeDefinition[] = [
   {
     id: "PARITY-N001",
@@ -185,14 +226,25 @@ console.log('react-version:' + (react.version || (react.default && react.default
       // almostnode's resolver floats to latest within the range). Assert the
       // installed major matches and record the resolved version honestly.
       const m = run.output.match(/react-version:(\d+)\.(\d+)\.(\d+)/);
-      const pinnedMajor = REACT_VERSION.split(".")[0];
-      if (!m || m[1] !== pinnedMajor) {
-        throw new Error(`react version mismatch: ${run.output.slice(0, 200)}`);
+      if (!m) {
+        throw new Error(`react version unreadable: ${run.output.slice(0, 200)}`);
+      }
+      const resolved = m[0].slice("react-version:".length);
+      // Strictness is configurable (see PinStrictness); whatever it is, the
+      // resolved-vs-pinned delta goes into the cell data so a loose resolver
+      // is never hidden behind a pass.
+      const strictness = getPinStrictness();
+      if (!versionMatches(resolved, REACT_VERSION, strictness)) {
+        throw new Error(
+          `react version mismatch (strictness=${strictness}): pinned ${REACT_VERSION}, resolved ${resolved}`,
+        );
       }
       return {
         installed: ["react", "react-dom"],
         pinned: REACT_VERSION,
-        resolved: m[0].slice("react-version:".length),
+        resolved,
+        pinStrictness: strictness,
+        pinnedExact: resolved === REACT_VERSION,
       };
     },
   },
