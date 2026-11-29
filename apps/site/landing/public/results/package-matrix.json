@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T09:39:25.777Z",
+  "generatedAt": "2026-11-29T09:42:07.334Z",
   "validated": true,
   "packages": [
     {
@@ -7,56 +7,56 @@
       "class": "HTTP client",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 642.7550000000047
+      "duration": 558.7949999999983
     },
     {
       "name": "axios",
       "class": "HTTP client",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 2074.6300000000047
+      "duration": 4424.729999999996
     },
     {
       "name": "node-fetch",
       "class": "HTTP client",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 1251.460000000021
+      "duration": 1759.645000000004
     },
     {
       "name": "undici",
       "class": "HTTP client",
       "status": "pass",
       "output": "[bundle warning] \"node:sqlite\" required by \"/home/harness/node_modules/.bolo/undici@8.14.0/node_modules/undici/lib/cache/sqlite-cache-store.js\" is not installed — deferring to a require-time MODULE_NOT_FOUND\n[bundle warning] \"node:sqlite\" required by \"/home/harness/node_modules/.bolo/undici@8.14.0/node_modules/undici/lib/util/runtime-features.js\" is not installed — deferring to a require-time MODULE_NOT_FOUND\nPASS\n",
-      "duration": 1534.7049999999872
+      "duration": 1462.2400000000052
     },
     {
       "name": "fs-extra",
       "class": "File system",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 1101.1150000000198
+      "duration": 1337.99500000001
     },
     {
       "name": "globby",
       "class": "File system",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 2300.984999999986
+      "duration": 4059.7850000000035
     },
     {
       "name": "chokidar",
       "class": "File system",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 804.984999999986
+      "duration": 941.4900000000052
     },
     {
       "name": "esbuild",
       "class": "Build tool",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 619.8850000000093,
+      "duration": 520.7649999999994,
       "expectation": {
         "lane": "A",
         "reason": "drives a native platform binary through child_process and an ESM binary loader; the npm package has no in-browser build",
@@ -68,51 +68,51 @@
       "class": "Build tool",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 1040.8500000000058
+      "duration": 1218.340000000011
     },
     {
       "name": "tsc",
       "class": "Build tool",
       "status": "pass",
       "output": "[bundle warning] home/harness/node_modules/.bolo/typescript@5.9.3/node_modules/typescript/lib/typescript.js (200276:115) [COMMONJS_VARIABLE_IN_ESM] The CommonJS `module` variable is treated as a global variable in an ECMAScript module and may not work as expected\n        ╭─[ node_modules/.bolo/typescript@5.9.3/node_modules/typescript/lib/typescript.js:200276:116 ]\n        │\n 200276 │ })({ get exports() { return ts; }, set exports(v) { ts = v; if (typeof module !== \"undefined\" && module.exports) { module.exports = v; } } })\n        │                                                                                                                    ───┬──  \n        │                                                                                                                       ╰──── \n        │ \n 200279 │ export default ts;\n        │ ───┬──  \n        │    ╰──── This file is considered to be an ECMAScript module because of the `export` keyword here:\n────────╯\n\n[bundle warning] home/harness/probe/tsc.mjs (5:13) [IMPORT_IS_UNDEFINED] Import `transpile` will always be undefined because there is no matching export in 'node_modules/.bolo/typescript@5.9.3/node_modules/typescript/lib/typescript.js'\n   ╭─[ probe/tsc.mjs:5:14 ]\n   │\n 5 │   const ts = tsNs.transpile ? tsNs : tsDefault?.transpile ? tsDefault : tsNs.default?.transpile ? tsNs.default : tsNs.default?.default;\n   │              ───────┬──────  \n   │                     ╰──────── \n───╯\n\nPASS\n",
-      "duration": 3628.4100000000035
+      "duration": 3981.274999999994
     },
     {
       "name": "sass",
       "class": "Build tool",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 3306.695000000007
+      "duration": 4994.419999999998
     },
     {
       "name": "rollup",
       "class": "Bundler",
       "status": "pass",
       "output": "[bundle warning] \"/home/harness/node_modules/.bolo/fsevents@2.3.3/node_modules/fsevents/fsevents.node\" is a native addon — stubbed as an empty module (no browser build)\nPASS\n",
-      "duration": 1430.679999999993
+      "duration": 1779.145000000004
     },
     {
       "name": "webpack",
       "class": "Bundler",
       "status": "fail",
       "output": "bundleEntry timed out after 30000ms — bundler wedged, module cache reset",
-      "duration": 33178.06,
+      "duration": 38355.994999999995,
       "error": "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
     },
     {
       "name": "vite",
       "class": "Bundler",
       "status": "fail",
-      "output": "[bundle warning] \"esbuild\" required by \"/home/harness/node_modules/.bolo/vite@8.4.0/node_modules/vite/dist/node/chunks/node.js\" is not installed — deferring to a require-time MODULE_NOT_FOUND\n[bundle warning] \"yaml\" required by \"/home/harness/node_modules/.bolo/vite@8.4.0/node_modules/vite/dist/node/chunks/node.js\" is not installed — deferring to a require-time MODULE_NOT_FOUND\n[bundle warning] \"@vitejs/devtools/integration\" required by \"/home/harness/node_modules/.bolo/vite@8.4.0/node_modules/vite/dist/node/chunks/node.js\" is not installed — deferring to a require-time MODULE_NOT_FOUND\n[bundle warning] \"jiti\" required by \"/home/harness/node_modules/.bolo/vite@8.4.0/node_modules/vite/dist/node/chunks/node.js\" is not installed — deferring to a require-time MODULE_NOT_FOUND\n[bundle warning] \"tsx/cjs/api\" required by \"/home/harness/node_modules/.bolo/vite@8.4.0/node_modules/vite/dist/node/chunks/node.js\" is not installed — deferring to a require-time MODULE_NOT_FOUND\n[bundle warning] \"@vitejs/devtools/config\" required by \"/home/harness/node_modules/.bolo/vite@8.4.0/node_modules/vite/dist/node/chunks/node.js\" is not installed — deferring to a require-time MODULE_NOT_FOUND\nUncaught Error: Cannot find native binding. npm has a bug related to optional dependencies (https://github.com/npm/cli/issues/4828). Please try `npm i` again after removing both package-lock.json and node_modules directory.\n    at blob:http://localhost:5173/e2b499a4-c5e6-4da2-b80b-1b0487a3a094:1208:35\n    at blob:http://localhost:5173/e2b499a4-c5e6-4da2-b80b-1b0487a3a094:573:48\n    at blob:http://localhost:5173/e2b499a4-c5e6-4da2-b80b-1b0487a3a094:1378:47\n    at blob:http://localhost:5173/e2b499a4-c5e6-4da2-b80b-1b0487a3a094:323:23\n    at blob:http://localhost:5173/e2b499a4-c5e6-4da2-b80b-1b0487a3a094:1381:2\n    at blob:http://localhost:5173/e2b499a4-c5e6-4da2-b80b-1b0487a3a094:323:23\n    at blob:http://localhost:5173/e2b499a4-c5e6-4da2-b80b-1b0487a3a094:1438:2\n    at blob:http://localhost:5173/e2b499a4-c5e6-4da2-b80b-1b0487a3a094:323:23\n    at blob:http://localhost:5173/e2b499a4-c5e6-4da2-b80b-1b0487a3a094:1445:2\n    at blob:http://localhost:5173/e2b499a4-c5e6-4da2-b80b-1b0487a3a094:323:23\n\nNode.js v22.12.0\n",
-      "duration": 7476.095000000001,
-      "error": "[bundle warning] \"esbuild\" required by \"/home/harness/node_modules/.bolo/vite@8.4.0/node_modules/vite/dist/node/chunks/node.js\" is not installed — deferring to a require-time MODULE_NOT_FOUND\n[bundle warning] \"yaml\" required by \"/home/harness/node_modules/.bolo/vite@8.4.0/node_modules/vite/dist/node/chunks/node.js\" is not installed — deferring to a require-time MODULE_NOT_FOUND\n[bundle warning] \"@vitejs/devtools/integration\" required by \"/home/harness/node_modules/.bolo/vite@8.4.0/node_modules/vite/dist/node/chunks/node.js\" is not installed — deferring to a require-time MODULE_NOT_FOUND\n[bundle warning] \"jiti\" required by \"/home/harness/node_modules/.bolo/vite@8.4.0/node_modules/vite/dist/node/chunks/node.js\" is not installed — deferring to a require-time MODULE_NOT_FOUND\n[bundle warning] \"tsx/cjs/api\" required by \"/home/harness/node_modules/.bolo/vite@8.4.0/node_modules/vite/dist/node/chunks/node.js\" is not installed — deferring to a require-time MODULE_NOT_FOUND\n[bundle warning] \"@vitejs/devtools/config\" required by \"/home/harness/node_modules/.bolo/vite@8.4.0/node_modules/vite/dist/node/chunks/node.js\" is not installed — deferring to a require-time MODULE_NOT_FOUND\nUncaught Error: Cannot find native binding. npm has a bug related to optional dependencies (https://github.com/npm/cli/issues/4828). Please try `npm i` again after removing both package-lock.json and node_modules directory.\n    at blob:http://localhost:5173/e2b499a4-c5e6-4da2-b80b-1b0487a3a094:1208:35\n    at blob:http://localhost:5173/e2b499a4-c5e6-4da2-b80b-1b0487a3a094:573:48\n    at blob:http://localhost:5173/e2b499a4-c5e6-4da2-b80b-1b0487a3a094:1378:47\n    at blob:http://localhost:5173/e2b499a4-c5e6-4da2-b80b-1b0487a3a094:323:23\n    at blob:http://localhost:5173/e2b499a4-c5e6-4da2-b80b-1b0487a3a094:1381:2\n    at blob:http://localhost:5173/e2b499a4-c5e6-4da2-b80b-1b0487a3a094:323:23\n    at blob:http://localhost:5173/e2b499a4-c5e6-4da2-b80b-1b0487a3a094:1438:2\n    at blob:http://localhost:5173/e2b499a4-c5e6-4da2-b80b-1b0487a3a094:323:23\n    at blob:http://localhost:5173/e2b499a4-c5e6-4da2-b80b-1b0487a3a094:1445:2\n    at blob:http://localhost:5173/e2b499a4-c5e6-4da2-b80b-1b0487a3a094:323:23\n\nNode.js v22.12.0\n(bolo diagnostics: .logs/latest.jsonl)"
+      "output": "bundleEntry timed out after 30000ms — bundler wedged, module cache reset",
+      "duration": 41757.10500000001,
+      "error": "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
     },
     {
       "name": "parcel",
       "class": "Bundler",
       "status": "skip",
       "output": "SKIP: parcel needs @parcel/rust native bindings — parcel_node_bindings.wasm is never published to npm (built from source only) and @parcel/watcher is native-only\n",
-      "duration": 557.2749999999942,
+      "duration": 624.6349999999802,
       "expectation": {
         "lane": "C",
         "reason": "parcel's core path runs through @parcel/rust, a napi-rs native binding; the browser entry (browser.js → napi-wasm) needs a parcel_node_bindings.wasm artifact that is never published to npm (it is only built from source via yarn wasm:build-release), and @parcel/watcher is native-only",
@@ -124,14 +124,14 @@
       "class": "Testing",
       "status": "pass",
       "output": "[bundle warning] \"vite/module-runner\" could not be resolved off the installed node_modules — falling back to https://esm.sh/vite/module-runner\n[bundle warning] \"vite/module-runner\" could not be resolved off the installed node_modules — falling back to https://esm.sh/vite/module-runner\nPASS\n",
-      "duration": 2898.0599999999977
+      "duration": 3327.4199999999837
     },
     {
       "name": "jest",
       "class": "Testing",
       "status": "fail",
       "output": "bundleEntry timed out after 30000ms — bundler wedged, module cache reset",
-      "duration": 44679.48999999999,
+      "duration": 66949.36499999999,
       "error": "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
     },
     {
@@ -139,42 +139,42 @@
       "class": "HTTP server",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 3013.335000000021
+      "duration": 8015.494999999995
     },
     {
       "name": "fastify",
       "class": "HTTP server",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 3348.469999999972
+      "duration": 6517.984999999986
     },
     {
       "name": "h3",
       "class": "HTTP server",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 836.125
+      "duration": 1310.155000000028
     },
     {
       "name": "polka",
       "class": "HTTP server",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 940.1449999999604
+      "duration": 1496.0100000000093
     },
     {
       "name": "crypto-js",
       "class": "Crypto",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 735.8950000000186
+      "duration": 908.9650000000256
     },
     {
       "name": "bcrypt",
       "class": "Crypto",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 973.8300000000163,
+      "duration": 1459.734999999986,
       "expectation": {
         "lane": "A",
         "reason": "native .node addon via node-pre-gyp; bcrypt ships no WASM or browser build",
@@ -186,7 +186,7 @@
       "class": "Crypto",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 930.1500000000233,
+      "duration": 1436.0100000000093,
       "expectation": {
         "lane": "A",
         "reason": "native .node addon built with node-gyp; argon2 itself ships no browser or WASM build",
@@ -198,57 +198,56 @@
       "class": "Template",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 1023.0650000000023
+      "duration": 1530.9949999999953
     },
     {
       "name": "ejs",
       "class": "Template",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 633.8699999999953
+      "duration": 790.484999999986
     },
     {
       "name": "pug",
       "class": "Template",
-      "status": "fail",
-      "output": "bundleEntry timed out after 30000ms — bundler wedged, module cache reset",
-      "duration": 31658.744999999995,
-      "error": "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
+      "status": "pass",
+      "output": "PASS\n",
+      "duration": 5664.864999999991
     },
     {
       "name": "hono",
       "class": "HTTP server",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 952.4400000000023
+      "duration": 989.4400000000023
     },
     {
       "name": "elysia",
       "class": "HTTP server",
       "status": "pass",
       "output": "[bundle warning] \"@sinclair/typebox\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox\n[bundle warning] \"@sinclair/typebox/system\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox/system\n[bundle warning] \"file-type\" required by \"/home/harness/node_modules/.bolo/elysia@1.4.32/node_modules/elysia/dist/type-system/utils.mjs\" is not installed — deferring to a require-time MODULE_NOT_FOUND\n[bundle warning] \"@sinclair/typebox/compiler\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox/compiler\n[bundle warning] \"@sinclair/typebox\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox\n[bundle warning] \"@sinclair/typebox/system\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox/system\n[bundle warning] \"@sinclair/typebox/compiler\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox/compiler\n[bundle warning] \"@sinclair/typebox\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox\n[bundle warning] \"@sinclair/typebox/value\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox/value\n[bundle warning] \"@sinclair/typebox/value\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox/value\n[bundle warning] \"@sinclair/typebox\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox\n[bundle warning] \"@sinclair/typebox/value\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox/value\n[bundle warning] \"@sinclair/typebox/value\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox/value\n[bundle warning] \"@sinclair/typebox\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox\n[bundle warning] \"@sinclair/typebox/value\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox/value\n[bundle warning] \"@sinclair/typebox/compiler\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox/compiler\n[bundle warning] \"@sinclair/typebox\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox\n[bundle warning] \"@sinclair/typebox/compiler\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox/compiler\n[bundle warning] \"@sinclair/typebox\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox\nPASS\n",
-      "duration": 1908.8250000000116
+      "duration": 1989.7399999999907
     },
     {
       "name": "itty-router",
       "class": "HTTP server",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 670.0800000000163
+      "duration": 780.3699999999953
     },
     {
       "name": "koa",
       "class": "HTTP server",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 1638.265000000014
+      "duration": 3350.6450000000186
     },
     {
       "name": "zod",
       "class": "Validation",
       "status": "fail",
       "output": "bundleEntry timed out after 30000ms — bundler wedged, module cache reset",
-      "duration": 30288.245000000054,
+      "duration": 30391.659999999974,
       "error": "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
     },
     {
@@ -256,105 +255,105 @@
       "class": "Utility",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 654.6849999999977
+      "duration": 800.1849999999977
     },
     {
       "name": "lodash",
       "class": "Utility",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 823.3150000000023
+      "duration": 939.2149999999674
     },
     {
       "name": "chalk",
       "class": "Utility",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 615.9049999999697
+      "duration": 639.2300000000396
     },
     {
       "name": "events",
       "class": "Node core API",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 496.8950000000186
+      "duration": 549.75
     },
     {
       "name": "stream",
       "class": "Node core API",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 552.304999999993
+      "duration": 505.0599999999977
     },
     {
       "name": "buffer",
       "class": "Node core API",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 519.1199999999953
+      "duration": 567.804999999993
     },
     {
       "name": "crypto",
       "class": "Node core API",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 573.7149999999674
+      "duration": 520.2299999999814
     },
     {
       "name": "path",
       "class": "Node core API",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 497.67499999998836
+      "duration": 550.2199999999721
     },
     {
       "name": "url",
       "class": "Node core API",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 555.8850000000093
+      "duration": 490.8549999999814
     },
     {
       "name": "querystring",
       "class": "Node core API",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 553.8349999999627
+      "duration": 572.7800000000279
     },
     {
       "name": "zlib",
       "class": "Node core API",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 540.7999999999884
+      "duration": 506.83500000005006
     },
     {
       "name": "ajv",
       "class": "Validation",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 780.4850000000442
+      "duration": 778.515000000014
     },
     {
       "name": "joi",
       "class": "Validation",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 1082.344999999972
+      "duration": 1734.4899999999907
     },
     {
       "name": "valibot",
       "class": "Validation",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 668.4550000000163
+      "duration": 784.234999999986
     },
     {
       "name": "yup",
       "class": "Validation",
       "status": "fail",
       "output": "Build failed with 7 errors:\n\n[MISSING_EXPORT] \"getter\" is not exported by \"node_modules/.bolo/property-expr@2.0.6/node_modules/property-expr/index.js\".\n   ╭─[ node_modules/.bolo/yup@1.7.1/node_modules/yup/index.esm.js:1:10 ]\n   │\n 1 │ import { getter, forEach, split, normalizePath, join } from 'property-expr';\n   │          ───┬──  \n   │             ╰──── Missing export\n───╯\n\n[MISSING_EXPORT] \"forEach\" is not exported by \"node_modules/.bolo/property-expr@2.0.6/node_modules/property-expr/index.js\".\n   ╭─[ node_modules/.bolo/yup@1.7.1/node_modules/yup/index.esm.js:1:18 ]\n   │\n 1 │ import { getter, forEach, split, normalizePath, join } from 'property-expr';\n   │                  ───┬───  \n   │                     ╰───── Missing export\n───╯\n\n[MISSING_EXPORT] \"split\" is not exported by \"node_modules/.bolo/property-expr@2.0.6/node_modules/property-expr/index.js\".\n   ╭─[ node_modules/.bolo/yup@1.7.1/node_modules/yup/index.esm.js:1:27 ]\n   │\n 1 │ import { getter, forEach, split, normalizePath, join } from 'property-expr';\n   │                           ──┬──  \n   │                             ╰──── Missing export\n───╯\n\n[MISSING_EXPORT] \"normalizePath\" is not exported by \"node_modules/.bolo/property-expr@2.0.6/node_modules/property-expr/index.js\".\n   ╭─[ node_modules/.bolo/yup@1.7.1/node_modules/yup/index.esm.js:1:34 ]\n   │\n 1 │ import { getter, forEach, split, normalizePath, join } from 'property-expr';\n   │                                  ──────┬──────  \n   │                                        ╰──────── Missing export\n───╯\n\n[MISSING_EXPORT] \"join\" is not exported by \"node_modules/.bolo/property-expr@2.0.6/node_modules/property-expr/index.js\".\n   ╭─[ node_modules/.bolo/yup@1.7.1/node_modules/yup/index.esm.js:1:49 ]\n   │\n 1 │ import { getter, forEach, split, normalizePath, join } from 'property-expr';\n   │                                                 ──┬─  \n   │                                                   ╰─── Missing export\n───╯\n\n...",
-      "duration": 516.25,
+      "duration": 819.9300000000512,
       "error": "Build failed with 7 errors:\n\n[MISSING_EXPORT] \"getter\" is not exported by \"node_modules/.bolo/property-expr@2.0.6/node_modules/property-expr/index.js\".\n   ╭─[ node_modules/.bolo/yup@1.7.1/node_modules/yup/index.esm.js:1:10 ]\n   │\n 1 │ import { getter, forEach, split, normalizePath, join } from 'property-expr';\n   │          ───┬──  \n   │             ╰──── Missing export\n───╯\n\n[MISSING_EXPORT] \"forEach\" is not exported by \"node_modules/.bolo/property-expr@2.0.6/node_modules/property-expr/index.js\".\n   ╭─[ node_modules/.bolo/yup@1.7.1/node_modules/yup/index.esm.js:1:18 ]\n   │\n 1 │ import { getter, forEach, split, normalizePath, join } from 'property-expr';\n   │                  ───┬───  \n   │                     ╰───── Missing export\n───╯\n\n[MISSING_EXPORT] \"split\" is not exported by \"node_modules/.bolo/property-expr@2.0.6/node_modules/property-expr/index.js\".\n   ╭─[ node_modules/.bolo/yup@1.7.1/node_modules/yup/index.esm.js:1:27 ]\n   │\n 1 │ import { getter, forEach, split, normalizePath, join } from 'property-expr';\n   │                           ──┬──  \n   │                             ╰──── Missing export\n───╯\n\n[MISSING_EXPORT] \"normalizePath\" is not exported by \"node_modules/.bolo/property-expr@2.0.6/node_modules/property-expr/index.js\".\n   ╭─[ node_modules/.bolo/yup@1.7.1/node_modules/yup/index.esm.js:1:34 ]\n   │\n 1 │ import { getter, forEach, split, normalizePath, join } from 'property-expr';\n   │                                  ──────┬──────  \n   │                                        ╰──────── Missing export\n───╯\n\n[MISSING_EXPORT] \"join\" is not exported by \"node_modules/.bolo/property-expr@2.0.6/node_modules/property-expr/index.js\".\n   ╭─[ node_modules/.bolo/yup@1.7.1/node_modules/yup/index.esm.js:1:49 ]\n   │\n 1 │ import { getter, forEach, split, normalizePath, join } from 'property-expr';\n   │                                                 ──┬─  \n   │                                                   ╰─── Missing export\n───╯\n\n...\n(bolo diagnostics: .logs/latest.jsonl)"
     },
     {
@@ -362,394 +361,393 @@
       "class": "Validation",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 900.7999999999884
+      "duration": 977.7700000000186
     },
     {
       "name": "superstruct",
       "class": "Validation",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 689.820000000007
+      "duration": 817.1850000000559
     },
     {
       "name": "io-ts",
       "class": "Validation",
       "status": "pass",
       "output": "[bundle warning] \"fp-ts/es6/Either\" could not be resolved off the installed node_modules — falling back to https://esm.sh/fp-ts/es6/Either\nPASS\n",
-      "duration": 968.375
+      "duration": 995.3549999999814
     },
     {
       "name": "nanoid",
       "class": "Utility",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 649.4099999999744
+      "duration": 800.6049999999814
     },
     {
       "name": "dotenv",
       "class": "Utility",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 664.0449999999837
+      "duration": 766.4649999999674
     },
     {
       "name": "js-yaml",
       "class": "Utility",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 833.7550000000047
+      "duration": 1053.094999999972
     },
     {
       "name": "json5",
       "class": "Utility",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 557.015000000014
+      "duration": 552.8399999999674
     },
     {
       "name": "semver",
       "class": "Utility",
       "status": "fail",
-      "output": "Uncaught TypeError: Cannot read properties of undefined (reading 'module.exports')\n    at __bc_cjsNs (blob:http://localhost:5173/9289f69b-461e-44c8-bd04-b3c9218ba18c:149:28)\n    at blob:http://localhost:5173/9289f69b-461e-44c8-bd04-b3c9218ba18c:1581:22\n\nNode.js v22.12.0\n",
-      "duration": 652.0449999999837,
-      "error": "Uncaught TypeError: Cannot read properties of undefined (reading 'module.exports')\n    at __bc_cjsNs (blob:http://localhost:5173/9289f69b-461e-44c8-bd04-b3c9218ba18c:149:28)\n    at blob:http://localhost:5173/9289f69b-461e-44c8-bd04-b3c9218ba18c:1581:22\n\nNode.js v22.12.0\n(bolo diagnostics: .logs/latest.jsonl)"
+      "output": "Uncaught TypeError: Cannot read properties of undefined (reading 'module.exports')\n    at __bc_cjsNs (blob:http://localhost:5173/ced0d6db-8371-49eb-be77-7c81f458911d:149:28)\n    at blob:http://localhost:5173/ced0d6db-8371-49eb-be77-7c81f458911d:1581:22\n\nNode.js v22.12.0\n",
+      "duration": 615.4200000000419,
+      "error": "Uncaught TypeError: Cannot read properties of undefined (reading 'module.exports')\n    at __bc_cjsNs (blob:http://localhost:5173/ced0d6db-8371-49eb-be77-7c81f458911d:149:28)\n    at blob:http://localhost:5173/ced0d6db-8371-49eb-be77-7c81f458911d:1581:22\n\nNode.js v22.12.0\n(bolo diagnostics: .logs/latest.jsonl)"
     },
     {
       "name": "ms",
       "class": "Utility",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 517.0199999999604
+      "duration": 544.3699999999953
     },
     {
       "name": "debug",
       "class": "Utility",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 571.1650000000373
+      "duration": 528.2950000000419
     },
     {
       "name": "deepmerge",
       "class": "Utility",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 585.4550000000163
+      "duration": 596.75
     },
     {
       "name": "query-string",
       "class": "Utility",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 734.5250000000233
+      "duration": 1134.6599999999162
     },
     {
       "name": "fast-deep-equal",
       "class": "Utility",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 571.2299999999814
+      "duration": 510.8499999999767
     },
     {
       "name": "change-case",
       "class": "Utility",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 609.7999999999884
+      "duration": 765.6449999999022
     },
     {
       "name": "p-limit",
       "class": "Utility",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 641.2950000000419
+      "duration": 700.9500000000698
     },
     {
       "name": "lru-cache",
       "class": "Utility",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 605.2949999999837
+      "duration": 653.6650000000373
     },
     {
       "name": "date-fns",
       "class": "Utility",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 1468.0950000000303
+      "duration": 1211.704999999958
     },
     {
       "name": "dayjs",
       "class": "Utility",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 746.0450000000419
+      "duration": 938.7399999999907
     },
     {
       "name": "luxon",
       "class": "Utility",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 826.1500000000233
+      "duration": 1003.0949999999721
     },
     {
       "name": "throttle-debounce",
       "class": "Utility",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 644.1499999999651
+      "duration": 754.265000000014
     },
     {
       "name": "rimraf",
       "class": "File system",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 1076.0349999999744
+      "duration": 1562.3500000000931
     },
     {
       "name": "glob",
       "class": "File system",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 685.4550000000163
+      "duration": 740.8800000000047
     },
     {
       "name": "mkdirp",
       "class": "File system",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 732.8150000000023
+      "duration": 785.140000000014
     },
     {
       "name": "del",
       "class": "File system",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 1660.5449999999837
+      "duration": 1950.0900000000838
     },
     {
       "name": "memfs",
       "class": "File system",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 2137.0499999999884
+      "duration": 4060.3000000000466
     },
     {
       "name": "cors",
       "class": "HTTP server",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 630.9949999999953
+      "duration": 784.6600000000326
     },
     {
       "name": "helmet",
       "class": "HTTP server",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 663.5100000000093
+      "duration": 752.5549999999348
     },
     {
       "name": "morgan",
       "class": "HTTP server",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 874.6149999999907
+      "duration": 1513.640000000014
     },
     {
       "name": "compression",
       "class": "HTTP server",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 796.7849999999744
+      "duration": 1233.6100000001024
     },
     {
       "name": "serve-static",
       "class": "HTTP server",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 762.4150000000373
+      "duration": 773.625
     },
     {
       "name": "cookie-parser",
       "class": "HTTP server",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 693.6849999999977
+      "duration": 839.1999999999534
     },
     {
       "name": "body-parser",
       "class": "HTTP server",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 1012.179999999993
+      "duration": 1051.0999999999767
     },
     {
       "name": "pino",
       "class": "HTTP server",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 727.3300000000163
+      "duration": 681.1600000000326
     },
     {
       "name": "winston",
       "class": "HTTP server",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 2109.2799999999697
+      "duration": 4100.655000000028
     },
     {
       "name": "got",
       "class": "HTTP client",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 1675.359999999986
+      "duration": 3272.8800000000047
     },
     {
       "name": "ky",
       "class": "HTTP client",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 682.3649999999907
+      "duration": 905.1199999999953
     },
     {
       "name": "http-proxy-agent",
       "class": "HTTP client",
       "status": "pass",
       "output": "[bundle warning] \"kerberos\" required by \"/home/harness/node_modules/.bolo/proxy-agent-negotiate@1.1.0/node_modules/proxy-agent-negotiate/dist/index.js\" is not installed — deferring to a require-time MODULE_NOT_FOUND\nPASS\n",
-      "duration": 842.015000000014
+      "duration": 1100.3349999999627
     },
     {
       "name": "form-data",
       "class": "HTTP client",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 764.4949999999953
+      "duration": 1244.6600000000326
     },
     {
       "name": "sha.js",
       "class": "Crypto",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 1633.875
+      "duration": 2872.5250000000233
     },
     {
       "name": "hash.js",
       "class": "Crypto",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 775.085000000021
+      "duration": 943.6300000000047
     },
     {
       "name": "md5",
       "class": "Crypto",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 763.0950000000303
+      "duration": 1140.5149999998976
     },
     {
       "name": "create-hash",
       "class": "Crypto",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 1303.259999999951
+      "duration": 2378.1699999999255
     },
     {
       "name": "jose",
       "class": "Crypto",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 781.3550000000396
+      "duration": 901.2700000000186
     },
     {
       "name": "jsonwebtoken",
       "class": "Crypto",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 1237.4199999999837
+      "duration": 2315.064999999944
     },
     {
       "name": "pbkdf2",
       "class": "Crypto",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 1077.015000000014
+      "duration": 1343.0550000000512
     },
     {
       "name": "marked",
       "class": "Template",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 801.7200000000303
+      "duration": 783.2049999999581
     },
     {
       "name": "markdown-it",
       "class": "Template",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 864.6550000000279
+      "duration": 1495.2700000000186
     },
     {
       "name": "micromark",
       "class": "Template",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 1906.0999999999767
+      "duration": 3904.930000000051
     },
     {
       "name": "nunjucks",
       "class": "Template",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 835.5949999999721
+      "duration": 1323.704999999958
     },
     {
       "name": "liquidjs",
       "class": "Template",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 917.2999999999884
+      "duration": 1043.3499999999767
     },
     {
       "name": "mustache",
       "class": "Template",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 621.1199999999953
+      "duration": 740.1500000000233
     },
     {
       "name": "twig",
       "class": "Template",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 1171.9949999999953
+      "duration": 1930.045000000042
     },
     {
       "name": "chai",
       "class": "Testing",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 662.5599999999977
+      "duration": 777.0299999999115
     },
     {
       "name": "sinon",
       "class": "Testing",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 1057.109999999986
+      "duration": 1432.9150000000373
     },
     {
       "name": "dompurify",
       "class": "Testing",
-      "status": "fail",
-      "output": "bundleEntry timed out after 30000ms — bundler wedged, module cache reset",
-      "duration": 31014.830000000045,
-      "error": "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
+      "status": "pass",
+      "output": "PASS\n",
+      "duration": 3931.5899999999674
     },
     {
       "name": "linkedom",
       "class": "Testing",
       "status": "fail",
       "output": "bundleEntry timed out after 30000ms — bundler wedged, module cache reset",
-      "duration": 31035.150000000023,
+      "duration": 32370.30500000005,
       "error": "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
     },
     {
@@ -757,7 +755,7 @@
       "class": "Build tool",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 3064.29999999993,
+      "duration": 2971.7149999999674,
       "expectation": {
         "lane": "A",
         "reason": "loads a native .node binding through per-platform optional dependencies; no WASM fallback ships in this package",
@@ -769,36 +767,36 @@
       "class": "Build tool",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 762.3549999999814
+      "duration": 988.5200000000186
     },
     {
       "name": "babel",
       "class": "Build tool",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 2849.8699999999953
+      "duration": 5178.744999999995
     },
     {
       "name": "sucrase",
       "class": "Build tool",
       "status": "fail",
-      "output": "[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (7:25) [IMPORT_IS_UNDEFINED] Import `union` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n   ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:7:26 ]\n   │\n 7 │ export const Transform = t.union(\n   │                          ───┬───  \n   │                             ╰───── \n───╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (8:2) [IMPORT_IS_UNDEFINED] Import `lit` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n   ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:8:3 ]\n   │\n 8 │   t.lit(\"jsx\"),\n   │   ──┬──  \n   │     ╰──── \n───╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (9:2) [IMPORT_IS_UNDEFINED] Import `lit` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n   ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:9:3 ]\n   │\n 9 │   t.lit(\"typescript\"),\n   │   ──┬──  \n   │     ╰──── \n───╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (10:2) [IMPORT_IS_UNDEFINED] Import `lit` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:10:3 ]\n    │\n 10 │   t.lit(\"flow\"),\n    │   ──┬──  \n    │     ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (11:2) [IMPORT_IS_UNDEFINED] Import `lit` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:11:3 ]\n    │\n 11 │   t.lit(\"imports\"),\n    │   ──┬──  \n    │     ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (12:2) [IMPORT_IS_UNDEFINED] Import `lit` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:12:3 ]\n    │\n 12 │   t.lit(\"react-hot-loader\"),\n    │   ──┬──  \n    │     ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (13:2) [IMPORT_IS_UNDEFINED] Import `lit` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:13:3 ]\n    │\n 13 │   t.lit(\"jest\"),\n    │   ──┬──  \n    │     ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (16:32) [IMPORT_IS_UNDEFINED] Import `iface` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:16:33 ]\n    │\n 16 │ export const SourceMapOptions = t.iface([], {\n    │                                 ───┬───  \n    │                                    ╰───── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (20:23) [IMPORT_IS_UNDEFINED] Import `iface` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:20:24 ]\n    │\n 20 │ export const Options = t.iface([], {\n    │                        ───┬───  \n    │                           ╰───── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (21:14) [IMPORT_IS_UNDEFINED] Import `array` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:21:15 ]\n    │\n 21 │   transforms: t.array(\"Transform\"),\n    │               ───┬───  \n    │                  ╰───── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (22:23) [IMPORT_IS_UNDEFINED] Import `opt` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:22:24 ]\n    │\n 22 │   disableESTransforms: t.opt(\"boolean\"),\n    │                        ──┬──  \n    │                          ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (23:14) [IMPORT_IS_UNDEFINED] Import `opt` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:23:15 ]\n    │\n 23 │   jsxRuntime: t.opt(t.union(t.lit(\"classic\"), t.lit(\"automatic\"), t.lit(\"preserve\"))),\n    │               ──┬──  \n    │                 ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (23:20) [IMPORT_IS_UNDEFINED] Import `union` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:23:21 ]\n    │\n 23 │   jsxRuntime: t.opt(t.union(t.lit(\"classic\"), t.lit(\"automatic\"), t.lit(\"preserve\"))),\n    │                     ───┬───  \n    │                        ╰───── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (23:28) [IMPORT_IS_UNDEFINED] Import `lit` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:23:29 ]\n    │\n 23 │   jsxRuntime: t.opt(t.union(t.lit(\"classic\"), t.lit(\"automatic\"), t.lit(\"preserve\"))),\n    │                             ──┬──  \n    │                               ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (23:46) [IMPORT_IS_UNDEFINED] Import `lit` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:23:47 ]\n    │\n 23 │   jsxRuntime: t.opt(t.union(t.lit(\"classic\"), t.lit(\"automatic\"), t.lit(\"preserve\"))),\n    │                                               ──┬──  \n    │                                                 ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (23:66) [IMPORT_IS_UNDEFINED] Import `lit` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:23:67 ]\n    │\n 23 │   jsxRuntime: t.opt(t.union(t.lit(\"classic\"), t.lit(\"automatic\"), t.lit(\"preserve\"))),\n    │                                                                   ──┬──  \n    │                                                                     ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (24:14) [IMPORT_IS_UNDEFINED] Import `opt` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:24:15 ]\n    │\n 24 │   production: t.opt(\"boolean\"),\n    │               ──┬──  \n    │                 ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (25:19) [IMPORT_IS_UNDEFINED] Import `opt` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:25:20 ]\n    │\n 25 │   jsxImportSource: t.opt(\"string\"),\n    │                    ──┬──  \n    │                      ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (26:13) [IMPORT_IS_UNDEFINED] Import `opt` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:26:14 ]\n    │\n 26 │   jsxPragma: t.opt(\"string\"),\n    │              ──┬──  \n    │                ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (27:21) [IMPORT_IS_UNDEFINED] Import `opt` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:27:22 ]\n    │\n 27 │   jsxFragmentPragma: t.opt(\"string\"),\n    │                      ──┬──  \n    │                        ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (28:21) [IMPORT_IS_UNDEFINED] Import `opt` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:28:22 ]\n    │\n 28 │   keepUnusedImports: t.opt(\"boolean\"),\n    │                      ──┬──  \n    │                        ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (29:25) [IMPORT_IS_UNDEFINED] Import `opt` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:29:26 ]\n    │\n 29 │   preserveDynamicImport: t.opt(\"boolean\"),\n    │                          ──┬──  \n    │                            ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (30:39) [IMPORT_IS_UNDEFINED] Import `opt` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:30:40 ]\n    │\n 30 │   injectCreateRequireForImportRequire: t.opt(\"boolean\"),\n    │                                        ──┬──  \n    │                                          ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (31:39) [IMPORT_IS_UNDEFINED] Import `opt` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:31:40 ]\n    │\n 31 │   enableLegacyTypeScriptModuleInterop: t.opt(\"boolean\"),\n    │                                        ──┬──  \n    │                                          ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (32:35) [IMPORT_IS_UNDEFINED] Import `opt` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:32:36 ]\n    │\n 32 │   enableLegacyBabel5ModuleInterop: t.opt(\"boolean\"),\n    │                                    ──┬──  \n    │                                      ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (33:20) [IMPORT_IS_UNDEFINED] Import `opt` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:33:21 ]\n    │\n 33 │   sourceMapOptions: t.opt(\"SourceMapOptions\"),\n    │                     ──┬──  \n    │                       ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (34:12) [IMPORT_IS_UNDEFINED] Import `opt` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:34:13 ]\n    │\n 34 │   filePath: t.opt(\"string\"),\n    │             ──┬──  \n    │               ╰──── \n────╯\n\nUncaught TypeError: (void 0) is not a function\n    at blob:http://localhost:5173/906ac196-86b2-4108-aa8a-f125f232dc47:13740:30\n\nNode.js v22.12.0\n",
-      "duration": 1339.1050000000978,
-      "error": "[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (7:25… <199 chars elided>\n   ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:7:26 ]\n   │\n 7 │ export const Transform = t.union(\n   │                          ───┬───  \n   │                             ╰───── \n───╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (8:2)… <196 chars elided>\n   ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:8:3 ]\n   │\n 8 │   t.lit(\"jsx\"),\n   │   ──┬──  \n   │     ╰──── \n───╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (9:2)… <196 chars elided>\n   ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:9:3 ]\n   │\n 9 │   t.lit(\"typescript\"),\n   │   ──┬──  \n   │     ╰──── \n───╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (10:2… <197 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:10:3 ]\n    │\n 10 │   t.lit(\"flow\"),\n    │   ──┬──  \n    │     ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (11:2… <197 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:11:3 ]\n    │\n 11 │   t.lit(\"imports\"),\n    │   ──┬──  \n    │     ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (12:2… <197 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:12:3 ]\n    │\n 12 │   t.lit(\"react-hot-loader\"),\n    │   ──┬──  \n    │     ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (13:2… <197 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:13:3 ]\n    │\n 13 │   t.lit(\"jest\"),\n    │   ──┬──  \n    │     ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (16:3… <200 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:16:33 ]\n    │\n 16 │ export const SourceMapOptions = t.iface([], {\n    │                                 ───┬───  \n    │                                    ╰───── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (20:2… <200 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:20:24 ]\n    │\n 20 │ export const Options = t.iface([], {\n    │                        ───┬───  \n    │                           ╰───── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (21:1… <200 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:21:15 ]\n    │\n 21 │   transforms: t.array(\"Transform\"),\n    │               ───┬───  \n    │                  ╰───── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (22:2… <198 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:22:24 ]\n    │\n 22 │   disableESTransforms: t.opt(\"boolean\"),\n    │                        ──┬──  \n    │                          ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (23:1… <198 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:23:\n…\n               ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (25:1… <198 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:25:20 ]\n    │\n 25 │   jsxImportSource: t.opt(\"string\"),\n    │                    ──┬──  \n    │                      ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (26:1… <198 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:26:14 ]\n    │\n 26 │   jsxPragma: t.opt(\"string\"),\n    │              ──┬──  \n    │                ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (27:2… <198 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:27:22 ]\n    │\n 27 │   jsxFragmentPragma: t.opt(\"string\"),\n    │                      ──┬──  \n    │                        ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (28:2… <198 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:28:22 ]\n    │\n 28 │   keepUnusedImports: t.opt(\"boolean\"),\n    │                      ──┬──  \n    │                        ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (29:2… <198 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:29:26 ]\n    │\n 29 │   preserveDynamicImport: t.opt(\"boolean\"),\n    │                          ──┬──  \n    │                            ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (30:3… <198 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:30:40 ]\n    │\n 30 │   injectCreateRequireForImportRequire: t.opt(\"boolean\"),\n    │                                        ──┬──  \n    │                                          ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (31:3… <198 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:31:40 ]\n    │\n 31 │   enableLegacyTypeScriptModuleInterop: t.opt(\"boolean\"),\n    │                                        ──┬──  \n    │                                          ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (32:3… <198 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:32:36 ]\n    │\n 32 │   enableLegacyBabel5ModuleInterop: t.opt(\"boolean\"),\n    │                                    ──┬──  \n    │                                      ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (33:2… <198 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:33:21 ]\n    │\n 33 │   sourceMapOptions: t.opt(\"SourceMapOptions\"),\n    │                     ──┬──  \n    │                       ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (34:1… <198 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:34:13 ]\n    │\n 34 │   filePath: t.opt(\"string\"),\n    │             ──┬──  \n    │               ╰──── \n────╯\n\nUncaught TypeError: (void 0) is not a function\n    at blob:http://localhost:5173/906ac196-86b2-4108-aa8a-f125f232dc47:13740:30\n\nNode.js v22.12.0\n(bolo diagnostics: .logs/latest.jsonl)"
+      "output": "[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (7:25) [IMPORT_IS_UNDEFINED] Import `union` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n   ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:7:26 ]\n   │\n 7 │ export const Transform = t.union(\n   │                          ───┬───  \n   │                             ╰───── \n───╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (8:2) [IMPORT_IS_UNDEFINED] Import `lit` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n   ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:8:3 ]\n   │\n 8 │   t.lit(\"jsx\"),\n   │   ──┬──  \n   │     ╰──── \n───╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (9:2) [IMPORT_IS_UNDEFINED] Import `lit` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n   ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:9:3 ]\n   │\n 9 │   t.lit(\"typescript\"),\n   │   ──┬──  \n   │     ╰──── \n───╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (10:2) [IMPORT_IS_UNDEFINED] Import `lit` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:10:3 ]\n    │\n 10 │   t.lit(\"flow\"),\n    │   ──┬──  \n    │     ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (11:2) [IMPORT_IS_UNDEFINED] Import `lit` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:11:3 ]\n    │\n 11 │   t.lit(\"imports\"),\n    │   ──┬──  \n    │     ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (12:2) [IMPORT_IS_UNDEFINED] Import `lit` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:12:3 ]\n    │\n 12 │   t.lit(\"react-hot-loader\"),\n    │   ──┬──  \n    │     ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (13:2) [IMPORT_IS_UNDEFINED] Import `lit` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:13:3 ]\n    │\n 13 │   t.lit(\"jest\"),\n    │   ──┬──  \n    │     ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (16:32) [IMPORT_IS_UNDEFINED] Import `iface` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:16:33 ]\n    │\n 16 │ export const SourceMapOptions = t.iface([], {\n    │                                 ───┬───  \n    │                                    ╰───── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (20:23) [IMPORT_IS_UNDEFINED] Import `iface` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:20:24 ]\n    │\n 20 │ export const Options = t.iface([], {\n    │                        ───┬───  \n    │                           ╰───── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (21:14) [IMPORT_IS_UNDEFINED] Import `array` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:21:15 ]\n    │\n 21 │   transforms: t.array(\"Transform\"),\n    │               ───┬───  \n    │                  ╰───── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (22:23) [IMPORT_IS_UNDEFINED] Import `opt` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:22:24 ]\n    │\n 22 │   disableESTransforms: t.opt(\"boolean\"),\n    │                        ──┬──  \n    │                          ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (23:14) [IMPORT_IS_UNDEFINED] Import `opt` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:23:15 ]\n    │\n 23 │   jsxRuntime: t.opt(t.union(t.lit(\"classic\"), t.lit(\"automatic\"), t.lit(\"preserve\"))),\n    │               ──┬──  \n    │                 ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (23:20) [IMPORT_IS_UNDEFINED] Import `union` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:23:21 ]\n    │\n 23 │   jsxRuntime: t.opt(t.union(t.lit(\"classic\"), t.lit(\"automatic\"), t.lit(\"preserve\"))),\n    │                     ───┬───  \n    │                        ╰───── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (23:28) [IMPORT_IS_UNDEFINED] Import `lit` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:23:29 ]\n    │\n 23 │   jsxRuntime: t.opt(t.union(t.lit(\"classic\"), t.lit(\"automatic\"), t.lit(\"preserve\"))),\n    │                             ──┬──  \n    │                               ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (23:46) [IMPORT_IS_UNDEFINED] Import `lit` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:23:47 ]\n    │\n 23 │   jsxRuntime: t.opt(t.union(t.lit(\"classic\"), t.lit(\"automatic\"), t.lit(\"preserve\"))),\n    │                                               ──┬──  \n    │                                                 ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (23:66) [IMPORT_IS_UNDEFINED] Import `lit` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:23:67 ]\n    │\n 23 │   jsxRuntime: t.opt(t.union(t.lit(\"classic\"), t.lit(\"automatic\"), t.lit(\"preserve\"))),\n    │                                                                   ──┬──  \n    │                                                                     ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (24:14) [IMPORT_IS_UNDEFINED] Import `opt` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:24:15 ]\n    │\n 24 │   production: t.opt(\"boolean\"),\n    │               ──┬──  \n    │                 ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (25:19) [IMPORT_IS_UNDEFINED] Import `opt` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:25:20 ]\n    │\n 25 │   jsxImportSource: t.opt(\"string\"),\n    │                    ──┬──  \n    │                      ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (26:13) [IMPORT_IS_UNDEFINED] Import `opt` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:26:14 ]\n    │\n 26 │   jsxPragma: t.opt(\"string\"),\n    │              ──┬──  \n    │                ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (27:21) [IMPORT_IS_UNDEFINED] Import `opt` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:27:22 ]\n    │\n 27 │   jsxFragmentPragma: t.opt(\"string\"),\n    │                      ──┬──  \n    │                        ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (28:21) [IMPORT_IS_UNDEFINED] Import `opt` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:28:22 ]\n    │\n 28 │   keepUnusedImports: t.opt(\"boolean\"),\n    │                      ──┬──  \n    │                        ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (29:25) [IMPORT_IS_UNDEFINED] Import `opt` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:29:26 ]\n    │\n 29 │   preserveDynamicImport: t.opt(\"boolean\"),\n    │                          ──┬──  \n    │                            ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (30:39) [IMPORT_IS_UNDEFINED] Import `opt` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:30:40 ]\n    │\n 30 │   injectCreateRequireForImportRequire: t.opt(\"boolean\"),\n    │                                        ──┬──  \n    │                                          ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (31:39) [IMPORT_IS_UNDEFINED] Import `opt` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:31:40 ]\n    │\n 31 │   enableLegacyTypeScriptModuleInterop: t.opt(\"boolean\"),\n    │                                        ──┬──  \n    │                                          ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (32:35) [IMPORT_IS_UNDEFINED] Import `opt` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:32:36 ]\n    │\n 32 │   enableLegacyBabel5ModuleInterop: t.opt(\"boolean\"),\n    │                                    ──┬──  \n    │                                      ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (33:20) [IMPORT_IS_UNDEFINED] Import `opt` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:33:21 ]\n    │\n 33 │   sourceMapOptions: t.opt(\"SourceMapOptions\"),\n    │                     ──┬──  \n    │                       ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (34:12) [IMPORT_IS_UNDEFINED] Import `opt` will always be undefined because there is no matching export in 'node_modules/.bolo/ts-interface-checker@0.1.13/node_modules/ts-interface-checker/dist/index.js'\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:34:13 ]\n    │\n 34 │   filePath: t.opt(\"string\"),\n    │             ──┬──  \n    │               ╰──── \n────╯\n\nUncaught TypeError: (void 0) is not a function\n    at blob:http://localhost:5173/73c46aa6-f102-42ba-97d8-550f38d58dd5:13740:30\n\nNode.js v22.12.0\n",
+      "duration": 2200.460000000079,
+      "error": "[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (7:25… <199 chars elided>\n   ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:7:26 ]\n   │\n 7 │ export const Transform = t.union(\n   │                          ───┬───  \n   │                             ╰───── \n───╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (8:2)… <196 chars elided>\n   ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:8:3 ]\n   │\n 8 │   t.lit(\"jsx\"),\n   │   ──┬──  \n   │     ╰──── \n───╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (9:2)… <196 chars elided>\n   ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:9:3 ]\n   │\n 9 │   t.lit(\"typescript\"),\n   │   ──┬──  \n   │     ╰──── \n───╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (10:2… <197 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:10:3 ]\n    │\n 10 │   t.lit(\"flow\"),\n    │   ──┬──  \n    │     ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (11:2… <197 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:11:3 ]\n    │\n 11 │   t.lit(\"imports\"),\n    │   ──┬──  \n    │     ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (12:2… <197 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:12:3 ]\n    │\n 12 │   t.lit(\"react-hot-loader\"),\n    │   ──┬──  \n    │     ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (13:2… <197 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:13:3 ]\n    │\n 13 │   t.lit(\"jest\"),\n    │   ──┬──  \n    │     ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (16:3… <200 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:16:33 ]\n    │\n 16 │ export const SourceMapOptions = t.iface([], {\n    │                                 ───┬───  \n    │                                    ╰───── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (20:2… <200 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:20:24 ]\n    │\n 20 │ export const Options = t.iface([], {\n    │                        ───┬───  \n    │                           ╰───── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (21:1… <200 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:21:15 ]\n    │\n 21 │   transforms: t.array(\"Transform\"),\n    │               ───┬───  \n    │                  ╰───── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (22:2… <198 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:22:24 ]\n    │\n 22 │   disableESTransforms: t.opt(\"boolean\"),\n    │                        ──┬──  \n    │                          ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (23:1… <198 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:23:\n…\n               ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (25:1… <198 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:25:20 ]\n    │\n 25 │   jsxImportSource: t.opt(\"string\"),\n    │                    ──┬──  \n    │                      ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (26:1… <198 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:26:14 ]\n    │\n 26 │   jsxPragma: t.opt(\"string\"),\n    │              ──┬──  \n    │                ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (27:2… <198 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:27:22 ]\n    │\n 27 │   jsxFragmentPragma: t.opt(\"string\"),\n    │                      ──┬──  \n    │                        ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (28:2… <198 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:28:22 ]\n    │\n 28 │   keepUnusedImports: t.opt(\"boolean\"),\n    │                      ──┬──  \n    │                        ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (29:2… <198 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:29:26 ]\n    │\n 29 │   preserveDynamicImport: t.opt(\"boolean\"),\n    │                          ──┬──  \n    │                            ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (30:3… <198 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:30:40 ]\n    │\n 30 │   injectCreateRequireForImportRequire: t.opt(\"boolean\"),\n    │                                        ──┬──  \n    │                                          ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (31:3… <198 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:31:40 ]\n    │\n 31 │   enableLegacyTypeScriptModuleInterop: t.opt(\"boolean\"),\n    │                                        ──┬──  \n    │                                          ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (32:3… <198 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:32:36 ]\n    │\n 32 │   enableLegacyBabel5ModuleInterop: t.opt(\"boolean\"),\n    │                                    ──┬──  \n    │                                      ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (33:2… <198 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:33:21 ]\n    │\n 33 │   sourceMapOptions: t.opt(\"SourceMapOptions\"),\n    │                     ──┬──  \n    │                       ╰──── \n────╯\n\n[bundle warning] home/harness/node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js (34:1… <198 chars elided>\n    ╭─[ node_modules/.bolo/sucrase@3.35.1/node_modules/sucrase/dist/esm/Options-gen-types.js:34:13 ]\n    │\n 34 │   filePath: t.opt(\"string\"),\n    │             ──┬──  \n    │               ╰──── \n────╯\n\nUncaught TypeError: (void 0) is not a function\n    at blob:http://localhost:5173/73c46aa6-f102-42ba-97d8-550f38d58dd5:13740:30\n\nNode.js v22.12.0\n(bolo diagnostics: .logs/latest.jsonl)"
     },
     {
       "name": "acorn",
       "class": "Build tool",
       "status": "pass",
       "output": "PASS\n",
-      "duration": 726.2800000000279
+      "duration": 686.0450000000419
     },
     {
       "name": "rspack",
       "class": "Bundler",
       "status": "skip",
       "output": "SKIP: @rspack/core needs its native binding — @rspack/browser is the browser package\n",
-      "duration": 517.5949999999721,
+      "duration": 510.30000000004657,
       "expectation": {
         "lane": "C",
         "reason": "@rspack/core requires its native Rust binding (@rspack/binding-*, a .node addon) via dynamic require; the browser build is a separate package",
@@ -810,7 +808,7 @@
       "class": "Bundler",
       "status": "skip",
       "output": "SKIP: turbo is a native Rust binary wrapper — no browser-compatible build exists\n",
-      "duration": 622.2249999999767,
+      "duration": 615.4200000000419,
       "expectation": {
         "lane": "C",
         "reason": "turbo is a wrapper around a native Rust binary; there is no browser-compatible build",
@@ -822,7 +820,7 @@
       "class": "HTTP server",
       "status": "skip",
       "output": "[bundle warning] home/harness/probe/ws.mjs (3:13) [IMPORT_IS_UNDEFINED] Import `WebSocket` will always be undefined because there is no matching export in 'node_modules/.bolo/ws@8.23.1/node_modules/ws/browser.js'\n   ╭─[ probe/ws.mjs:3:14 ]\n   │\n 3 │   if (typeof wsNs.WebSocket === 'function') {\n   │              ───────┬──────  \n   │                     ╰──────── \n───╯\n\nSKIP: ws browser field ships a throwing stub by design — native WebSocket is the browser path\n",
-      "duration": 769.6800000000512
+      "duration": 834.9099999999162
     }
   ]
 }
