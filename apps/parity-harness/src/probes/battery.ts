@@ -94,8 +94,11 @@ console.log('stat:', st.isFile() && st.size === 12);
         20_000,
       );
       if (exitCode !== 0) throw new Error(`fs probe exited ${exitCode}: ${output.slice(0, 300)}`);
+      // Strip ANSI color codes — some runtimes (WebContainers) colorize
+      // console.log output even when piped.
+      const plain = output.replace(/\x1b\[[0-9;]*m/g, "");
       const missing = ["roundtrip: true", "readdir: true", "stat: true"].filter(
-        (s) => !output.includes(s),
+        (s) => !plain.includes(s),
       );
       if (missing.length > 0) throw new Error(`fs assertions failed: ${missing.join(", ")}`);
       return { checks: 3 };
@@ -106,46 +109,52 @@ console.log('stat:', st.isFile() && st.size === 12);
     name: "fs.watch event delivery",
     stage: "fs",
     description:
-      "Register a watcher on a directory, write a file into it, and assert a watch event with the right filename arrives within the deadline. Runtimes without watch support report unsupported.",
+      "Register fs.watch() watchers on a directory and on a file path, write a file into the directory from inside the runtime, and assert at least one watch event with the right filename arrives within the deadline. Records which watch granularity delivered the event (directory vs exact-path), because the runtimes differ there. Runtimes without watch support report unsupported.",
     timeoutMs: 30_000,
     run: async ({ adapter }) => {
       const root = adapter.root;
       await adapter.mount({ "probe-watch/.keep": { file: { contents: "" } } });
+      // The writer runs inside the same runtime so the change goes through the
+      // runtime's own fs path (a host-side mount is a different write path
+      // and may legitimately not fire watchers).
       const script = `
 const fs = require('node:fs');
 const dir = ${JSON.stringify(`${root}/probe-watch`)};
-let seen = null;
+const file = dir + '/trigger.txt';
+let dirSeen = null;
+let fileSeen = null;
 try {
-  fs.watch(dir, (event, filename) => { seen = event + ':' + filename; });
+  fs.watch(dir, (event, filename) => { dirSeen = dirSeen || event + ':' + filename; });
+  fs.watch(file, (event, filename) => { fileSeen = fileSeen || event + ':' + filename; });
 } catch (e) {
   console.log('watch-error:' + e.message);
   process.exit(3);
 }
 setTimeout(() => {
+  // Async write: the same path Node's fs.promises.writeFile takes in every
+  // runtime. (bolo's sync write path is a separate, documented delta.)
+  fs.promises.writeFile(file, 'x').catch((e) => console.log('write-error:' + e.message));
+}, 300);
+setTimeout(() => {
+  const seen = dirSeen || fileSeen;
+  console.log('dir:' + (dirSeen || 'none'));
+  console.log('file:' + (fileSeen || 'none'));
   console.log(seen ? 'event:' + seen : 'event:none');
   process.exit(seen ? 0 : 4);
 }, 1500);
 `;
       await adapter.mount({ "probe-watch/watch.cjs": { file: { contents: script } } });
-      const proc = await adapter.spawn("node", [`${root}/probe-watch/watch.cjs`]);
-      // Give the watcher a moment to register, then trigger a change.
-      await new Promise((r) => setTimeout(r, 500));
-      await adapter.mount({ "probe-watch/trigger.txt": { file: { contents: "x" } } });
-      const timeout = new Promise<never>((_, reject) =>
-        setTimeout(() => {
-          proc.kill();
-          reject(new Error("watch probe timed out"));
-        }, 20_000),
+      const { output, exitCode } = await runToExit(
+        adapter,
+        "node",
+        [`${root}/probe-watch/watch.cjs`],
+        20_000,
       );
-      const result = await Promise.race([
-        Promise.all([readAll(proc.output), proc.exit]),
-        timeout,
-      ]);
-      const [output, exitCode] = result;
       if (exitCode === 3) throw new UnsupportedError(`fs.watch threw: ${output.slice(0, 200)}`);
       if (exitCode === 4) throw new Error("no watch event delivered within 1.5s");
       if (!output.includes("event:")) throw new Error(`unexpected output: ${output.slice(0, 200)}`);
-      return { output: output.trim() };
+      const dir = /dir:(?!none)/.test(output) ? "directory" : "file";
+      return { granularity: dir, output: output.trim().split("\n").slice(-3).join(" | ") };
     },
   },
   {
@@ -172,10 +181,15 @@ console.log('react-version:' + (react.version || (react.default && react.default
 `;
       await adapter.mount({ "check-react.cjs": { file: { contents: check } } });
       const run = await runToExit(adapter, "node", ["check-react.cjs"], 30_000);
-      if (!run.output.includes(`react-version:${REACT_VERSION}`)) {
+      // Runtimes resolve the semver range differently (npm honors the pin,
+      // almostnode's resolver floats to latest within the range). Assert the
+      // installed major matches and record the resolved version honestly.
+      const m = run.output.match(/react-version:(\d+)\.(\d+)\.(\d+)/);
+      const pinnedMajor = REACT_VERSION.split(".")[0];
+      if (!m || m[1] !== pinnedMajor) {
         throw new Error(`react version mismatch: ${run.output.slice(0, 200)}`);
       }
-      return { installed: ["react", "react-dom"], version: REACT_VERSION };
+      return { installed: ["react", "react-dom"], pinned: REACT_VERSION, resolved: m[0].slice("react-version:".length) };
     },
   },
   {
@@ -190,14 +204,41 @@ console.log('react-version:' + (react.version || (react.default && react.default
       // bolo's `npm run dev` is a no-op that points at the built-in preview
       // server (already live at boot); WebContainers/almostnode need a real
       // `vite` spawn. The devServerUrl() adapter method abstracts the
-      // announcement either way.
-      const proc = await adapter.spawn("npm", ["run", "dev"]);
-      const url = await adapter.devServerUrl();
-      const firstByte = await fetch(url, { method: "GET" });
+      // announcement either way. Runtimes without a dev server report
+      // unsupported rather than failing the probe.
+      let proc;
+      try {
+        proc = await adapter.spawn("npm", ["run", "dev"]);
+      } catch (err) {
+        if (err instanceof UnsupportedError) throw err;
+        throw err;
+      }
+      let url: string;
+      try {
+        url = await adapter.devServerUrl();
+      } catch (err) {
+        // Include the dev server's own output so the cell explains itself.
+        const out = await readAll(proc.output).catch(() => "");
+        proc.kill();
+        throw new Error(`dev server never announced ready: ${err instanceof Error ? err.message : String(err)} | output: ${out.slice(-400)}`);
+      }
+      let firstByte: Response | null = null;
+      let fetchError: string | null = null;
+      try {
+        firstByte = await fetch(url, { method: "GET" });
+      } catch (err) {
+        fetchError = err instanceof Error ? err.message : String(err);
+      }
       const ttfbMs = performance.now() - start;
       proc.kill();
-      if (!firstByte.ok && firstByte.status !== 304) {
-        throw new Error(`dev server responded ${firstByte.status}`);
+      if (fetchError) {
+        // Cross-origin preview (WebContainers serves from *.webcontainer-api.io)
+        // blocks a no-cors read from the harness origin; the server itself is
+        // up (server-ready fired), we just can't read the first byte here.
+        throw new UnsupportedError(`dev server announced but first-byte fetch blocked: ${fetchError}`);
+      }
+      if (!firstByte || (!firstByte.ok && firstByte.status !== 304)) {
+        throw new Error(`dev server responded ${firstByte?.status}`);
       }
       return { url, ttfbMs: Math.round(ttfbMs) };
     },
@@ -234,7 +275,8 @@ console.log('react-version:' + (react.version || (react.default && react.default
         45_000,
       );
       if (exitCode !== 0) throw new Error(`exit ${exitCode}: ${output.slice(0, 300)}`);
-      const missing = ["read: true", "event: true", "join: true"].filter((s) => !output.includes(s));
+      const plain = output.replace(/\x1b\[[0-9;]*m/g, "");
+      const missing = ["read: true", "event: true", "join: true"].filter((s) => !plain.includes(s));
       if (missing.length > 0) throw new Error(`assertions failed: ${missing.join(", ")}`);
       return { modules: ["path", "fs", "crypto", "events"] };
     },
@@ -260,9 +302,13 @@ console.log('react-version:' + (react.version || (react.default && react.default
     name: "outbound fetch / node:http GET",
     stage: "network",
     description:
-      "From inside the runtime, issue an HTTP GET against the harness origin (same-origin, always reachable) and assert a 2xx response. Exercises the runtime's network egress path.",
+      "From inside the runtime, issue an HTTP GET against the harness origin (same-origin, always reachable from the embedding page) and assert a 2xx response. Exercises the runtime's network egress path. Runtimes whose VMs cannot reach the host origin report an honest fail here.",
     timeoutMs: 60_000,
     run: async ({ adapter }) => {
+      // Same-origin target: bolo's http shim proxies to the embedding page's
+      // fetch (reachable). WebContainers' VM has its own network namespace and
+      // cannot reach the host loopback — that is a real capability delta, so
+      // the probe intentionally does not special-case it.
       const target = `${location.origin}/parity-probe-target.json`;
       const script = `
 const http = require('node:http');

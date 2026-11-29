@@ -7,6 +7,7 @@
  */
 import { createContainer, type ContainerOptions } from "almostnode";
 import type { ProcHandle, RuntimeAdapter } from "../types.js";
+import { UnsupportedError } from "../types.js";
 
 type AlmostContainer = ReturnType<typeof createContainer>;
 
@@ -90,7 +91,9 @@ export const createAlmostnodeAdapter = (): RuntimeAdapter => {
     },
     devServerUrl: () =>
       Promise.reject(
-        new Error("almostnode dev server requires ServiceWorker bridge wiring (not in harness v0)"),
+        new UnsupportedError(
+          "almostnode dev server requires ServiceWorker bridge wiring (not in harness v0)",
+        ),
       ),
     teardown: async () => {
       container = null;

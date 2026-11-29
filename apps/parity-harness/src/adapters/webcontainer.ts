@@ -13,6 +13,10 @@ const passthrough = (proc: WebContainerProcess): ReadableStream<string> => proc.
 /**
  * WebContainer.mount() wants a nested FileSystemTree; the harness uses a
  * flat path-keyed tree. Convert, preserving directory nodes.
+ *
+ * WC's mount() is relative to `WebContainer.workdir` (the per-boot random
+ * /home/<id> dir), which is exactly the adapter-root contract — keys stay
+ * as-is, and absolute probe paths use adapter.root = wc.workdir.
  */
 const toNestedTree = (tree: Record<string, unknown>): FileSystemTree => {
   const root: FileSystemTree = {};
@@ -37,10 +41,15 @@ const toNestedTree = (tree: Record<string, unknown>): FileSystemTree => {
 
 export const createWebContainerAdapter = (): RuntimeAdapter => {
   let wc: WebContainer | null = null;
+  let announcedUrl: string | null = null;
+  let rootDir = "";
 
-  return {
+  const adapter: RuntimeAdapter = {
     id: "webcontainer",
-    root: "/project",
+    // WC's workdir is /home/<random-id> per boot; resolved by boot() via pwd.
+    get root() {
+      return rootDir;
+    },
     boot: async () => {
       // WebContainer.boot() rejects outside a cross-origin-isolated page —
       // report that as unsupported so the cell explains itself.
@@ -48,6 +57,11 @@ export const createWebContainerAdapter = (): RuntimeAdapter => {
         throw new UnsupportedError("page is not cross-origin isolated (COOP/COEP missing)");
       }
       wc = await WebContainer.boot();
+      wc.on("server-ready", (_port, url) => {
+        announcedUrl = url;
+      });
+      // The workdir is /home/<random>; the API exposes it directly.
+      rootDir = wc.workdir;
     },
     mount: async (tree) => {
       if (!wc) throw new Error("WebContainerAdapter: boot() must resolve before mount()");
@@ -68,6 +82,13 @@ export const createWebContainerAdapter = (): RuntimeAdapter => {
     devServerUrl: () => {
       const current = wc;
       if (!current) return Promise.reject(new Error("WebContainerAdapter: not booted"));
+      // server-ready fires once per server start; if the dev server announced
+      // before this call (e.g. the probe already spawned `npm run dev`), the
+      // listener below would wait forever. Cache the announcement.
+      if (announcedUrl) {
+        const base = announcedUrl.endsWith("/") ? announcedUrl : `${announcedUrl}/`;
+        return Promise.resolve(`${base}index.html`);
+      }
       return new Promise<string>((resolve, reject) => {
         const timer = setTimeout(() => {
           off();
@@ -76,6 +97,7 @@ export const createWebContainerAdapter = (): RuntimeAdapter => {
         const off = current.on("server-ready", (_port, url) => {
           clearTimeout(timer);
           off();
+          announcedUrl = url;
           const base = url.endsWith("/") ? url : `${url}/`;
           resolve(`${base}index.html`);
         });
@@ -87,4 +109,5 @@ export const createWebContainerAdapter = (): RuntimeAdapter => {
       await closing?.teardown();
     },
   };
+  return adapter;
 };

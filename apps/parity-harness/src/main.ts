@@ -11,6 +11,8 @@ import { buildReport, uxMatrixData } from "./report.js";
 import { PROBES } from "./probes/battery.js";
 
 declare global {
+  // eslint-disable-next-line no-var
+  var __preferLocalBundler: boolean | undefined;
   interface Window {
     __parityHarness: {
       runAll(): Promise<void>;
@@ -18,6 +20,11 @@ declare global {
     };
   }
 }
+
+// Load rolldown/browser + oxc-transform same-origin from this app's dev
+// server instead of esm.sh — the CDN-hosted rolldown panics in real browsers
+// (cross-origin classic worker). Mirrors apps/compat-harness.
+globalThis.__preferLocalBundler = true;
 
 const statusEl = document.getElementById("status");
 const matrixEl = document.getElementById("matrix");
