@@ -2,6 +2,8 @@
 import CompatLayout from '../layouts/CompatLayout.astro';
 import { SearchCommand } from '../components/SearchCommand.tsx';
 import { HeatCalendar } from '../components/HeatCalendar.tsx';
+import ParityMatrix from '../components/ParityMatrix.astro';
+import UxMatrix from '../components/UxMatrix.astro';
 import data from '../data/packages.json';
 import latest from '../data/latest.json';
 import { getHeadlineStat, getPackageCount, getValidated } from '../lib/stats';
@@ -47,6 +49,25 @@ const listingRows = rows.map((r) => ({
   </header>
 
   <div class="compat-main" id="compat-grid">
+    <div class="compat-legend" role="list" aria-label="Status legend">
+      <span class="legend-item" role="listitem">
+        <span class="legend-swatch" style="background:#10b981" aria-hidden="true" /> pass
+      </span>
+      <span class="legend-item" role="listitem">
+        <span class="legend-swatch" style="background:#f59e0b" aria-hidden="true" /> partial — works, but
+        deviates
+      </span>
+      <span class="legend-item" role="listitem">
+        <span class="legend-swatch" style="background:#ef4444" aria-hidden="true" /> fail
+      </span>
+      <span class="legend-item" role="listitem">
+        <span class="legend-swatch" style="background:#6b7280" aria-hidden="true" /> unsupported — won't
+        work in the browser
+      </span>
+      <span class="legend-item" role="listitem">
+        <span class="legend-swatch" style="background:#e5e7eb" aria-hidden="true" /> not measured
+      </span>
+    </div>
     <div class="bezel-outer">
       <div class="grid-wrapper">
         <HeatCalendar
@@ -58,6 +79,8 @@ const listingRows = rows.map((r) => ({
       </div>
     </div>
   </div>
-
   <SearchCommand client:visible rows={listingRows} latest={latest} />
+
+  <ParityMatrix />
+  <UxMatrix />
 </CompatLayout>

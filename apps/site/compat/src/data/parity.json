@@ -1,0 +1,1250 @@
+{
+  "meta": {
+    "generatedAt": "2026-11-29T03:08:47.924Z",
+    "source": "apps/parity-harness/results/latest.json",
+    "harness": "@bolojs/parity-harness 0.1.0",
+    "userAgent": "Mozilla/5.0 (bolo; V8) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36",
+    "crossOriginIsolated": true,
+    "probeCount": 10,
+    "runtimeCount": 3
+  },
+  "columns": [
+    {
+      "key": "bolo",
+      "label": "bolo (@bolojs/runtime)",
+      "version": "0.3.0",
+      "measured": true
+    },
+    {
+      "key": "webcontainer",
+      "label": "WebContainers (@webcontainer/api)",
+      "version": "1.6.4",
+      "measured": true
+    },
+    {
+      "key": "almostnode",
+      "label": "almostnode",
+      "version": "0.2.14",
+      "measured": true
+    }
+  ],
+  "rows": [
+    {
+      "id": "PARITY-N001",
+      "name": "cold boot to interactive",
+      "stage": "boot",
+      "description": "Boot the runtime from a cold page and measure wall time until spawn() is usable. The runner times boot(); this probe records the measurement and asserts it completed.",
+      "cells": {
+        "bolo": {
+          "status": "pass",
+          "durationMs": 1203,
+          "data": {
+            "interactive": true
+          },
+          "attempts": 1
+        },
+        "webcontainer": {
+          "status": "pass",
+          "durationMs": 3014,
+          "data": {
+            "interactive": true
+          },
+          "attempts": 1
+        },
+        "almostnode": {
+          "status": "pass",
+          "durationMs": 23,
+          "data": {
+            "interactive": true
+          },
+          "attempts": 1
+        }
+      }
+    },
+    {
+      "id": "PARITY-N002",
+      "name": "fs write/read/readdir/stat semantics",
+      "stage": "fs",
+      "description": "Mount a small tree, then run a node script that reads it back, lists the directory, and stats the file. Asserts content round-trip, directory listing, and stat semantics.",
+      "cells": {
+        "bolo": {
+          "status": "pass",
+          "durationMs": 452,
+          "data": {
+            "checks": 3
+          },
+          "attempts": 1
+        },
+        "webcontainer": {
+          "status": "pass",
+          "durationMs": 1004,
+          "data": {
+            "checks": 3
+          },
+          "attempts": 1
+        },
+        "almostnode": {
+          "status": "pass",
+          "durationMs": 12,
+          "data": {
+            "checks": 3
+          },
+          "attempts": 1
+        }
+      }
+    },
+    {
+      "id": "PARITY-N003",
+      "name": "fs.watch event delivery",
+      "stage": "fs",
+      "description": "Register fs.watch() watchers on a directory and on a file path, write a file into the directory from inside the runtime, and assert at least one watch event with the right filename arrives within the deadline. Records which watch granularity delivered the event (directory vs exact-path), because the runtimes differ there. Runtimes without watch support report unsupported.",
+      "cells": {
+        "bolo": {
+          "status": "pass",
+          "durationMs": 1878,
+          "data": {
+            "granularity": "file",
+            "output": "dir:none | file:add:/home/parity/probe-watch/trigger.txt | event:add:/home/parity/probe-watch/trigger.txt"
+          },
+          "attempts": 1
+        },
+        "webcontainer": {
+          "status": "unsupported",
+          "durationMs": 856,
+          "note": "fs.watch threw: watch-error:ENOENT: no such file or directory, watch '/home/3tswrme1ac75mgloqj3zqawavku6l8-ghm5/probe-watch/trigger.txt'\r\n",
+          "attempts": 1
+        },
+        "almostnode": {
+          "status": "pass",
+          "durationMs": 1503,
+          "data": {
+            "granularity": "directory",
+            "output": "dir:rename:trigger.txt | file:rename:trigger.txt | event:rename:trigger.txt"
+          },
+          "attempts": 1
+        }
+      }
+    },
+    {
+      "id": "PARITY-N004",
+      "name": "install pinned react@19.1.1 + react-dom",
+      "stage": "install",
+      "description": "Install the pinned react and react-dom fixture via the runtime's own package manager, then require react from a script and assert the version matches the pin.",
+      "cells": {
+        "bolo": {
+          "status": "pass",
+          "durationMs": 3099,
+          "data": {
+            "installed": [
+              "react",
+              "react-dom"
+            ],
+            "pinned": "19.1.1",
+            "resolved": "19.1.1",
+            "pinStrictness": "major",
+            "pinnedExact": true
+          },
+          "attempts": 1
+        },
+        "webcontainer": {
+          "status": "pass",
+          "durationMs": 15956,
+          "data": {
+            "installed": [
+              "react",
+              "react-dom"
+            ],
+            "pinned": "19.1.1",
+            "resolved": "19.1.1",
+            "pinStrictness": "major",
+            "pinnedExact": true
+          },
+          "attempts": 1
+        },
+        "almostnode": {
+          "status": "pass",
+          "durationMs": 2424,
+          "data": {
+            "installed": [
+              "react",
+              "react-dom"
+            ],
+            "pinned": "19.1.1",
+            "resolved": "19.3.1",
+            "pinStrictness": "major",
+            "pinnedExact": false
+          },
+          "attempts": 1
+        }
+      }
+    },
+    {
+      "id": "PARITY-N005",
+      "name": "dev server boot to first byte",
+      "stage": "dev-server",
+      "description": "Start a dev server (`vite` where the runtime supports it, the runtime's built-in preview otherwise) and measure spawn-to-first-HTTP-byte. The devServerUrl() adapter method abstracts the announcement; the byte is fetched from the harness page, falling back to an opaque no-cors fetch when the preview origin is cross-origin (WebContainers).",
+      "cells": {
+        "bolo": {
+          "status": "pass",
+          "durationMs": 9,
+          "data": {
+            "url": "/__preview/index.html",
+            "ttfbMs": 9,
+            "mode": "cors"
+          },
+          "attempts": 1
+        },
+        "webcontainer": {
+          "status": "pass",
+          "durationMs": 5294,
+          "data": {
+            "url": "https://3tswrme1ac75mgloqj3zqawavku6l8-ghm5--5173--ca94085c.local-corp.webcontainer-api.io/index.html",
+            "ttfbMs": 5294,
+            "mode": "opaque"
+          },
+          "attempts": 1
+        },
+        "almostnode": {
+          "status": "unsupported",
+          "durationMs": 2,
+          "note": "almostnode dev server requires ServiceWorker bridge wiring (not in harness v0) | dev server output: (none)",
+          "attempts": 1
+        }
+      }
+    },
+    {
+      "id": "PARITY-N006",
+      "name": "HMR roundtrip (edit → preview update)",
+      "stage": "dev-server",
+      "description": "With the vite dev server running, edit src/main.jsx to change the rendered marker and assert the served module reflects the new content (poll the module URL). Measures edit-to-update latency.",
+      "cells": {
+        "bolo": {
+          "status": "unsupported",
+          "durationMs": 0,
+          "note": "HMR roundtrip probe requires preview iframe wiring (Q1)",
+          "attempts": 1
+        },
+        "webcontainer": {
+          "status": "unsupported",
+          "durationMs": 0,
+          "note": "HMR roundtrip probe requires preview iframe wiring (Q1)",
+          "attempts": 1
+        },
+        "almostnode": {
+          "status": "unsupported",
+          "durationMs": 0,
+          "note": "HMR roundtrip probe requires preview iframe wiring (Q1)",
+          "attempts": 1
+        }
+      }
+    },
+    {
+      "id": "PARITY-N007",
+      "name": "node script: path/fs/crypto/events",
+      "stage": "runtime",
+      "description": "Run a script exercising node:path, node:fs, node:crypto, and node:events together and assert all four behave (path join, fs round-trip, crypto.randomUUID, EventEmitter emit/on).",
+      "cells": {
+        "bolo": {
+          "status": "pass",
+          "durationMs": 395,
+          "data": {
+            "modules": [
+              "path",
+              "fs",
+              "crypto",
+              "events"
+            ]
+          },
+          "attempts": 1
+        },
+        "webcontainer": {
+          "status": "pass",
+          "durationMs": 1142,
+          "data": {
+            "modules": [
+              "path",
+              "fs",
+              "crypto",
+              "events"
+            ]
+          },
+          "attempts": 1
+        },
+        "almostnode": {
+          "status": "pass",
+          "durationMs": 2,
+          "data": {
+            "modules": [
+              "path",
+              "fs",
+              "crypto",
+              "events"
+            ]
+          },
+          "attempts": 1
+        }
+      }
+    },
+    {
+      "id": "PARITY-N008",
+      "name": "subprocess exit-code propagation",
+      "stage": "runtime",
+      "description": "Spawn `node exit7.js` (which calls process.exit(7)) and assert the parent's spawn handle resolves with exit code 7.",
+      "cells": {
+        "bolo": {
+          "status": "pass",
+          "durationMs": 372,
+          "data": {
+            "exitCode": 7
+          },
+          "attempts": 1
+        },
+        "webcontainer": {
+          "status": "pass",
+          "durationMs": 1027,
+          "data": {
+            "exitCode": 7
+          },
+          "attempts": 1
+        },
+        "almostnode": {
+          "status": "pass",
+          "durationMs": 1,
+          "data": {
+            "exitCode": 7
+          },
+          "attempts": 1
+        }
+      }
+    },
+    {
+      "id": "PARITY-N009",
+      "name": "outbound fetch / node:http GET",
+      "stage": "network",
+      "description": "From inside the runtime, issue an HTTP GET against the harness origin (same-origin, always reachable from the embedding page) and assert a 2xx response. Exercises the runtime's network egress path. Runtimes whose VMs cannot reach the host origin report an honest fail here.",
+      "cells": {
+        "bolo": {
+          "status": "pass",
+          "durationMs": 414,
+          "data": {
+            "status": 200
+          },
+          "attempts": 1
+        },
+        "webcontainer": {
+          "status": "fail",
+          "durationMs": 880,
+          "note": "fetch probe failed: exit=1 error:connect ECONNREFUSED 127.0.0.1:4183\r\n (also failed before retry: fetch probe failed: exit=1 error:connect ECONNREFUSED 127.0.0.1:4183\r\n)",
+          "attempts": 2
+        },
+        "almostnode": {
+          "status": "fail",
+          "durationMs": 45002,
+          "note": "spawn node /probe-fetch.cjs timed out after 45000ms (also failed before retry: spawn node /probe-fetch.cjs timed out after 45000ms)",
+          "attempts": 2
+        }
+      }
+    },
+    {
+      "id": "PARITY-N010",
+      "name": "teardown + reboot isolation",
+      "stage": "lifecycle",
+      "description": "Write a marker file, tear the runtime down, boot a fresh one, and assert the marker is gone (no state leakage across container generations).",
+      "cells": {
+        "bolo": {
+          "status": "pass",
+          "durationMs": 499,
+          "data": {
+            "isolated": true
+          },
+          "attempts": 1
+        },
+        "webcontainer": {
+          "status": "pass",
+          "durationMs": 5098,
+          "data": {
+            "isolated": true
+          },
+          "attempts": 1
+        },
+        "almostnode": {
+          "status": "pass",
+          "durationMs": 5,
+          "data": {
+            "isolated": true
+          },
+          "attempts": 1
+        }
+      }
+    }
+  ],
+  "scores": [
+    {
+      "runtime": "bolo",
+      "evaluated": 9,
+      "pass": 9,
+      "flaky": 0,
+      "partial": 0,
+      "fail": 0,
+      "unsupported": 1,
+      "skip": 0,
+      "error": 0,
+      "failing": 0,
+      "passRate": 100
+    },
+    {
+      "runtime": "webcontainer",
+      "evaluated": 8,
+      "pass": 7,
+      "flaky": 0,
+      "partial": 0,
+      "fail": 1,
+      "unsupported": 2,
+      "skip": 0,
+      "error": 0,
+      "failing": 1,
+      "passRate": 88
+    },
+    {
+      "runtime": "almostnode",
+      "evaluated": 8,
+      "pass": 7,
+      "flaky": 0,
+      "partial": 0,
+      "fail": 1,
+      "unsupported": 2,
+      "skip": 0,
+      "error": 0,
+      "failing": 1,
+      "passRate": 88
+    }
+  ],
+  "stageScores": {
+    "bolo": [
+      {
+        "stage": "boot",
+        "evaluated": 1,
+        "pass": 1,
+        "flaky": 0,
+        "failing": 0,
+        "unsupported": 0,
+        "passRate": 100
+      },
+      {
+        "stage": "fs",
+        "evaluated": 2,
+        "pass": 2,
+        "flaky": 0,
+        "failing": 0,
+        "unsupported": 0,
+        "passRate": 100
+      },
+      {
+        "stage": "install",
+        "evaluated": 1,
+        "pass": 1,
+        "flaky": 0,
+        "failing": 0,
+        "unsupported": 0,
+        "passRate": 100
+      },
+      {
+        "stage": "dev-server",
+        "evaluated": 1,
+        "pass": 1,
+        "flaky": 0,
+        "failing": 0,
+        "unsupported": 1,
+        "passRate": 100
+      },
+      {
+        "stage": "runtime",
+        "evaluated": 2,
+        "pass": 2,
+        "flaky": 0,
+        "failing": 0,
+        "unsupported": 0,
+        "passRate": 100
+      },
+      {
+        "stage": "network",
+        "evaluated": 1,
+        "pass": 1,
+        "flaky": 0,
+        "failing": 0,
+        "unsupported": 0,
+        "passRate": 100
+      },
+      {
+        "stage": "lifecycle",
+        "evaluated": 1,
+        "pass": 1,
+        "flaky": 0,
+        "failing": 0,
+        "unsupported": 0,
+        "passRate": 100
+      }
+    ],
+    "webcontainer": [
+      {
+        "stage": "boot",
+        "evaluated": 1,
+        "pass": 1,
+        "flaky": 0,
+        "failing": 0,
+        "unsupported": 0,
+        "passRate": 100
+      },
+      {
+        "stage": "fs",
+        "evaluated": 1,
+        "pass": 1,
+        "flaky": 0,
+        "failing": 0,
+        "unsupported": 1,
+        "passRate": 100
+      },
+      {
+        "stage": "install",
+        "evaluated": 1,
+        "pass": 1,
+        "flaky": 0,
+        "failing": 0,
+        "unsupported": 0,
+        "passRate": 100
+      },
+      {
+        "stage": "dev-server",
+        "evaluated": 1,
+        "pass": 1,
+        "flaky": 0,
+        "failing": 0,
+        "unsupported": 1,
+        "passRate": 100
+      },
+      {
+        "stage": "runtime",
+        "evaluated": 2,
+        "pass": 2,
+        "flaky": 0,
+        "failing": 0,
+        "unsupported": 0,
+        "passRate": 100
+      },
+      {
+        "stage": "network",
+        "evaluated": 1,
+        "pass": 0,
+        "flaky": 0,
+        "failing": 1,
+        "unsupported": 0,
+        "passRate": 0
+      },
+      {
+        "stage": "lifecycle",
+        "evaluated": 1,
+        "pass": 1,
+        "flaky": 0,
+        "failing": 0,
+        "unsupported": 0,
+        "passRate": 100
+      }
+    ],
+    "almostnode": [
+      {
+        "stage": "boot",
+        "evaluated": 1,
+        "pass": 1,
+        "flaky": 0,
+        "failing": 0,
+        "unsupported": 0,
+        "passRate": 100
+      },
+      {
+        "stage": "fs",
+        "evaluated": 2,
+        "pass": 2,
+        "flaky": 0,
+        "failing": 0,
+        "unsupported": 0,
+        "passRate": 100
+      },
+      {
+        "stage": "install",
+        "evaluated": 1,
+        "pass": 1,
+        "flaky": 0,
+        "failing": 0,
+        "unsupported": 0,
+        "passRate": 100
+      },
+      {
+        "stage": "dev-server",
+        "evaluated": 0,
+        "pass": 0,
+        "flaky": 0,
+        "failing": 0,
+        "unsupported": 2,
+        "passRate": null
+      },
+      {
+        "stage": "runtime",
+        "evaluated": 2,
+        "pass": 2,
+        "flaky": 0,
+        "failing": 0,
+        "unsupported": 0,
+        "passRate": 100
+      },
+      {
+        "stage": "network",
+        "evaluated": 1,
+        "pass": 0,
+        "flaky": 0,
+        "failing": 1,
+        "unsupported": 0,
+        "passRate": 0
+      },
+      {
+        "stage": "lifecycle",
+        "evaluated": 1,
+        "pass": 1,
+        "flaky": 0,
+        "failing": 0,
+        "unsupported": 0,
+        "passRate": 100
+      }
+    ]
+  },
+  "timingMetrics": [
+    {
+      "id": "boot",
+      "label": "Cold boot to interactive",
+      "values": {
+        "bolo": 161,
+        "webcontainer": 3771,
+        "almostnode": 3
+      },
+      "winner": "almostnode",
+      "fastest": 3,
+      "slowest": 3771
+    },
+    {
+      "id": "PARITY-N001",
+      "label": "cold boot to interactive",
+      "probe": "PARITY-N001",
+      "values": {
+        "bolo": 1203,
+        "webcontainer": 3014,
+        "almostnode": 23
+      },
+      "winner": "almostnode",
+      "fastest": 23,
+      "slowest": 3014
+    },
+    {
+      "id": "PARITY-N002",
+      "label": "fs write/read/readdir/stat semantics",
+      "probe": "PARITY-N002",
+      "values": {
+        "bolo": 452,
+        "webcontainer": 1004,
+        "almostnode": 12
+      },
+      "winner": "almostnode",
+      "fastest": 12,
+      "slowest": 1004
+    },
+    {
+      "id": "PARITY-N004",
+      "label": "install pinned react@19.1.1 + react-dom",
+      "probe": "PARITY-N004",
+      "values": {
+        "bolo": 3099,
+        "webcontainer": 15956,
+        "almostnode": 2424
+      },
+      "winner": "almostnode",
+      "fastest": 2424,
+      "slowest": 15956
+    },
+    {
+      "id": "PARITY-N007",
+      "label": "node script: path/fs/crypto/events",
+      "probe": "PARITY-N007",
+      "values": {
+        "bolo": 395,
+        "webcontainer": 1142,
+        "almostnode": 2
+      },
+      "winner": "almostnode",
+      "fastest": 2,
+      "slowest": 1142
+    },
+    {
+      "id": "PARITY-N008",
+      "label": "subprocess exit-code propagation",
+      "probe": "PARITY-N008",
+      "values": {
+        "bolo": 372,
+        "webcontainer": 1027,
+        "almostnode": 1
+      },
+      "winner": "almostnode",
+      "fastest": 1,
+      "slowest": 1027
+    },
+    {
+      "id": "PARITY-N010",
+      "label": "teardown + reboot isolation",
+      "probe": "PARITY-N010",
+      "values": {
+        "bolo": 499,
+        "webcontainer": 5098,
+        "almostnode": 5
+      },
+      "winner": "almostnode",
+      "fastest": 5,
+      "slowest": 5098
+    }
+  ],
+  "deltas": [
+    {
+      "id": "PARITY-N001",
+      "name": "cold boot to interactive",
+      "stage": "boot",
+      "passedBy": [
+        "bolo",
+        "webcontainer",
+        "almostnode"
+      ],
+      "notPassedBy": []
+    },
+    {
+      "id": "PARITY-N002",
+      "name": "fs write/read/readdir/stat semantics",
+      "stage": "fs",
+      "passedBy": [
+        "bolo",
+        "webcontainer",
+        "almostnode"
+      ],
+      "notPassedBy": []
+    },
+    {
+      "id": "PARITY-N003",
+      "name": "fs.watch event delivery",
+      "stage": "fs",
+      "passedBy": [
+        "bolo",
+        "almostnode"
+      ],
+      "notPassedBy": [
+        "webcontainer"
+      ]
+    },
+    {
+      "id": "PARITY-N004",
+      "name": "install pinned react@19.1.1 + react-dom",
+      "stage": "install",
+      "passedBy": [
+        "bolo",
+        "webcontainer",
+        "almostnode"
+      ],
+      "notPassedBy": []
+    },
+    {
+      "id": "PARITY-N005",
+      "name": "dev server boot to first byte",
+      "stage": "dev-server",
+      "passedBy": [
+        "bolo",
+        "webcontainer"
+      ],
+      "notPassedBy": [
+        "almostnode"
+      ]
+    },
+    {
+      "id": "PARITY-N006",
+      "name": "HMR roundtrip (edit → preview update)",
+      "stage": "dev-server",
+      "passedBy": [],
+      "notPassedBy": [
+        "bolo",
+        "webcontainer",
+        "almostnode"
+      ]
+    },
+    {
+      "id": "PARITY-N007",
+      "name": "node script: path/fs/crypto/events",
+      "stage": "runtime",
+      "passedBy": [
+        "bolo",
+        "webcontainer",
+        "almostnode"
+      ],
+      "notPassedBy": []
+    },
+    {
+      "id": "PARITY-N008",
+      "name": "subprocess exit-code propagation",
+      "stage": "runtime",
+      "passedBy": [
+        "bolo",
+        "webcontainer",
+        "almostnode"
+      ],
+      "notPassedBy": []
+    },
+    {
+      "id": "PARITY-N009",
+      "name": "outbound fetch / node:http GET",
+      "stage": "network",
+      "passedBy": [
+        "bolo"
+      ],
+      "notPassedBy": [
+        "webcontainer",
+        "almostnode"
+      ]
+    },
+    {
+      "id": "PARITY-N010",
+      "name": "teardown + reboot isolation",
+      "stage": "lifecycle",
+      "passedBy": [
+        "bolo",
+        "webcontainer",
+        "almostnode"
+      ],
+      "notPassedBy": []
+    }
+  ],
+  "comparison": {
+    "bolo": {
+      "lostTo": [],
+      "wonOver": [
+        {
+          "id": "PARITY-N003",
+          "name": "fs.watch event delivery",
+          "stage": "fs",
+          "beat": [
+            "webcontainer"
+          ]
+        },
+        {
+          "id": "PARITY-N005",
+          "name": "dev server boot to first byte",
+          "stage": "dev-server",
+          "beat": [
+            "almostnode"
+          ]
+        },
+        {
+          "id": "PARITY-N009",
+          "name": "outbound fetch / node:http GET",
+          "stage": "network",
+          "beat": [
+            "webcontainer",
+            "almostnode"
+          ]
+        }
+      ]
+    },
+    "webcontainer": {
+      "lostTo": [
+        {
+          "id": "PARITY-N003",
+          "name": "fs.watch event delivery",
+          "stage": "fs",
+          "wonBy": [
+            "bolo",
+            "almostnode"
+          ]
+        },
+        {
+          "id": "PARITY-N009",
+          "name": "outbound fetch / node:http GET",
+          "stage": "network",
+          "wonBy": [
+            "bolo"
+          ]
+        }
+      ],
+      "wonOver": [
+        {
+          "id": "PARITY-N005",
+          "name": "dev server boot to first byte",
+          "stage": "dev-server",
+          "beat": [
+            "almostnode"
+          ]
+        }
+      ]
+    },
+    "almostnode": {
+      "lostTo": [
+        {
+          "id": "PARITY-N005",
+          "name": "dev server boot to first byte",
+          "stage": "dev-server",
+          "wonBy": [
+            "bolo",
+            "webcontainer"
+          ]
+        },
+        {
+          "id": "PARITY-N009",
+          "name": "outbound fetch / node:http GET",
+          "stage": "network",
+          "wonBy": [
+            "bolo"
+          ]
+        }
+      ],
+      "wonOver": [
+        {
+          "id": "PARITY-N003",
+          "name": "fs.watch event delivery",
+          "stage": "fs",
+          "beat": [
+            "webcontainer"
+          ]
+        }
+      ]
+    }
+  },
+  "ux": {
+    "$comment": "UX-level comparison between the WebContainers/StackBlitz embedding story and bolo's. Measurements marked `measured: true` come from the probe battery (apps/parity-harness/src/probes/battery.ts); the rest are documented requirements, not measurements. Honest tradeoffs only.",
+    "version": "0.1.0",
+    "asOf": "2026-11-28",
+    "sources": [
+      "https://webcontainers.io/guides/quickstart",
+      "https://webcontainers.io/api",
+      "https://bolojs.dev/docs/getting-started",
+      "https://bolojs.dev/docs/alternatives",
+      "node_modules/@webcontainer/api (1.6.4)",
+      "node_modules/almostnode (0.2.14)"
+    ],
+    "embedderRequirements": {
+      "webcontainer": {
+        "label": "WebContainers (@webcontainer/api 1.6.4) / StackBlitz",
+        "license": "Proprietary. Free for non-commercial use; commercial use requires a paid plan or a StackBlitz Enterprise agreement.",
+        "licenseKeyRequired": true,
+        "accountRequired": true,
+        "headersRequired": [
+          "Cross-Origin-Opener-Policy: same-origin",
+          "Cross-Origin-Embedder-Policy: require-corp",
+          "Cross-Origin-Resource-Policy: cross-origin"
+        ],
+        "notes": "The API key is a Stripe-purchased token embedded in the client bundle. Because it ships to the browser, it is a publishable secret: the documented mitigation is origin restriction, not secrecy. Commercial embedding also imposes StackBlitz branding terms."
+      },
+      "bolo": {
+        "label": "bolo (@bolojs/runtime 0.3.0)",
+        "license": "Apache-2.0",
+        "licenseKeyRequired": false,
+        "accountRequired": false,
+        "headersRequired": [
+          "Cross-Origin-Opener-Policy: same-origin",
+          "Cross-Origin-Embedder-Policy: require-corp",
+          "Cross-Origin-Resource-Policy: same-origin"
+        ],
+        "notes": "No key, no account, no per-embed pricing. Apache-2.0 permits commercial embedding without a separate agreement. Headers are the same shape as WebContainers' — cross-origin isolation is required either way because both need SharedArrayBuffer."
+      },
+      "almostnode": {
+        "label": "almostnode (0.2.14)",
+        "license": "MIT",
+        "licenseKeyRequired": false,
+        "accountRequired": false,
+        "headersRequired": [
+          "Cross-Origin-Embedder-Policy: credentialless (only for the cross-origin sandbox mode)"
+        ],
+        "notes": "Same-origin trusted-code mode needs no special headers. Cross-origin sandbox mode needs a separately deployed sandbox origin with CORS headers. No hardened untrusted-code isolation."
+      }
+    },
+    "useCases": [
+      {
+        "id": "UX-VITE",
+        "pattern": "Vite dev server with HMR",
+        "embedderSteps": {
+          "webcontainer": [
+            "Create a StackBlitz/WebContainers account and buy an API key",
+            "Embed the API key in the client bundle (it is public; restrict by origin)",
+            "Serve the embedder page with COOP/COEP/CORP headers",
+            "boot(), mount the project, spawn `npm run dev`",
+            "Listen for the `server-ready` event and point an iframe at the preview URL"
+          ],
+          "bolo": [
+            "Serve the embedder page with COOP/COEP/CORP headers",
+            "boot() from @bolojs/runtime",
+            "mount() the project tree",
+            "spawn('npm', ['run', 'dev'])",
+            "Listen for `server-ready` and point an iframe at the preview URL"
+          ]
+        },
+        "stepsToRunning": {
+          "webcontainer": 5,
+          "bolo": 4
+        },
+        "timings": {
+          "timeToFirstInteractive": {
+            "webcontainer": "not published by the vendor",
+            "bolo": "measured — see the boot column of PARITY-N001"
+          },
+          "timeToFirstPreviewRender": {
+            "webcontainer": "vendor claims ~2-5s startup (their own comparison page, unverified)",
+            "bolo": "measured — see PARITY-N005"
+          }
+        },
+        "capabilityDeltas": {
+          "boloWins": [
+            "No API key, no account, no per-embed commercial agreement",
+            "Apache-2.0 embedding terms with no vendor branding requirement",
+            "Self-hostable: the whole stack (VFS, SW proxy, shims) is in the repo"
+          ],
+          "webcontainerWins": [
+            "Real Node.js toolchain semantics (WASM-compiled Node), far deeper npm compat",
+            "Battle-tested embedding story with production support and docs",
+            "Native-ish toolchains work out of the box; bolo still needs a WASM seam for many CLI tools"
+          ],
+          "bothLack": [
+            "Neither runs native NAPI addons (WebContainers disables them with --no-addons)"
+          ]
+        }
+      },
+      {
+        "id": "UX-NEXT",
+        "pattern": "Next.js app (Pages Router)",
+        "embedderSteps": {
+          "webcontainer": [
+            "Account + API key + COOP/COEP headers",
+            "mount a Next.js project with the App or Pages Router",
+            "spawn `next dev`",
+            "Preview URL requires the dev server to bind a port; WebContainers exposes it via `server-ready`"
+          ],
+          "bolo": [
+            "COOP/COEP/CORP headers",
+            "boot() and mount() the project",
+            "Note: the stock `next` CLI does not run in bolo. Use @bolojs/next-server (Pages Router emulation) mounted at /__next/, or run a framework the bundler supports"
+          ]
+        },
+        "stepsToRunning": {
+          "webcontainer": 4,
+          "bolo": 4
+        },
+        "timings": {
+          "timeToFirstInteractive": {
+            "webcontainer": "not published",
+            "bolo": "not published"
+          },
+          "timeToFirstPreviewRender": {
+            "webcontainer": "not published",
+            "bolo": "not published"
+          }
+        },
+        "capabilityDeltas": {
+          "boloWins": [
+            "No key/account/licensing friction"
+          ],
+          "webcontainerWins": [
+            "The real `next dev` CLI runs (WASM Node), including App Router and Turbopack",
+            "Bolo's Next support is Pages Router only, client-rendered: no SSR, no App Router, no Turbopack"
+          ],
+          "bothLack": []
+        }
+      },
+      {
+        "id": "UX-EXPRESS",
+        "pattern": "Express-style HTTP server (node:http)",
+        "embedderSteps": {
+          "webcontainer": [
+            "Account + API key + COOP/COEP headers",
+            "mount a package.json with express",
+            "spawn `node server.js`",
+            "Preview via the server-ready URL"
+          ],
+          "bolo": [
+            "COOP/COEP/CORP headers",
+            "boot() and mount()",
+            "spawn('node', ['server.js']) — the node:http shim registers the server with the SW proxy",
+            "Preview via the server-ready URL (virtual host path)"
+          ]
+        },
+        "stepsToRunning": {
+          "webcontainer": 4,
+          "bolo": 4
+        },
+        "timings": {
+          "timeToFirstInteractive": {
+            "webcontainer": "not published",
+            "bolo": "measured — PARITY-N001"
+          },
+          "timeToFirstPreviewRender": {
+            "webcontainer": "not published",
+            "bolo": "measured — PARITY-N009"
+          }
+        },
+        "capabilityDeltas": {
+          "boloWins": [
+            "No licensing friction; server code runs in a client-side container the embedder fully controls"
+          ],
+          "webcontainerWins": [
+            "The full Node http stack and its ecosystem (middleware, proxying) behave as on a server"
+          ],
+          "bothLack": [
+            "No inbound TLS termination",
+            "No raw TCP/IP without a relay: bolo's net.connect/net.listen need a self-hosted WS/WebTransport relay"
+          ]
+        }
+      },
+      {
+        "id": "UX-AGENT",
+        "pattern": "Run untrusted AI-agent code in a sandbox",
+        "embedderSteps": {
+          "webcontainer": [
+            "Account + API key + COOP/COEP headers",
+            "boot() and spawn the agent entry file",
+            "Rely on WebContainers' own isolation model for the agent code"
+          ],
+          "bolo": [
+            "COOP/COEP/CORP headers",
+            "boot() with the default IframeSandbox (opaque-origin cross-origin iframe) — untrusted code is isolated from the embedder",
+            "Optionally pass the QuickJSSandbox backend (separate repo) for hard memory/CPU/stack caps that JavaScript cannot bypass",
+            "spawn('agent', ['run', 'file.js']) to route code into the untrusted tier"
+          ]
+        },
+        "stepsToRunning": {
+          "webcontainer": 3,
+          "bolo": 3
+        },
+        "timings": {
+          "timeToFirstInteractive": {
+            "webcontainer": "not published",
+            "bolo": "measured — PARITY-N001"
+          },
+          "timeToFirstPreviewRender": {
+            "webcontainer": "n/a",
+            "bolo": "n/a"
+          }
+        },
+        "capabilityDeltas": {
+          "boloWins": [
+            "Two explicit execution tiers in one API: trusted (V8 worker) and untrusted (iframe / QuickJS) — a first-class trust boundary, not a configuration flag",
+            "Hard resource caps available via a pluggable SandboxBackend, which JavaScript-level isolation cannot provide"
+          ],
+          "webcontainerWins": [
+            "Better Node compat for the agent code itself, so fewer shims to work around"
+          ],
+          "bothLack": [
+            "Neither gives a hard guarantee that agent code cannot exfiltrate via network egress; both allow outbound requests from the container"
+          ]
+        }
+      },
+      {
+        "id": "UX-PERSIST",
+        "pattern": "Persist user work across sessions",
+        "embedderSteps": {
+          "webcontainer": [
+            "Account + API key",
+            "Persist the VFS yourself (export the tree, or snapshot to your own storage)"
+          ],
+          "bolo": [
+            "COOP/COEP/CORP headers",
+            "VFS persists to OPFS automatically (hot memfs layer + OPFS cold layer)",
+            "Optionally container.checkpoint() to snapshot/restore a container generation"
+          ]
+        },
+        "stepsToRunning": {
+          "webcontainer": 3,
+          "bolo": 2
+        },
+        "timings": {
+          "timeToFirstInteractive": {
+            "webcontainer": "not published",
+            "bolo": "measured — PARITY-N001"
+          },
+          "timeToFirstPreviewRender": {
+            "webcontainer": "n/a",
+            "bolo": "n/a"
+          }
+        },
+        "capabilityDeltas": {
+          "boloWins": [
+            "OPFS persistence is on by default and needs no export/import dance",
+            "Checkpoint/restore exists at the container level, not just the file level"
+          ],
+          "webcontainerWins": [
+            "A mature, documented persistence story for StackBlitz-hosted projects"
+          ],
+          "bothLack": []
+        }
+      },
+      {
+        "id": "UX-EMBED-SIZE",
+        "pattern": "Embed size / page weight budget",
+        "embedderSteps": {
+          "webcontainer": [
+            "Ship @webcontainer/api (~2MB gzipped per the almostnode comparison table; unverified here)"
+          ],
+          "bolo": [
+            "Ship @bolojs/runtime plus its dependency graph; the same shim layer is used by other bolo packages"
+          ],
+          "almostnode": [
+            "Ship almostnode (~250KB gzipped per its own README, vendor claim)"
+          ]
+        },
+        "stepsToRunning": {
+          "webcontainer": 1,
+          "bolo": 1
+        },
+        "timings": {
+          "timeToFirstInteractive": {
+            "webcontainer": "vendor claims 2-5s",
+            "bolo": "measured — PARITY-N001",
+            "almostnode": "vendor claims instant"
+          },
+          "timeToFirstPreviewRender": {
+            "webcontainer": "not published",
+            "bolo": "measured — PARITY-N005",
+            "almostnode": "not published"
+          }
+        },
+        "capabilityDeltas": {
+          "boloWins": [
+            "No proprietary runtime blob shipped to users",
+            "Tree-shakeable, per-module npm packages: an embedder that only needs the VFS does not pay for the runtime"
+          ],
+          "webcontainerWins": [
+            "A single well-tested bundle with predictable performance; the vendor's size figure is at least documented"
+          ],
+          "bothLack": [],
+          "almostnodeWins": [
+            "Smallest bundle of the three by a wide margin"
+          ]
+        }
+      }
+    ],
+    "summary": {
+      "boloWins": [
+        "Zero licensing friction: Apache-2.0, no API key, no account, no per-embed pricing or branding terms",
+        "Self-hostable end to end — the VFS, the network proxy, and every shim are in the repo",
+        "An explicit trusted/untrusted execution split with pluggable hard resource caps",
+        "OPFS persistence and container-level checkpoint/restore by default"
+      ],
+      "boloLoses": [
+        "Node.js compatibility depth: partial shims versus WebContainers' WASM-compiled real Node",
+        "Toolchain polish: no real `next dev`, no App Router, no Turbopack, no SSR in the Next emulation",
+        "Ecosystem and documentation maturity: WebContainers has production support and framework docs sites depend on it",
+        "Unverified performance: this repo's own timings are not yet published, and vendor boot-time claims are not independently confirmed"
+      ],
+      "unresolved": [
+        "Vendor boot-time claims for WebContainers and almostnode are not independently measured in this harness; only bolo's numbers here are ours",
+        "Bundle-size figures for WebContainers come from a third-party comparison, not from a measurement done here",
+        "HMR roundtrip parity (PARITY-N006) is not yet implemented, so the HMR UX claim is unproven"
+      ]
+    }
+  }
+}

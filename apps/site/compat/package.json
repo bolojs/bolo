@@ -5,11 +5,12 @@
   "type": "module",
   "license": "Apache-2.0",
   "scripts": {
-    "build": "pnpm run sync-data && astro build",
+    "build": "pnpm run sync-data && pnpm run sync-parity && astro build",
     "dev": "portless run --name compat --force astro dev",
     "preview": "astro preview",
     "typecheck": "astro check",
-    "sync-data": "node scripts/build-data.js"
+    "sync-data": "node scripts/build-data.js",
+    "sync-parity": "node scripts/build-parity.js"
   },
   "dependencies": {
     "@astrojs/react": "^6.0.1",

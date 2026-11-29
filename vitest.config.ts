@@ -5,6 +5,6 @@ export default defineConfig({
     include: ["**/*.test.ts"],
     exclude: ["**/dist/**"],
     root: ".",
-    projects: ["packages/[^@]*", "packages/@unjs/*", "tests"],
+    projects: ["packages/[^@]*", "packages/@unjs/*", "apps/parity-harness", "tests"],
   },
 });

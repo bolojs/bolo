@@ -8,7 +8,22 @@
 
 export type RuntimeId = "bolo" | "webcontainer" | "almostnode";
 
-export type CellStatus = "pass" | "fail" | "unsupported" | "skip" | "error";
+/**
+ * Cell states.
+ *
+ * - `pass` — the probe's assertions held.
+ * - `flaky` — the probe failed once and passed on the automatic retry. The
+ *   capability exists but the measurement is not trustworthy; never fold it
+ *   into a plain pass without saying so.
+ * - `partial` — the capability works but deviates from what the probe asked
+ *   for (e.g. the runtime's package resolver floated off the pinned version).
+ * - `fail` — the probe's assertions did not hold.
+ * - `unsupported` — the runtime has no equivalent capability. Information,
+ *   not a defect.
+ * - `skip` — deliberately not run.
+ * - `error` — the probe could not be evaluated at all (e.g. boot failed).
+ */
+export type CellStatus = "pass" | "flaky" | "partial" | "fail" | "unsupported" | "skip" | "error";
 
 export interface FileTree {
   [path: string]: FileNode | DirectoryNode;
@@ -101,6 +116,8 @@ export interface ProbeCell {
   /** Probe-produced measurement payload (timings, output samples). */
   data?: Record<string, unknown>;
   note?: string;
+  /** How many attempts were needed (1 = no retry needed). */
+  attempts?: number;
 }
 
 export interface ProbeRow {

@@ -1136,3 +1136,709 @@ body {
 .hover-card-link:hover {
   text-decoration: underline;
 }
+
+/* ------------------------------------------------------------------ */
+/* Runtime parity — comparative battery visualization (ParityMatrix)  */
+/* Same status palette as the heat grid; typographic, no chartjunk.   */
+/* ------------------------------------------------------------------ */
+
+.parity {
+  margin-top: 3rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--border);
+}
+
+.parity-head h2 {
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  margin-bottom: 0.5rem;
+}
+
+.parity-subhead {
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--muted);
+  margin-bottom: 0.75rem;
+}
+
+.parity-note {
+  color: var(--muted);
+  font-size: 0.875rem;
+  max-width: 70ch;
+  margin-bottom: 1rem;
+}
+
+/* Adversarial sections: losses first, in the fail color; wins quieter. */
+.parity-adversarial {
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.parity-adversarial[data-kind='lose'] .parity-adversarial-title {
+  color: var(--fail);
+}
+
+.parity-adversarial-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 0.5rem;
+}
+
+.parity-adversarial-empty {
+  color: var(--muted);
+  font-size: 0.875rem;
+  max-width: 70ch;
+}
+
+.parity-adversarial-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.375rem;
+}
+
+.parity-adversarial-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.parity-probe-id {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.parity-probe-name {
+  font-weight: 500;
+}
+
+.parity-adversarial-note {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+/* Headline scores: one big number per runtime. */
+.parity-scores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  overflow: hidden;
+  margin-block: 1.5rem;
+}
+
+.parity-score {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  background: var(--bg);
+  padding: 1rem 1.25rem;
+}
+
+.parity-score-name {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.parity-score-value {
+  font-family: var(--font-mono);
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.parity-score[data-runtime='bolo'] .parity-score-value {
+  color: var(--pass);
+}
+
+.parity-score-detail {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-family: var(--font-mono);
+}
+
+/* Legend — mirrors .compat-legend but with character marks. */
+.parity-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin-block: 1.25rem;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  font-family: var(--font-mono);
+}
+
+.parity-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.parity-legend-mark {
+  display: inline-block;
+  width: 1.25rem;
+  text-align: center;
+  font-weight: 600;
+}
+
+.parity-legend-mark[data-status='pass'] {
+  color: var(--pass);
+}
+
+.parity-legend-mark[data-status='flaky'] {
+  color: var(--partial);
+}
+
+.parity-legend-mark[data-status='partial'] {
+  color: var(--partial);
+}
+
+.parity-legend-mark[data-status='fail'] {
+  color: var(--fail);
+}
+
+.parity-legend-mark[data-status='unsupported'] {
+  color: var(--unsupported);
+}
+
+.parity-legend-mark[data-status='none'] {
+  color: var(--unknown);
+}
+
+/* Battery grid. */
+.parity-grid-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+}
+
+.parity-grid {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 640px;
+  font-size: 0.875rem;
+}
+
+.parity-grid th,
+.parity-grid td {
+  border: 1px solid var(--border);
+  padding: 0;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.parity-grid thead th {
+  padding: 0.75rem;
+  background: var(--bg);
+  font-weight: 500;
+  color: var(--muted);
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+}
+
+.parity-col-name {
+  display: block;
+}
+
+.parity-col-version {
+  display: block;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--muted);
+  font-size: 0.6875rem;
+}
+
+.parity-row-header {
+  position: sticky;
+  left: 0;
+}
+
+.parity-stage-header th {
+  background: var(--border);
+  padding: 0.5rem 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.75rem;
+  color: var(--fg);
+}
+
+.parity-row-name {
+  padding: 0.625rem 0.75rem;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.parity-row-name .parity-probe-id {
+  display: block;
+  font-size: 0.6875rem;
+}
+
+.parity-row-name .parity-probe-name {
+  display: block;
+  font-size: 0.875rem;
+}
+
+.parity-cell {
+  padding: 0.5rem 0.75rem;
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+.parity-cell-mark {
+  font-weight: 600;
+  margin-right: 0.375rem;
+}
+
+.parity-cell-time {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.parity-cell[data-status='pass'] .parity-cell-mark {
+  color: var(--pass);
+}
+
+.parity-cell[data-status='flaky'] .parity-cell-mark,
+.parity-cell[data-status='partial'] .parity-cell-mark {
+  color: var(--partial);
+}
+
+.parity-cell[data-status='fail'] .parity-cell-mark {
+  color: var(--fail);
+}
+
+.parity-cell[data-status='unsupported'] .parity-cell-mark {
+  color: var(--unsupported);
+}
+
+.parity-cell[data-status='none'] {
+  color: var(--unknown);
+}
+
+.parity-cell[data-status='flaky'],
+.parity-cell[data-status='partial'] {
+  background: var(--partial-bg);
+}
+
+.parity-cell[data-status='fail'] {
+  background: var(--fail-bg);
+}
+
+.parity-cell[data-status='unsupported'] {
+  color: var(--unsupported);
+}
+
+/* Timings table: winner column gets the pass color, no medal icons. */
+.parity-timing-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  font-family: var(--font-mono);
+}
+
+.parity-timing-table th,
+.parity-timing-table td {
+  border: 1px solid var(--border);
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+}
+
+.parity-timing-table thead th {
+  color: var(--muted);
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+}
+
+.parity-timing-table tbody th {
+  font-weight: 500;
+  font-family: var(--font-sans);
+}
+
+.parity-timing-winner {
+  color: var(--pass);
+  font-weight: 600;
+}
+
+.parity-timing-table td[data-missing] {
+  color: var(--unknown);
+}
+
+/* Methodology. */
+.parity-method-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+  max-width: 75ch;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.parity-method-list li::before {
+  content: '—';
+  margin-right: 0.5rem;
+  color: var(--border);
+}
+
+.parity-method-list a {
+  text-decoration: underline;
+  text-underline-offset: 0.2rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* Embedder requirements matrix (UxMatrix)                            */
+/* ------------------------------------------------------------------ */
+
+.ux-matrix {
+  margin-top: 3rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--border);
+}
+
+.ux-head h2 {
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  margin-bottom: 0.5rem;
+}
+
+.ux-grid-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  margin-block: 1.5rem;
+}
+
+.ux-grid {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 640px;
+  font-size: 0.875rem;
+}
+
+.ux-grid th,
+.ux-grid td {
+  border: 1px solid var(--border);
+  padding: 0.75rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.ux-grid thead th {
+  background: var(--bg);
+  font-weight: 500;
+  color: var(--muted);
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+}
+
+.ux-col-name {
+  display: block;
+}
+
+.ux-col-license {
+  display: block;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--muted);
+  font-size: 0.6875rem;
+}
+
+.ux-grid tbody th {
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.ux-grid tbody th[scope='row'] {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+
+.ux-grid td[data-runtime='bolo'],
+.ux-grid th[data-runtime='bolo'] {
+  background: var(--pass-bg);
+}
+
+.ux-license {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  max-width: 34ch;
+  display: block;
+}
+
+.ux-grid td[data-flag='yes'] {
+  color: var(--fail);
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.ux-grid td[data-flag='no'] {
+  color: var(--pass);
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.ux-headers {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.ux-headers code {
+  font-size: 0.6875rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.ux-headers-none {
+  color: var(--pass);
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+/* Use-case accordions. */
+.ux-cases {
+  display: grid;
+  gap: 0.5rem;
+  margin-block: 1.5rem;
+}
+
+.ux-case {
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+}
+
+.ux-case summary {
+  cursor: pointer;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.75rem;
+  list-style: none;
+}
+
+.ux-case summary::-webkit-details-marker {
+  display: none;
+}
+
+.ux-case-pattern {
+  font-weight: 500;
+}
+
+.ux-case-steps {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-family: var(--font-mono);
+}
+
+.ux-case-body {
+  margin-top: 1rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.ux-case-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+.ux-case-col h4 {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+
+.ux-case-col ol {
+  margin: 0;
+  padding-left: 1.25rem;
+  font-size: 0.8125rem;
+  display: grid;
+  gap: 0.25rem;
+  color: var(--muted);
+}
+
+.ux-deltas {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.ux-delta-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+}
+
+.ux-delta[data-kind='boloWins'] .ux-delta-label {
+  color: var(--pass);
+}
+
+.ux-delta[data-kind='webcontainerWins'] .ux-delta-label {
+  color: var(--fail);
+}
+
+.ux-delta[data-kind='almostnodeWins'] .ux-delta-label {
+  color: var(--partial);
+}
+
+.ux-delta[data-kind='bothLack'] .ux-delta-label {
+  color: var(--muted);
+}
+
+.ux-delta ul {
+  list-style: none;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.ux-delta li::before {
+  content: '—';
+  margin-right: 0.5rem;
+  color: var(--border);
+}
+
+/* Summary: wins / loses / unverified, side by side. */
+.ux-summary {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  overflow: hidden;
+  margin-top: 1.5rem;
+}
+
+@media (min-width: 900px) {
+  .ux-summary {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.ux-summary-col {
+  background: var(--bg);
+  padding: 1rem 1.25rem;
+}
+
+.ux-summary-col h3 {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 0.75rem;
+}
+
+.ux-summary-col[data-kind='wins'] h3 {
+  color: var(--pass);
+}
+
+.ux-summary-col[data-kind='loses'] h3 {
+  color: var(--fail);
+}
+
+.ux-summary-col[data-kind='unresolved'] h3 {
+  color: var(--muted);
+}
+
+.ux-summary-col ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.ux-summary-col li::before {
+  content: '—';
+  margin-right: 0.5rem;
+  color: var(--border);
+}
+
+/* Per-stage pass rate. */
+.parity-stages {
+  margin-block: 1.5rem;
+}
+
+.parity-stage-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.parity-stage-table th,
+.parity-stage-table td {
+  border: 1px solid var(--border);
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+}
+
+.parity-stage-table thead th {
+  color: var(--muted);
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  font-weight: 500;
+}
+
+.parity-stage-table tbody th {
+  font-weight: 500;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+
+.parity-stage-rate {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  display: block;
+}
+
+.parity-stage-note {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--muted);
+  display: block;
+}
+
+.parity-stage-table td[data-missing] .parity-stage-rate {
+  color: var(--unknown);
+}

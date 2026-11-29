@@ -10,17 +10,19 @@ import {
   createWebContainerAdapter,
   createAlmostnodeAdapter,
 } from "./adapters/index.js";
-import { runBattery } from "./runner.js";
-import { buildReport, uxMatrixData } from "./report.js";
-import { PROBES } from "./probes/battery.js";
+import { runBattery, type RunOptions } from "./runner.js";
+import { buildReport, browserEnv, uxMatrixData } from "./report.js";
+import { PROBES, setPinStrictness } from "./probes/battery.js";
 
 declare global {
   // eslint-disable-next-line no-var
   var __preferLocalBundler: boolean | undefined;
   interface Window {
     __parityHarness: {
-      runAll(): Promise<void>;
+      /** @param timeoutScale multiplier applied to every probe deadline (default 1) */
+      runAll(options?: { timeoutScale?: number }): Promise<void>;
       getReport(): unknown;
+      setPinStrictness(value: "exact" | "major" | undefined): "exact" | "major";
     };
   }
 }
@@ -136,32 +138,42 @@ const renderUx = (): void => {
   uxEl.innerHTML = `<h2>UX comparison</h2><table><tr><th>runtime</th><th>license</th><th>required headers</th></tr>${reqRows}</table><h3>use cases</h3>${cases}${summary}`;
 };
 
-const runOne = async (factory: () => RuntimeAdapter): Promise<RuntimeRunResult> => {
+const runOne = async (
+  factory: () => RuntimeAdapter,
+  options: RunOptions = {},
+): Promise<RuntimeRunResult> => {
   const adapter = factory();
-  return runBattery(adapter, PROBES);
+  return runBattery(adapter, PROBES, options);
 };
 
 window.__parityHarness = {
-  runAll: async () => {
-    setStatus("running...");
+  runAll: async (options: RunOptions = {}) => {
+    setStatus(
+      `running...${options.timeoutScale && options.timeoutScale !== 1 ? ` (timeoutScale=${options.timeoutScale})` : ""}`,
+    );
     const runs = [];
     for (const factory of [createBoloAdapter, createWebContainerAdapter, createAlmostnodeAdapter]) {
       const name = factory().id;
       setStatus(`running ${name}...`);
       try {
-        runs.push(await runOne(factory));
+        runs.push(await runOne(factory, options));
       } catch (err) {
         setStatus(`${name} crashed: ${err instanceof Error ? err.message : String(err)}`);
         console.error(`parity: ${name} run crashed`, err);
       }
     }
-    lastReport = buildReport(runs);
+    lastReport = buildReport(runs, browserEnv());
     renderMatrix();
     renderUx();
     setStatus(`done — ${runs.length}/3 runtimes measured`);
   },
   getReport: () => lastReport,
+  setPinStrictness: (value) => setPinStrictness(value),
 };
+
+// `?n004=exact|major&timeoutScale=1.5` — per-run knobs without editing code.
+const params = new URLSearchParams(location.search);
+if (params.has("n004")) setPinStrictness(params.get("n004") ?? undefined);
 
 runBtn?.addEventListener("click", () => {
   void window.__parityHarness.runAll();

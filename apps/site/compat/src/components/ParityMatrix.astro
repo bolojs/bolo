@@ -1,0 +1,430 @@
+---
+/**
+ * Comparative parity visualization — "how does bolo compare" section for
+ * /compat.
+ *
+ * Design: typographic, adversarial-honest. Leads with what bolo LOSES,
+ * then the battery grid (probe x runtime cells), then timings, then the
+ * methodology explainer and legend. No chartjunk: color only encodes
+ * status, monospace numerals encode time.
+ *
+ * Data comes from `src/data/parity.json` (built by scripts/build-parity.js
+ * from the parity harness's committed results snapshot). Nothing here
+ * fabricates or interpolates: a runtime with no measurement renders as
+ * "not measured" and is excluded from rates.
+ */
+import parity from "../data/parity.json";
+
+interface Cell {
+  status: string;
+  durationMs?: number;
+  note?: string;
+  attempts?: number;
+  data?: Record<string, unknown>;
+}
+
+interface Column {
+  key: string;
+  label: string;
+  version: string;
+  measured: boolean;
+}
+
+interface Row {
+  id: string;
+  name: string;
+  stage: string;
+  description: string;
+  cells: Record<string, Cell>;
+}
+
+interface StageScore {
+  stage: string;
+  evaluated: number;
+  pass: number;
+  flaky: number;
+  failing: number;
+  unsupported: number;
+  passRate: number | null;
+}
+
+interface TimingMetric {
+  id: string;
+  label: string;
+  probe?: string;
+  values: Record<string, number>;
+  winner: string | null;
+  fastest: number | null;
+  slowest: number | null;
+}
+
+const { columns, rows, scores, stageScores, timingMetrics, comparison, meta } = parity;
+
+const byKey = Object.fromEntries((columns as Column[]).map((c) => [c.key, c]));
+const shortLabel: Record<string, string> = {
+  bolo: "bolo",
+  webcontainer: "WebContainers",
+  almostnode: "almostnode",
+};
+const runtimeOrder = (columns as Column[]).filter((c) => c.measured).map((c) => c.key);
+
+const stageOrder = [
+  "boot",
+  "fs",
+  "install",
+  "dev-server",
+  "runtime",
+  "network",
+  "lifecycle",
+];
+
+const statusSymbol = (status: string): string => {
+  switch (status) {
+    case "pass":
+      return "✓";
+    case "flaky":
+      return "½";
+    case "partial":
+      return "~";
+    case "fail":
+      return "✕";
+    case "unsupported":
+      return "—";
+    case "skip":
+      return "·";
+    default:
+      return "?";
+  }
+};
+
+const statusWord = (status: string): string => {
+  switch (status) {
+    case "pass":
+      return "pass";
+    case "flaky":
+      return "flaky — passed on retry";
+    case "partial":
+      return "partial — works, but deviates";
+    case "fail":
+      return "fail";
+    case "unsupported":
+      return "unsupported — no equivalent capability";
+    case "skip":
+      return "not run";
+    default:
+      return "no data";
+  }
+};
+
+const fmtMs = (ms: number): string =>
+  ms >= 10_000 ? `${(ms / 1000).toFixed(1)}s` : ms >= 1000 ? `${(ms / 1000).toFixed(2)}s` : `${ms}ms`;
+
+// Probes where bolo failed/partial and at least one competitor passed —
+// shown FIRST. Honest framing starts with the losses.
+const boloLost = comparison.bolo.lostTo as { id: string; name: string; stage: string; wonBy: string[] }[];
+const boloWon = comparison.bolo.wonOver as { id: string; name: string; stage: string; beat: string[] }[];
+
+/**
+ * Per-stage pass rate per runtime, one row per stage that any runtime
+ * evaluated. A stage with no evaluated probe renders "—" for that runtime
+ * rather than 0%.
+ */
+const stageRows = (() => {
+  const byStage = new Map<string, Record<string, StageScore | undefined>>();
+  for (const runtime of runtimeOrder) {
+    for (const s of ((stageScores as Record<string, StageScore[]>)[runtime] ?? [])) {
+      if (!byStage.has(s.stage)) byStage.set(s.stage, {});
+      byStage.get(s.stage)![runtime] = s;
+    }
+  }
+  return [...byStage.entries()]
+    .sort((a, b) => stageOrder.indexOf(a[0]) - stageOrder.indexOf(b[0]))
+    .map(([stage, byRuntime]) => ({
+      stage,
+      cells: runtimeOrder.map((runtime) => {
+        const s = byRuntime[runtime];
+        if (!s || s.evaluated === 0) return { runtime, rate: null as number | null, note: "—" };
+        const note = s.unsupported > 0 ? `${s.unsupported} unsupported` : `${s.evaluated} probes`;
+        return { runtime, rate: s.passRate, note };
+      }),
+    }));
+})();
+
+const groupedRows = stageOrder
+  .map((stage) => ({ stage, rows: (rows as Row[]).filter((r) => r.stage === stage) }))
+  .filter((g) => g.rows.length > 0);
+
+---
+
+<section class="parity" aria-labelledby="parity-title">
+  <header class="parity-head">
+    <span class="eyebrow">Runtime parity</span>
+    <h2 id="parity-title">Same probes. Three runtimes.</h2>
+    <p class="lead">
+      One behavioral battery, run against <strong>bolo</strong>, <strong>WebContainers</strong> and
+      <strong>almostnode</strong> in the same browser session. These are measurements, not
+      marketing — including the ones where we come last.
+    </p>
+  </header>
+
+  {
+    boloLost.length > 0 ? (
+      <div class="parity-adversarial" data-kind="lose">
+        <h3 class="parity-adversarial-title">Where we lose</h3>
+        <ul class="parity-adversarial-list">
+          {boloLost.map((l) => (
+            <li>
+              <span class="parity-probe-id">{l.id}</span>
+              <span class="parity-probe-name">{l.name}</span>
+              <span class="parity-adversarial-note">
+                passed by {l.wonBy.map((r) => shortLabel[r] ?? r).join(", ")}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ) : (
+      <div class="parity-adversarial" data-kind="lose">
+        <h3 class="parity-adversarial-title">Where we lose</h3>
+        <p class="parity-adversarial-empty">
+          No probe in this battery is passed by a competitor and failed by bolo. That is a
+          statement about these ten probes, not about the runtimes.
+        </p>
+      </div>
+    )
+  }
+
+  {
+    boloWon.length > 0 && (
+      <div class="parity-adversarial" data-kind="win">
+        <h3 class="parity-adversarial-title">Where we win</h3>
+        <ul class="parity-adversarial-list">
+          {boloWon.map((w) => (
+            <li>
+              <span class="parity-probe-id">{w.id}</span>
+              <span class="parity-probe-name">{w.name}</span>
+              <span class="parity-adversarial-note">
+                not passed by {w.beat.map((r) => shortLabel[r] ?? r).join(", ")}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+
+  <div class="parity-scores">
+    {
+      (scores as { runtime: string; evaluated: number; pass: number; flaky: number; failing: number; unsupported: number; passRate: number | null }[]).map(
+        (s) => (
+          <div class="parity-score" data-runtime={s.runtime}>
+            <span class="parity-score-name">{shortLabel[s.runtime] ?? s.runtime}</span>
+            <span class="parity-score-value">
+              {s.passRate === null ? "—" : `${s.passRate}%`}
+            </span>
+            <span class="parity-score-detail">
+              {s.pass}/{s.evaluated} evaluated probes passed
+              {s.unsupported > 0 && ` · ${s.unsupported} unsupported`}
+              {s.flaky > 0 && ` · ${s.flaky} flaky`}
+              {s.failing > 0 && ` · ${s.failing} failing`}
+            </span>
+          </div>
+        ),
+      )
+    }
+  </div>
+
+  <div class="parity-stages">
+    <h3 class="parity-subhead">By stage</h3>
+    <table class="parity-stage-table">
+      <thead>
+        <tr>
+          <th scope="col">Stage</th>
+          {runtimeOrder.map((key) => (
+            <th scope="col">{shortLabel[key] ?? key}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {
+          stageRows.map((row) => (
+            <tr>
+              <th scope="row">{row.stage}</th>
+              {row.cells.map((cell) => (
+                <td data-missing={cell.rate === null ? "true" : undefined}>
+                  <span class="parity-stage-rate">{cell.rate === null ? "—" : `${cell.rate}%`}</span>
+                  <span class="parity-stage-note">{cell.note}</span>
+                </td>
+              ))}
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="parity-legend" role="list">
+    <span class="parity-legend-item" role="listitem">
+      <span class="parity-legend-mark" data-status="pass" aria-hidden="true">✓</span> pass
+    </span>
+    <span class="parity-legend-item" role="listitem">
+      <span class="parity-legend-mark" data-status="flaky" aria-hidden="true">½</span> flaky — passed on
+      retry
+    </span>
+    <span class="parity-legend-item" role="listitem">
+      <span class="parity-legend-mark" data-status="partial" aria-hidden="true">~</span> partial — works,
+      but deviates
+    </span>
+    <span class="parity-legend-item" role="listitem">
+      <span class="parity-legend-mark" data-status="fail" aria-hidden="true">✕</span> fail
+    </span>
+    <span class="parity-legend-item" role="listitem">
+      <span class="parity-legend-mark" data-status="unsupported" aria-hidden="true">—</span> unsupported — no
+      equivalent capability
+    </span>
+    <span class="parity-legend-item" role="listitem">
+      <span class="parity-legend-mark" data-status="none" aria-hidden="true">·</span> not measured
+    </span>
+  </div>
+
+  <div class="parity-grid-wrap">
+    <table class="parity-grid">
+      <thead>
+        <tr>
+          <th class="parity-row-header" scope="col">Probe</th>
+          {runtimeOrder.map((key) => (
+            <th scope="col">
+              <span class="parity-col-name">{shortLabel[key] ?? key}</span>
+              <span class="parity-col-version">{byKey[key]?.version}</span>
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {groupedRows.map((group) => (
+          <>
+            <tr class="parity-stage-header">
+              <th colspan={runtimeOrder.length + 1} scope="colgroup">
+                {group.stage}
+              </th>
+            </tr>
+            {group.rows.map((row) => (
+              <tr class="parity-row">
+                <th class="parity-row-name" scope="row">
+                  <span class="parity-probe-id">{row.id}</span>
+                  <span class="parity-probe-name">{row.name}</span>
+                </th>
+                {runtimeOrder.map((key) => {
+                  const cell = row.cells[key];
+                  if (!cell) {
+                    return (
+                      <td class="parity-cell" data-status="none" title="not measured">
+                        <span class="parity-cell-mark" aria-hidden="true">
+                          ·
+                        </span>
+                        <span class="visually-hidden">not measured</span>
+                      </td>
+                    );
+                  }
+                  return (
+                    <td
+                      class="parity-cell"
+                      data-status={cell.status}
+                      title={`${byKey[key]?.label}: ${statusWord(cell.status)}${cell.note ? ` — ${cell.note}` : ""}${cell.attempts && cell.attempts > 1 ? ` (${cell.attempts} attempts)` : ""}`}
+                    >
+                      <span class="parity-cell-mark" aria-hidden="true">
+                        {statusSymbol(cell.status)}
+                      </span>
+                      {typeof cell.durationMs === "number" && (
+                        <span class="parity-cell-time">{fmtMs(cell.durationMs)}</span>
+                      )}
+                      <span class="visually-hidden">{statusWord(cell.status)}</span>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </>
+        ))}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="parity-timings">
+    <h3 class="parity-subhead">Timings</h3>
+    <p class="parity-note">
+      Milliseconds per probe, same browser session. Only probes every timed runtime passed
+      cleanly are compared — an unsupported probe that “finished” in 0&nbsp;ms is not a benchmark.
+    </p>
+    <table class="parity-timing-table">
+      <thead>
+        <tr>
+          <th scope="col">Measurement</th>
+          {runtimeOrder.map((key) => (
+            <th scope="col">{shortLabel[key] ?? key}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {
+          (timingMetrics as TimingMetric[]).map((m) => (
+            <tr>
+              <th scope="row">{m.label}</th>
+              {runtimeOrder.map((key) => {
+                const v = m.values[key];
+                if (typeof v !== "number") {
+                  return (
+                    <td data-missing="true">
+                      <span class="visually-hidden">not measured</span>—
+                    </td>
+                  );
+                }
+                return (
+                  <td class={m.winner === key ? "parity-timing-winner" : undefined}>
+                    {fmtMs(v)}
+                  </td>
+                );
+              })}
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="parity-method">
+    <h3 class="parity-subhead">Methodology</h3>
+    <ul class="parity-method-list">
+      <li>
+        Every runtime runs the same {meta.probeCount} probes in the same browser session, in the
+        same order, with the same fixtures.
+      </li>
+      <li>
+        A probe that fails is retried once. If it passes on the retry the cell is recorded as
+        <em>flaky</em>, never as a clean pass.
+      </li>
+      <li>
+        <em>unsupported</em> means the runtime has no equivalent capability — it is excluded from
+        the pass rate rather than counted as a failure. Absence is information, not zero.
+      </li>
+      <li>
+        Scores are computed over <em>evaluated</em> probes only. A runtime with no measurement
+        shows “—”, never 0%.
+      </li>
+      <li>
+        Vendor boot-time claims and bundle-size figures are <em>not</em> included here: only
+        numbers this harness measured itself appear.
+      </li>
+      <li>
+        Run{" "}
+        {
+          meta.generatedAt
+            ? new Date(meta.generatedAt).toISOString().slice(0, 10)
+            : "—"
+        }{" "}
+        · {meta.harness} ·{" "}
+        <a href="https://github.com/bolojs/bolo/tree/main/apps/parity-harness">harness source</a>
+      </li>
+    </ul>
+  </div>
+</section>

@@ -14,7 +14,8 @@
     "run": "node bin/run.js",
     "lint": "oxlint src bin",
     "format": "oxfmt --check src bin",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "@bolojs/log": "workspace:*",
@@ -28,7 +29,8 @@
     "portless": "latest",
     "typescript": "^6.0.3",
     "vite": "^8.0.0",
-    "vite-plugin-node-polyfills": "^0.28.0"
+    "vite-plugin-node-polyfills": "^0.28.0",
+    "vitest": "^4.1.10"
   },
   "engines": {
     "node": ">=24.0.0"
