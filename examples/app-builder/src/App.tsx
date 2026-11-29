@@ -181,6 +181,14 @@ export default function App() {
     if (activePath === path) setActivePath(null);
   };
 
+  const handleEditorSave = async (value: string) => {
+    if (!container || !activePath) return;
+    setSaveState("saving");
+    await container.fs.writeFile(`${container.workdir}/${activePath}`, value);
+    await saveSnapshot();
+    setSaveState("saved");
+  };
+
   const handleExport = () => {
     if (container) void exportProjectZip(container);
   };
@@ -240,6 +248,7 @@ export default function App() {
               <FileTree
                 files={files}
                 activePath={activePath}
+                dirtyPaths={saveState === "dirty" && activePath ? [activePath] : []}
                 onSelect={setActivePath}
                 onCreate={(name) => void handleCreateFile(name)}
                 onRename={(oldPath, newName) => void handleRenameFile(oldPath, newName)}
@@ -248,7 +257,13 @@ export default function App() {
             </div>
             <div className="min-h-0 flex-1">
               {activePath ? (
-                <Editor path={activePath} value={activeContents} theme={theme} onChange={handleEditorChange} />
+                <Editor
+                  path={activePath}
+                  value={activeContents}
+                  theme={theme}
+                  onChange={handleEditorChange}
+                  onSave={(value) => void handleEditorSave(value)}
+                />
               ) : (
                 <div className="flex h-full items-center justify-center text-[13px] text-muted-foreground">
                   Select a file
@@ -298,6 +313,7 @@ export default function App() {
               <FileTree
                 files={files}
                 activePath={activePath}
+                dirtyPaths={saveState === "dirty" && activePath ? [activePath] : []}
                 onSelect={setActivePath}
                 onCreate={(name) => void handleCreateFile(name)}
                 onRename={(oldPath, newName) => void handleRenameFile(oldPath, newName)}
@@ -307,7 +323,13 @@ export default function App() {
             <Separator className="w-px bg-border" />
             <Panel>
               {activePath ? (
-                <Editor path={activePath} value={activeContents} theme={theme} onChange={handleEditorChange} />
+                <Editor
+                  path={activePath}
+                  value={activeContents}
+                  theme={theme}
+                  onChange={handleEditorChange}
+                  onSave={(value) => void handleEditorSave(value)}
+                />
               ) : (
                 <div className="flex h-full items-center justify-center text-[13px] text-muted-foreground">
                   Select a file

@@ -27,6 +27,8 @@ import { buildFileTree } from "@/lib/tree";
 interface Props {
   files: string[];
   activePath: string | null;
+  /** Paths with unsaved editor changes; rendered with a dirty dot. */
+  dirtyPaths?: string[];
   onSelect(path: string): void;
   /** Create a file/directory relative to the project root. */
   onCreate?(name: string, kind: "file" | "directory"): void;
@@ -82,6 +84,7 @@ function makeItemRenderer(
   onSelect: (path: string) => void,
   onRename?: (oldPath: string, newPath: string) => void,
   onDelete?: (path: string) => void,
+  dirtyPaths?: string[],
 ) {
   return function Item({ id, name, depth }: BaseNodeProps) {
     const { icon: Icon, className } = fileIcon(name);
@@ -126,6 +129,9 @@ function makeItemRenderer(
         ) : (
           <span className="truncate font-mono text-[12px]">{name}</span>
         )}
+        {!renaming && dirtyPaths?.includes(id) && (
+          <span data-dirty title="Unsaved changes" className="size-1.5 shrink-0 rounded-full bg-primary" />
+        )}
         <span className="ml-auto flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
           <button
             type="button"
@@ -160,7 +166,15 @@ function makeItemRenderer(
   };
 }
 
-export default function FileTree({ files, activePath, onSelect, onCreate, onRename, onDelete }: Props) {
+export default function FileTree({
+  files,
+  activePath,
+  dirtyPaths,
+  onSelect,
+  onCreate,
+  onRename,
+  onDelete,
+}: Props) {
   const treeRef = useRef<LazyTreeViewHandle>(null);
   const [filter, setFilter] = useState("");
   const [creating, setCreating] = useState(false);
@@ -174,8 +188,8 @@ export default function FileTree({ files, activePath, onSelect, onCreate, onRena
 
   const tree = useMemo(() => buildFileTree(filtered), [filtered]);
   const Item = useMemo(
-    () => makeItemRenderer(activePath, onSelect, onRename, onDelete),
-    [activePath, onSelect, onRename, onDelete],
+    () => makeItemRenderer(activePath, onSelect, onRename, onDelete, dirtyPaths),
+    [activePath, onSelect, onRename, onDelete, dirtyPaths],
   );
 
   useEffect(() => {

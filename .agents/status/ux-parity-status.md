@@ -81,8 +81,104 @@ DOM anatomy captured live (BootLoader container, TreeItem sections, xterm).
 
 ## Delivered
 
-- (updating as commits land)
+### Commits (branch `feat/ux-parity`)
+
+| Sha | What |
+|---|---|
+| `0d6a39e` | Phase 1 gap matrix + reference/bolo screenshots |
+| `67e6c65` | Preview chrome, file-tree ops, editor langs + dirty + ctrl+S, app-builder terminal parity |
+| `60e3e59` | app-builder P0 crash-proofing (hooks order, premature preview navigation) |
+| `d5fe0f8` | QA harness `scripts/qa-ux-flows.mjs` |
+
+### Phase 2 — gaps closed
+
+1. **Crash-proofing (P0)**
+   - app-builder **blank page**: `Preview.tsx` had a `useCallback` *after* the
+     `!controlled` early return — React unmounted the tree with "Rendered more
+     hooks than during the previous render". Every hook now runs before any
+     early return.
+   - app-builder **preview 404 / ERR_BLOCKED_BY_RESPONSE**: `Preview` fell
+     back to `/__preview/` when the container had not announced its URL yet,
+     so the iframe navigated to a project that did not exist before
+     `npm install` finished. It now renders an "installing dependencies"
+     placeholder and mounts the iframe only once the URL exists; `App` also
+     gates the preview on `status === "ready"`.
+2. **Terminal parity** — the landing terminal was already at parity
+   (xterm, history, ctrl-keys, bracketed paste, stop button). The
+   **app-builder** terminal was output-only-ish; it now has full line
+   editing (arrows, Home/End/Delete, Ctrl+A/E/K/U/W/L), history with a
+   stashed line, bracketed paste, Ctrl+C copy/cancel and a bold echo of the
+   submitted command.
+3. **File explorer parity** — `subsites/ui/FileTree.tsx` gained create
+   file/folder, inline rename, delete, per-extension glyphs, a filter box
+   and dirty dots, all wired to the runtime fs
+   (`vfs.writeFile` / `mkdir` / `rename` / `rm`). `/ide` keeps tabs in sync
+   across renames and deletes. app-builder's tree got the same ops.
+4. **Editor parity** — `subsites/ui/Editor.tsx` gained language packs
+   (js/ts/jsx/tsx/css/html/json), a Ctrl/Cmd+S save handler and dirty
+   markers on the tab bar. This also fixed a real bug: the update listener
+   attributed edits to `props.activePath` instead of the state's own path,
+   so typing in one tab wrote into another.
+5. **Preview pane parity** — `subsites/ui/Preview.tsx` and the app-builder
+   preview gained a URL bar showing the preview path, a manual reload, an
+   open-in-new-tab button and a runtime-error overlay (the preview document
+   is same-origin, so its failure is observable instead of a silent white
+   screen).
+
+### Phase 3 — QA evidence
+
+`scripts/qa-ux-flows.mjs` drives all five catalog surfaces headless
+(playwright-core, chromium) with the observability harness attached
+(console / pageerror / requestfailed). Dev-server plumbing noise (504
+"Outdated Optimize Dep", dev toolbar, favicon) is filtered; genuine runtime
+errors fail the flow.
+
+```
+$ node scripts/qa-ux-flows.mjs
+PASS ide — url=/__preview/
+PASS app
+PASS sandbox
+PASS vibe
+PASS app-builder
+5/5 flows passed
+```
+
+What each flow asserts:
+
+- **ide**: template picker → `npm install` → vite dev → `ready`; the preview
+  iframe renders the template; preview chrome (URL bar + reload + new tab)
+  is present; the file tree lists the mounted project; **create → rename →
+  delete** a file through the tree; **type `echo ux-parity-ok` in the
+  terminal** and see it echoed; zero console errors / failed requests.
+- **app / sandbox / vibe**: boot state, preview iframe presence, console
+  hygiene.
+- **app-builder**: install finishes; the starter app renders in the preview
+  ("Hello, world!"); preview chrome present; the Code tab mounts a
+  CodeMirror editor over a real file from the tree; the terminal echoes a
+  typed command; zero console errors.
+
+Screenshots: `qa-evidence/qa-{ide,app,sandbox,vibe,app-builder}-*.png` +
+`qa-evidence/qa-report.json`. Reference screenshots in
+`qa-evidence/reference/`.
 
 ## Remaining / proposed issues
 
-- (updating)
+- **StackBlitz boot overlay** — StackBlitz shows a dedicated BootLoader panel
+  in the preview tile while installing; bolo keeps the layout assembled and
+  narrates the boot in the terminal + status bar (comparable, not 1:1).
+  A dedicated overlay is a visual-language change, deliberately out of scope
+  for this task.
+- **Terminal split / multiple terminals** — StackBlitz supports several
+  terminal tiles; bolo has one terminal per subsite.
+- **File tree drag-and-drop** — StackBlitz supports moving files by drag;
+  bolo's tree is click/ops only.
+- **Editor multi-file diff / search & replace across files** — not
+  implemented (CodeMirror's own search is available per file).
+- **`examples/app-builder` uses a separate visual language** (shadcn-style
+  tokens) from the landing design system. Kept as-is per the "do not
+  redesign the visual language" constraint, but the two now share the same
+  *behaviour*.
+- **Dev-server-only noise** — the landing dev server emits
+  `504 Outdated Optimize Dep` on a cold optimizer run. Dev-only, filtered by
+  the QA harness; not a runtime bug.
+
