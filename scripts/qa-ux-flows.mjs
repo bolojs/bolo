@@ -107,7 +107,7 @@ const flowIde = async (browser) => {
   }
 
   // Preview chrome: URL bar + reload + open-in-new-tab.
-  const urlBar = await page.getAttribute("[data-preview-url]", "value").catch(() => null);
+  const urlBar = await page.inputValue("[data-preview-url]").catch(() => null);
   const hasReload = await page.locator("[data-preview-reload]").isVisible().catch(() => false);
   const hasNewTab = await page.locator("[data-preview-new-tab]").isVisible().catch(() => false);
   if (!hasReload || !hasNewTab) {
@@ -153,11 +153,20 @@ const flowIde = async (browser) => {
     .catch(() => "");
   const termEchoed = termText.includes("ux-parity-ok");
 
+  // Rename the file we created through the tree's inline rename control.
+  await page.locator('[data-file$="qa-created.ts"]').first().hover().catch(() => {});
+  await page.locator('[aria-label="Rename qa-created.ts"]').first().click().catch(() => {});
+  await page.waitForTimeout(400);
+  await page.fill("[data-rename-input]", "qa-renamed.ts");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(2000);
+  const renamed = await page.locator('[data-file$="qa-renamed.ts"]').count().catch(() => 0);
+
   // Delete the file we created.
-  const del = page.locator('[data-file$="qa-created.ts"]').first();
-  await del.hover().catch(() => {});
-  await page.locator('[aria-label="Delete qa-created.ts"]').first().click().catch(() => {});
+  await page.locator('[data-file$="qa-renamed.ts"]').first().hover().catch(() => {});
+  await page.locator('[aria-label="Delete qa-renamed.ts"]').first().click().catch(() => {});
   await page.waitForTimeout(1500);
+  const deleted = await page.locator('[data-file$="qa-renamed.ts"]').count().catch(() => 0);
 
   await shoot(page, "qa-ide-3-verified");
   await ctx.close();
@@ -166,6 +175,8 @@ const flowIde = async (browser) => {
   if (!rendered) problems.push("preview did not render");
   if (!files.some((f) => f?.includes("package.json"))) problems.push("file tree empty");
   if (!created) problems.push("create-file failed");
+  if (!renamed) problems.push("rename failed");
+  if (deleted !== 0) problems.push("delete failed");
   if (!termEchoed) problems.push("terminal echo missing");
   if (obs.errors.length) problems.push(`console errors: ${obs.errors[0]}`);
   if (obs.failed.length) problems.push(`request failures: ${obs.failed[0]}`);

@@ -39,7 +39,8 @@ export default function Preview(props: Props) {
     const url = props.url;
     if (!url) return null;
     try {
-      return new URL(url, globalThis.location.origin).pathname + "?";
+      const parsed = new URL(url, globalThis.location.origin);
+      return `${parsed.pathname}${parsed.search}`;
     } catch {
       return url;
     }
