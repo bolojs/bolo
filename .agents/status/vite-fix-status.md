@@ -37,6 +37,21 @@ VITE PROBE PASSES (2 consecutive runs: 37.6s, 25.0s). The probe imports
 - `node bin/cli.js --url http://localhost:5199 --packages "vite" --output /tmp/x.json`
   → status pass.
 
+## Regression sweep (closeout, 2026-11-29)
+Full matrix after rebuild + resume: **100 pass / 7 fail / 4 skip of 111 npm**
+(baseline: 99 pass of 111 — net +1, vite newly passing). Vite passes
+(17.9s in-matrix + isolated reruns). Canaries: all 8 `failedAsExpected` green.
+Remaining fails are all pre-existing, none caused by this branch:
+- webpack / jest / linkedom / dompurify: `bundleEntry timed out` wedges.
+  dompurify passes on isolated rerun (wedge-cascade flake from the jest wedge
+  earlier in the same page session), so the durable wedge set is
+  webpack/jest/linkedom — unchanged from before the branch.
+- yup (property-expr MISSING_EXPORT `getter`), semver (undefined
+  `module.exports` in CJS ns), sucrase (bundle warning fail) — pre-existing.
+- express passed this run (6817ms) — the earlier 60s page-hang in the killed
+  session's partial did not reproduce after resume.
+- skips: parcel, rspack, turbo, ws (unchanged, unsupported).
+
 ## Out of scope (ledgered, not fixed)
 - Bundle warnings for esbuild/yaml/jiti/tsx/@vitejs/devtools — optional deps
   vite requires lazily; the probe passes without them. Fixing the require-time
