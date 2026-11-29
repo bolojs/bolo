@@ -4,6 +4,9 @@
 
 export const STATUS_COLOR: Record<string, string> = {
   pass: "#10b981",
+  // flaky = passed on the parity harness's automatic retry: exists, but the
+  // measurement is not trustworthy. Not green, not red.
+  flaky: "#d4a017",
   partial: "#f59e0b",
   fail: "#ef4444",
   unsupported: "#6b7280",
@@ -13,6 +16,7 @@ export const STATUS_COLOR: Record<string, string> = {
 
 export const STATUS_LABEL: Record<string, string> = {
   pass: "pass",
+  flaky: "flaky — passed on retry",
   partial: "partial",
   fail: "fail",
   unsupported: "unsupported",
@@ -21,6 +25,10 @@ export const STATUS_LABEL: Record<string, string> = {
 };
 
 // Order used for the listing's status filter buttons.
+// Order used for the listing's status filter buttons. "flaky" is
+// deliberately absent: the npm-package matrix never produces it (only the
+// parity battery, which has its own legend), so a filter button for it
+// would only ever select nothing.
 export const STATUS_ORDER = [
   "pass",
   "partial",
