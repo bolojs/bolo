@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>bolo parity harness</title>
+    <style>
+      body {
+        font-family: monospace;
+        margin: 2rem;
+      }
+      table {
+        border-collapse: collapse;
+        margin: 1rem 0;
+      }
+      td,
+      th {
+        border: 1px solid #ccc;
+        padding: 0.4rem 0.6rem;
+        vertical-align: top;
+        text-align: left;
+      }
+      .pass {
+        color: green;
+      }
+      .fail,
+      .error {
+        color: red;
+      }
+      .unsupported,
+      .skip {
+        color: orange;
+      }
+      details {
+        margin: 0.5rem 0;
+      }
+      ul {
+        margin: 0.2rem 0;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>bolo parity harness</h1>
+    <p>Status: <code id="status">loading</code></p>
+    <button id="runBtn">Run battery</button>
+    <div id="matrix"></div>
+    <div id="ux"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
