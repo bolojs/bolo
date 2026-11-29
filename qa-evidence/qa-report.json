@@ -1,0 +1,31 @@
+{
+  "site": "http://localhost:4321",
+  "app": "http://localhost:5183",
+  "results": [
+    {
+      "flow": "ide",
+      "ok": true,
+      "detail": "url=/__preview/"
+    },
+    {
+      "flow": "app",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "sandbox",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "vibe",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "flow": "app-builder",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

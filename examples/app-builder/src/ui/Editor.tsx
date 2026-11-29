@@ -13,6 +13,8 @@ interface Props {
   value: string;
   theme: Theme;
   onChange(value: string): void;
+  /** Ctrl/Cmd+S — flush the buffer to the container fs. */
+  onSave?(value: string): void;
 }
 
 const baseTheme = EditorView.theme({
@@ -41,11 +43,13 @@ function highlightStyleFor(theme: Theme) {
   ]);
 }
 
-export default function Editor({ path, value, theme, onChange }: Props) {
+export default function Editor({ path, value, theme, onChange, onSave }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
+  const onSaveRef = useRef(onSave);
+  onSaveRef.current = onSave;
   const themeCompartment = useRef(new Compartment());
 
   useEffect(() => {
@@ -57,7 +61,17 @@ export default function Editor({ path, value, theme, onChange }: Props) {
         lineNumbers(),
         highlightActiveLineGutter(),
         history(),
-        keymap.of([...defaultKeymap, ...historyKeymap]),
+        keymap.of([
+          {
+            key: "Mod-s",
+            run: () => {
+              onSaveRef.current?.(view.state.doc.toString());
+              return true;
+            },
+          },
+          ...defaultKeymap,
+          ...historyKeymap,
+        ]),
         baseTheme,
         themeCompartment.current.of(syntaxHighlighting(highlightStyleFor(theme), { fallback: true })),
         EditorView.updateListener.of((update) => {

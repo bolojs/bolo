@@ -4,8 +4,12 @@ import { Compartment, EditorState } from "@codemirror/state";
 import { EditorView, highlightActiveLineGutter, keymap, lineNumbers } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { javascript } from "@codemirror/lang-javascript";
+import { css } from "@codemirror/lang-css";
+import { html } from "@codemirror/lang-html";
+import { json } from "@codemirror/lang-json";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { tags } from "@lezer/highlight";
+import type { Extension } from "@codemirror/state";
 
 const highlightStyle = HighlightStyle.define([
   { tag: tags.keyword, color: "#9333ea" },
@@ -28,7 +32,34 @@ interface Props {
   /** Render the built-in document tab bar (default true). The workbench
    *  shell renders its own shared tab strip and passes false. */
   showTabs?: boolean;
+  /** Paths whose in-editor buffer diverges from the saved file. */
+  dirtyPaths?: string[];
+  /** Ctrl/Cmd+S handler: flush the buffer for `path` to the runtime fs. */
+  onSave?(path: string, contents: string): void;
 }
+
+/** Language support per file extension — Vite/VSCode parity. */
+const languageFor = (path: string): Extension => {
+  const ext = path.split(".").pop()?.toLowerCase() ?? "";
+  switch (ext) {
+    case "ts":
+    case "tsx":
+    case "js":
+    case "jsx":
+    case "mjs":
+    case "cjs":
+      return javascript({ typescript: ext === "ts" || ext === "tsx", jsx: ext === "tsx" || ext === "jsx" });
+    case "css":
+      return css();
+    case "html":
+    case "htm":
+      return html();
+    case "json":
+      return json();
+    default:
+      return [];
+  }
+};
 
 const buildTheme = (host: HTMLElement) => {
   const style = getComputedStyle(host);
@@ -61,19 +92,31 @@ export default function Editor(props: Props) {
 
   const fileName = (path: string) => path.split("/").filter(Boolean).pop() ?? path;
 
-  const buildState = (contents: string) =>
+  const buildState = (path: string, contents: string) =>
     EditorState.create({
       doc: contents,
       extensions: [
-        javascript({ typescript: true }),
+        languageFor(path),
         lineNumbers(),
         highlightActiveLineGutter(),
         history(),
-        keymap.of([...defaultKeymap, ...historyKeymap]),
+        keymap.of([
+          // Ctrl/Cmd+S — StackBlitz/VSCode parity: flush the buffer to the fs
+          // and clear the dirty marker.
+          {
+            key: "Mod-s",
+            run: () => {
+              props.onSave?.(path, view?.state.doc.toString() ?? contents);
+              return true;
+            },
+          },
+          ...defaultKeymap,
+          ...historyKeymap,
+        ]),
         syntaxHighlighting(highlightStyle),
         EditorView.updateListener.of((update) => {
-          if (update.docChanged && props.activePath) {
-            props.onChange(props.activePath, update.state.doc.toString());
+          if (update.docChanged) {
+            props.onChange(path, update.state.doc.toString());
           }
         }),
         themeCompartment.of(buildTheme(host)),
@@ -89,11 +132,14 @@ export default function Editor(props: Props) {
     if (active) {
       states.set(
         active,
-        buildState(props.documents.find((d) => d.path === active)?.contents ?? ""),
+        buildState(active, props.documents.find((d) => d.path === active)?.contents ?? ""),
       );
       loadedPath = active;
     }
-    view = new EditorView({ state: states.get(props.activePath ?? "") ?? buildState(""), parent: host });
+    view = new EditorView({
+      state: states.get(props.activePath ?? "") ?? buildState("", ""),
+      parent: host,
+    });
 
     const observer = new MutationObserver(() => {
       view?.dispatch({ effects: themeCompartment.reconfigure(buildTheme(host)) });
@@ -111,7 +157,7 @@ export default function Editor(props: Props) {
     const doc = props.documents.find((d) => d.path === active);
     if (!view || !active || active === loadedPath) return;
     if (!states.has(active)) {
-      states.set(active, buildState(doc?.contents ?? ""));
+      states.set(active, buildState(active, doc?.contents ?? ""));
     }
     loadedPath = active;
     view.setState(states.get(active)!);
@@ -128,9 +174,13 @@ export default function Editor(props: Props) {
           <span class="flex shrink-0 items-center gap-0.5">
             <button
               type="button"
+              data-editor-tab={doc.path}
               onClick={() => props.onSelect(doc.path)}
               class={`${tabBase} ${doc.path === props.activePath ? "bg-[var(--surface-2)] font-medium text-fg shadow-sm" : "text-muted hover:bg-[color-mix(in_srgb,var(--fg)_6%,transparent)]"}`}
             >
+              {props.dirtyPaths?.includes(doc.path) ? (
+                <span data-dirty class="mr-1 inline-block size-1.5 rounded-full bg-[var(--accent)]" />
+              ) : null}
               {fileName(doc.path)}
             </button>
             <button

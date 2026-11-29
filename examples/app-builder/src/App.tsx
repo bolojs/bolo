@@ -152,6 +152,43 @@ export default function App() {
     await runCommand(command, args);
   };
 
+  const handleCreateFile = async (name: string) => {
+    if (!container) return;
+    const full = `${container.workdir}/${name}`.replace(/\/+/g, "/");
+    const dir = full.slice(0, full.lastIndexOf("/"));
+    if (dir && dir !== container.workdir) await container.fs.mkdir(dir, { recursive: true });
+    await container.fs.writeFile(full, "");
+    await refreshFiles();
+    setActivePath(name);
+  };
+
+  const handleRenameFile = async (oldPath: string, newName: string) => {
+    if (!container) return;
+    const dir = oldPath.includes("/") ? oldPath.slice(0, oldPath.lastIndexOf("/")) : "";
+    const newPath = dir ? `${dir}/${newName}` : newName;
+    const fullOld = `${container.workdir}/${oldPath}`.replace(/\/+/g, "/");
+    const fullNew = `${container.workdir}/${newPath}`.replace(/\/+/g, "/");
+    await container.fs.rename(fullOld, fullNew);
+    await refreshFiles();
+    if (activePath === oldPath) setActivePath(newPath);
+  };
+
+  const handleDeleteFile = async (path: string) => {
+    if (!container) return;
+    const full = `${container.workdir}/${path}`.replace(/\/+/g, "/");
+    await container.fs.rm(full);
+    await refreshFiles();
+    if (activePath === path) setActivePath(null);
+  };
+
+  const handleEditorSave = async (value: string) => {
+    if (!container || !activePath) return;
+    setSaveState("saving");
+    await container.fs.writeFile(`${container.workdir}/${activePath}`, value);
+    await saveSnapshot();
+    setSaveState("saved");
+  };
+
   const handleExport = () => {
     if (container) void exportProjectZip(container);
   };
@@ -202,17 +239,31 @@ export default function App() {
           ))}
         {tab === "preview" && (
           <div className="min-h-0 flex-1">
-            <Preview url={previewUrl} />
+            <Preview url={status === "ready" ? previewUrl : null} />
           </div>
         )}
         {tab === "code" && (
           <div className="flex min-h-0 flex-1 flex-col">
             <div className="max-h-[35vh] shrink-0 overflow-auto border-b border-border">
-              <FileTree files={files} activePath={activePath} onSelect={setActivePath} />
+              <FileTree
+                files={files}
+                activePath={activePath}
+                dirtyPaths={saveState === "dirty" && activePath ? [activePath] : []}
+                onSelect={setActivePath}
+                onCreate={(name) => void handleCreateFile(name)}
+                onRename={(oldPath, newName) => void handleRenameFile(oldPath, newName)}
+                onDelete={(path) => void handleDeleteFile(path)}
+              />
             </div>
             <div className="min-h-0 flex-1">
               {activePath ? (
-                <Editor path={activePath} value={activeContents} theme={theme} onChange={handleEditorChange} />
+                <Editor
+                  path={activePath}
+                  value={activeContents}
+                  theme={theme}
+                  onChange={handleEditorChange}
+                  onSave={(value) => void handleEditorSave(value)}
+                />
               ) : (
                 <div className="flex h-full items-center justify-center text-[13px] text-muted-foreground">
                   Select a file
@@ -259,12 +310,26 @@ export default function App() {
         {tab === "code" ? (
           <Group orientation="horizontal" className="min-h-0 flex-1">
             <Panel defaultSize="20%" minSize="12%" maxSize="40%">
-              <FileTree files={files} activePath={activePath} onSelect={setActivePath} />
+              <FileTree
+                files={files}
+                activePath={activePath}
+                dirtyPaths={saveState === "dirty" && activePath ? [activePath] : []}
+                onSelect={setActivePath}
+                onCreate={(name) => void handleCreateFile(name)}
+                onRename={(oldPath, newName) => void handleRenameFile(oldPath, newName)}
+                onDelete={(path) => void handleDeleteFile(path)}
+              />
             </Panel>
             <Separator className="w-px bg-border" />
             <Panel>
               {activePath ? (
-                <Editor path={activePath} value={activeContents} theme={theme} onChange={handleEditorChange} />
+                <Editor
+                  path={activePath}
+                  value={activeContents}
+                  theme={theme}
+                  onChange={handleEditorChange}
+                  onSave={(value) => void handleEditorSave(value)}
+                />
               ) : (
                 <div className="flex h-full items-center justify-center text-[13px] text-muted-foreground">
                   Select a file
@@ -274,7 +339,7 @@ export default function App() {
           </Group>
         ) : (
           <div className="min-h-0 flex-1">
-            <Preview url={previewUrl} />
+            <Preview url={status === "ready" ? previewUrl : null} />
           </div>
         )}
       </Panel>
