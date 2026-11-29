@@ -1793,3 +1793,52 @@ body {
   margin-right: 0.5rem;
   color: var(--border);
 }
+
+/* Per-stage pass rate. */
+.parity-stages {
+  margin-block: 1.5rem;
+}
+
+.parity-stage-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.parity-stage-table th,
+.parity-stage-table td {
+  border: 1px solid var(--border);
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+}
+
+.parity-stage-table thead th {
+  color: var(--muted);
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  font-weight: 500;
+}
+
+.parity-stage-table tbody th {
+  font-weight: 500;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+
+.parity-stage-rate {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  display: block;
+}
+
+.parity-stage-note {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--muted);
+  display: block;
+}
+
+.parity-stage-table td[data-missing] .parity-stage-rate {
+  color: var(--unknown);
+}

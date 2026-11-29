@@ -58,7 +58,7 @@ interface TimingMetric {
   slowest: number | null;
 }
 
-const { columns, rows, scores, stageScores, timingMetrics, comparison, ux, meta } = parity;
+const { columns, rows, scores, stageScores, timingMetrics, comparison, meta } = parity;
 
 const byKey = Object.fromEntries((columns as Column[]).map((c) => [c.key, c]));
 const shortLabel: Record<string, string> = {
@@ -124,10 +124,31 @@ const fmtMs = (ms: number): string =>
 const boloLost = comparison.bolo.lostTo as { id: string; name: string; stage: string; wonBy: string[] }[];
 const boloWon = comparison.bolo.wonOver as { id: string; name: string; stage: string; beat: string[] }[];
 
-const sortedStageScores = (runtime: string): StageScore[] => {
-  const list = ((stageScores as Record<string, StageScore[]>)[runtime] ?? []).slice();
-  return list.sort((a, b) => stageOrder.indexOf(a.stage) - stageOrder.indexOf(b.stage));
-};
+/**
+ * Per-stage pass rate per runtime, one row per stage that any runtime
+ * evaluated. A stage with no evaluated probe renders "—" for that runtime
+ * rather than 0%.
+ */
+const stageRows = (() => {
+  const byStage = new Map<string, Record<string, StageScore | undefined>>();
+  for (const runtime of runtimeOrder) {
+    for (const s of ((stageScores as Record<string, StageScore[]>)[runtime] ?? [])) {
+      if (!byStage.has(s.stage)) byStage.set(s.stage, {});
+      byStage.get(s.stage)![runtime] = s;
+    }
+  }
+  return [...byStage.entries()]
+    .sort((a, b) => stageOrder.indexOf(a[0]) - stageOrder.indexOf(b[0]))
+    .map(([stage, byRuntime]) => ({
+      stage,
+      cells: runtimeOrder.map((runtime) => {
+        const s = byRuntime[runtime];
+        if (!s || s.evaluated === 0) return { runtime, rate: null as number | null, note: "—" };
+        const note = s.unsupported > 0 ? `${s.unsupported} unsupported` : `${s.evaluated} probes`;
+        return { runtime, rate: s.passRate, note };
+      }),
+    }));
+})();
 
 const groupedRows = stageOrder
   .map((stage) => ({ stage, rows: (rows as Row[]).filter((r) => r.stage === stage) }))
@@ -211,6 +232,35 @@ const groupedRows = stageOrder
         ),
       )
     }
+  </div>
+
+  <div class="parity-stages">
+    <h3 class="parity-subhead">By stage</h3>
+    <table class="parity-stage-table">
+      <thead>
+        <tr>
+          <th scope="col">Stage</th>
+          {runtimeOrder.map((key) => (
+            <th scope="col">{shortLabel[key] ?? key}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {
+          stageRows.map((row) => (
+            <tr>
+              <th scope="row">{row.stage}</th>
+              {row.cells.map((cell) => (
+                <td data-missing={cell.rate === null ? "true" : undefined}>
+                  <span class="parity-stage-rate">{cell.rate === null ? "—" : `${cell.rate}%`}</span>
+                  <span class="parity-stage-note">{cell.note}</span>
+                </td>
+              ))}
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
   </div>
 
   <div class="parity-legend" role="list">

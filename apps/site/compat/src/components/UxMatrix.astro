@@ -39,9 +39,10 @@ const shortLabel: Record<string, string> = {
   almostnode: "almostnode",
 };
 
-const reqs = runtimeOrder
-  .map((key) => ({ key, req: ux.embedderRequirements[key] }))
-  .filter((r) => Boolean(r.req));
+const reqs = runtimeOrder.flatMap((key) => {
+  const req = ux.embedderRequirements[key];
+  return req ? [{ key, req }] : [];
+});
 const cases = ux.useCases;
 const summary = ux.summary;
 
@@ -83,7 +84,7 @@ const yesNo = (v: boolean) => (v ? "required" : "not required");
         </tr>
         <tr>
           <th scope="row">License key</th>
-          {reqs.map(({ key, req }) => (
+          {reqs.map(({ req }) => (
             <td data-flag={req.licenseKeyRequired ? "yes" : "no"}>
               {yesNo(req.licenseKeyRequired)}
             </td>
