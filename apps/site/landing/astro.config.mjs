@@ -6,7 +6,7 @@ import {
   bolojsShimPlugins,
   bolojsAlias,
   bolojsOptimizeDeps,
-  coopCoepHeaders,
+  hostHeaders,
 } from "@bolojs/vite-preset";
 
 export default defineConfig({
@@ -16,7 +16,9 @@ export default defineConfig({
     solid({ include: ["**/demo/**/*", "**/subsites/**/*"] }),
   ],
   server: {
-    headers: coopCoepHeaders,
+    // The same header set the deployed `_headers` file carries, so dev and
+    // production agree on cross-origin isolation.
+    headers: hostHeaders,
   },
   vite: {
     // Buffer/global injected per-module by the shim plugins collide across the Demo
@@ -24,7 +26,7 @@ export default defineConfig({
     // declared"); Buffer is provided once instead via src/demo/client-globals.ts.
     plugins: [tailwindcss(), ...bolojsShimPlugins()],
     server: {
-      headers: coopCoepHeaders,
+      headers: hostHeaders,
     },
     environments: {
       client: {

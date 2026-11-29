@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import type { Plugin, UserConfig } from "vite";
 import { nodePolyfills } from "vite-plugin-node-polyfills";
 import { nodeWebShims } from "@bolojs/node-web-shims/vite-plugin";
+import { bolojsHostConfigPlugin, hostHeaders } from "./host-config.js";
 
 const requireFromPreset = createRequire(import.meta.url);
 
@@ -51,17 +52,16 @@ const wasiAsyncPoolPlugin = (): Plugin => ({
   },
 });
 
-/**
- * Cross-Origin-Opener-Policy / Cross-Origin-Embedder-Policy headers required
- * for cross-origin isolation (SharedArrayBuffer, the sw-sandbox worker
- * bridge). Apply to both the dev server and any static host serving the
- * build output.
- */
-export const coopCoepHeaders: Record<string, string> = {
-  "Cross-Origin-Opener-Policy": "same-origin",
-  "Cross-Origin-Embedder-Policy": "credentialless",
-};
-
+export {
+  coopCoepHeaders,
+  corpHeader,
+  hostHeaders,
+  hostHeadersFile,
+  classicSwScript,
+  resolveClassicSwPath,
+  bolojsHostConfigPlugin,
+} from "./host-config.js";
+export type { BolojsHostConfigOptions } from "./host-config.js";
 const BARE_BUILTINS = ["crypto", "events", "path", "stream", "util", "assert", "os", "tty"];
 
 /**
@@ -131,19 +131,22 @@ export function bolojsOptimizeDeps(): UserConfig["optimizeDeps"] {
 /**
  * Full Vite config fragment for consumers of `bolojs`: the shim
  * plugins, `resolve.alias`, `optimizeDeps`, cross-origin-isolation dev
- * headers, and the `build.rollupOptions` exclusions/chunking those shims
- * need at build time. Spread this into your own `defineConfig({ ... })`
- * (arrays/objects merge shallowly — merge `plugins` yourself if you have
- * your own).
+ * headers, the service worker + `_headers` host config, and the
+ * `build.rollupOptions` exclusions/chunking those shims need at build time.
+ * Spread this into your own `defineConfig({ ... })` (arrays/objects merge
+ * shallowly — merge `plugins` yourself if you have your own).
  */
 export function bolojsPreset(): UserConfig {
   return {
-    plugins: bolojsShimPlugins(),
+    plugins: [...bolojsShimPlugins(), bolojsHostConfigPlugin()],
     server: {
-      headers: coopCoepHeaders,
+      // The dev server sends the same header set the emitted `_headers`
+      // file asks a static host for, so dev and production agree on what
+      // "cross-origin isolated" means.
+      headers: hostHeaders,
     },
     preview: {
-      headers: coopCoepHeaders,
+      headers: hostHeaders,
     },
     resolve: {
       alias: bolojsAlias(),

@@ -6,7 +6,7 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node scripts/build-classic-sw.mjs",
     "test": "vitest run",
     "lint": "oxlint src",
     "format": "oxfmt --check src",
