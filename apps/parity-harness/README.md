@@ -25,6 +25,24 @@ pnpm --filter @bolojs/parity-harness preview &
 PARITY_HARNESS_URL=http://localhost:4173 pnpm --filter @bolojs/parity-harness run -- --out report.json
 ```
 
+Knobs: `--timeout-scale <n>` multiplies every probe deadline (useful on slow CI runners),
+`--n004 <exact|major>` controls how strictly the PARITY-N004 version pin is judged (default
+`major`; the resolved-vs-pinned delta is always recorded either way).
+
+## Flake policy
+
+Every probe gets exactly one automatic retry. A probe that passes on the retry is recorded
+as `flaky`, never as a plain `pass` — the capability exists but the measurement is not
+trustworthy. `unsupported` and `skip` verdicts are never retried.
+
+## Results pipeline
+
+The committed snapshot `results/latest.json` feeds the /compat site:
+`apps/site/compat/scripts/build-parity.js` turns it into
+`apps/site/compat/src/data/parity.json` (scores, per-stage scores, timing comparisons,
+probe deltas, and the UX matrix). Nightly CI refresh of the snapshot is a follow-up; until
+then it is refreshed manually with `--out apps/parity-harness/results/latest.json`.
+
 ## Adding a probe
 
 Add an entry to `src/probes/battery.ts`. Each probe declares `id` (PARITY-Nxxx), `stage`, `timeoutMs`, an optional `fixture` file tree, and a `run(ctx)` body that returns a measurement payload or throws. Throw `UnsupportedError` to mark a cell as unsupported rather than failed.
