@@ -201,7 +201,7 @@ console.log('react-version:' + (react.version || (react.default && react.default
     name: "dev server boot to first byte",
     stage: "dev-server",
     description:
-      "Start a dev server (`vite` where the runtime supports it, the runtime's built-in preview otherwise) after installing the react fixture, and measure spawn-to-first-HTTP-byte.",
+      "Start a dev server (`vite` where the runtime supports it, the runtime's built-in preview otherwise) and measure spawn-to-first-HTTP-byte. The devServerUrl() adapter method abstracts the announcement; the byte is fetched from the harness page, falling back to an opaque no-cors fetch when the preview origin is cross-origin (WebContainers).",
     timeoutMs: 180_000,
     run: async ({ adapter }) => {
       const start = performance.now();
@@ -210,13 +210,7 @@ console.log('react-version:' + (react.version || (react.default && react.default
       // `vite` spawn. The devServerUrl() adapter method abstracts the
       // announcement either way. Runtimes without a dev server report
       // unsupported rather than failing the probe.
-      let proc;
-      try {
-        proc = await adapter.spawn("npm", ["run", "dev"]);
-      } catch (err) {
-        if (err instanceof UnsupportedError) throw err;
-        throw err;
-      }
+      const proc = await adapter.spawn("npm", ["run", "dev"]);
       let url: string;
       try {
         url = await adapter.devServerUrl();
@@ -224,31 +218,43 @@ console.log('react-version:' + (react.version || (react.default && react.default
         // Include the dev server's own output so the cell explains itself.
         const out = await readAll(proc.output).catch(() => "");
         proc.kill();
+        if (err instanceof UnsupportedError) {
+          throw new UnsupportedError(
+            `${err.message} | dev server output: ${out.slice(-200) || "(none)"}`,
+          );
+        }
         throw new Error(
           `dev server never announced ready: ${err instanceof Error ? err.message : String(err)} | output: ${out.slice(-400)}`,
         );
       }
-      let firstByte: Response | null = null;
-      let fetchError: string | null = null;
+      let ttfbMs: number;
+      let mode: "cors" | "opaque";
       try {
-        firstByte = await fetch(url, { method: "GET" });
+        const firstByte = await fetch(url, { method: "GET" });
+        ttfbMs = performance.now() - start;
+        mode = "cors";
+        if (!firstByte.ok && firstByte.status !== 304) {
+          throw new Error(`dev server responded ${firstByte.status}`);
+        }
       } catch (err) {
-        fetchError = err instanceof Error ? err.message : String(err);
-      }
-      const ttfbMs = performance.now() - start;
-      proc.kill();
-      if (fetchError) {
+        if (err instanceof Error && /responded \d+/.test(err.message)) throw err;
         // Cross-origin preview (WebContainers serves from *.webcontainer-api.io)
-        // blocks a no-cors read from the harness origin; the server itself is
-        // up (server-ready fired), we just can't read the first byte here.
-        throw new UnsupportedError(
-          `dev server announced but first-byte fetch blocked: ${fetchError}`,
-        );
+        // blocks a cors read from the harness origin. An opaque no-cors fetch
+        // still resolves once the response headers arrive, which is the
+        // first-byte signal this probe measures.
+        try {
+          await fetch(url, { method: "GET", mode: "no-cors" });
+        } catch (inner) {
+          proc.kill();
+          throw new UnsupportedError(
+            `dev server announced but first-byte fetch blocked: ${inner instanceof Error ? inner.message : String(inner)}`,
+          );
+        }
+        ttfbMs = performance.now() - start;
+        mode = "opaque";
       }
-      if (!firstByte || (!firstByte.ok && firstByte.status !== 304)) {
-        throw new Error(`dev server responded ${firstByte?.status}`);
-      }
-      return { url, ttfbMs: Math.round(ttfbMs) };
+      proc.kill();
+      return { url, ttfbMs: Math.round(ttfbMs), mode };
     },
   },
   {
