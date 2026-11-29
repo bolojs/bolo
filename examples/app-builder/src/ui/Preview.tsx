@@ -7,7 +7,6 @@ interface Props {
 }
 
 const PREVIEW_CHANNEL = "bolo-preview";
-const PREVIEW_PATH = "/__preview/";
 
 /**
  * Preview pane with StackBlitz-parity chrome: URL bar, manual reload and
@@ -74,16 +73,6 @@ export default function Preview({ url }: Props) {
     return () => window.removeEventListener("error", onError, true);
   }, []);
 
-  if (!controlled) {
-    return (
-      <div className="flex h-full flex-col gap-2 p-3">
-        <p className="text-sm text-muted-foreground">Waiting for dev server…</p>
-        <Skeleton className="h-full w-full" />
-      </div>
-    );
-  }
-  const src = url ?? new URL(PREVIEW_PATH, location.origin).href;
-
   // ponytail: belt-and-suspenders for the iframe-first-navigation race. Even
   // with the key remount on controllerchange, persistent/fresh sessions with
   // a SW already controlling render the iframe at mount time with src set —
@@ -94,9 +83,14 @@ export default function Preview({ url }: Props) {
   // commit — without this every render called old(null)+new(el) on the ref,
   // each `el` scheduling its own cache-buster that aborted the prior
   // in-flight load (Firefox: NS_BINDING_ABORTED -> CORRUPTED_CONTENT cascade).
+  //
+  // A null `url` means the container has not announced its preview yet
+  // (npm install still running): the placeholder below renders instead of
+  // navigating the iframe to a project that does not exist yet.
+  const src = url ? url : "";
   const setIframeNode = useCallback((el: HTMLIFrameElement | null) => {
     iframeRef.current = el;
-    if (!el) return;
+    if (!el || !src) return;
     setTimeout(() => {
       if (!iframeRef.current) return;
       const fresh = src + (src.includes("?") ? "&" : "?") + "_=" + Date.now();
@@ -119,12 +113,45 @@ export default function Preview({ url }: Props) {
   };
 
   const path = (() => {
+    if (!src) return "";
     try {
       return new URL(src, location.origin).pathname;
     } catch {
       return src;
     }
   })();
+
+  if (!controlled) {
+    return (
+      <div className="flex h-full flex-col gap-2 p-3">
+        <p className="text-sm text-muted-foreground">Waiting for dev server…</p>
+        <Skeleton className="h-full w-full" />
+      </div>
+    );
+  }
+
+  if (!src) {
+    return (
+      <div className="flex h-full min-h-0 flex-col">
+        <div className="flex h-8 shrink-0 items-center gap-1.5 border-b border-border px-2">
+          <input
+            type="text"
+            data-preview-url
+            readOnly
+            value=""
+            placeholder="no server yet"
+            aria-label="Preview URL"
+            className="min-w-0 flex-1 rounded border border-border bg-[var(--surface-container)] px-2 py-0.5 font-mono text-[11px] text-muted-foreground outline-none"
+          />
+        </div>
+        <div className="flex min-h-0 flex-1 items-center justify-center p-3">
+          <p className="text-sm text-muted-foreground">
+            No server yet — installing dependencies. The preview appears when the app is ready.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-full min-h-0 flex-col">

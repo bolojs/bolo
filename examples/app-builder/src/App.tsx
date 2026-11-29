@@ -231,7 +231,7 @@ export default function App() {
           ))}
         {tab === "preview" && (
           <div className="min-h-0 flex-1">
-            <Preview url={previewUrl} />
+            <Preview url={status === "ready" ? previewUrl : null} />
           </div>
         )}
         {tab === "code" && (
@@ -317,7 +317,7 @@ export default function App() {
           </Group>
         ) : (
           <div className="min-h-0 flex-1">
-            <Preview url={previewUrl} />
+            <Preview url={status === "ready" ? previewUrl : null} />
           </div>
         )}
       </Panel>
