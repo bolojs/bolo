@@ -27,6 +27,8 @@ export const createBoloAdapter = (): RuntimeAdapter => {
   const adapter: RuntimeAdapter = {
     id: "bolo",
     root: "/home/parity",
+    devServerMode: "prestarted",
+    hmrMode: "full-reload",
     boot: async () => {
       container = await boot({ workdirName: "/home/parity" });
       container.on("server-ready", (_port, url) => {

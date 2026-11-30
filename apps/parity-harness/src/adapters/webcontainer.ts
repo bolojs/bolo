@@ -50,6 +50,8 @@ export const createWebContainerAdapter = (): RuntimeAdapter => {
     get root() {
       return rootDir;
     },
+    devServerMode: "spawned",
+    hmrMode: "module",
     boot: async () => {
       // WebContainer.boot() rejects outside a cross-origin-isolated page —
       // report that as unsupported so the cell explains itself.
@@ -69,6 +71,9 @@ export const createWebContainerAdapter = (): RuntimeAdapter => {
     },
     spawn: async (cmd, args) => {
       if (!wc) throw new Error("WebContainerAdapter: boot() must resolve before spawn()");
+      // A fresh dev-server spawn must not reuse a server-ready announcement
+      // from a prior probe whose process was already killed.
+      if (cmd === "npm" && args[0] === "run" && args[1] === "dev") announcedUrl = null;
       const proc = await wc.spawn(cmd, args);
       const handle: ProcHandle = {
         output: passthrough(proc),

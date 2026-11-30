@@ -4,7 +4,7 @@ Browser-run harness that executes the same behavioral probe battery against thre
 
 ## What it measures
 
-- **Probe battery v0** (`src/probes/battery.ts`): 10 declarative probes covering cold boot, fs semantics, fs.watch, pinned npm install, Vite dev server boot, HMR roundtrip (stubbed), node:* builtins, subprocess exit codes, outbound HTTP, and teardown/reboot isolation.
+- **Probe battery v0** (`src/probes/battery.ts`): 10 declarative probes covering cold boot, fs semantics, fs.watch, pinned npm install, Vite dev-server first transformed byte, iframe-observed HMR roundtrip, node:* builtins, subprocess exit codes, outbound HTTP, and teardown/reboot isolation.
 - **UX matrix** (`src/ux-matrix.json`): embedder requirements (license, account, headers), steps-to-running, capability deltas, and an honest summary of where bolo wins and loses.
 
 Results use the same `meta`/`columns`/`rows` schema as the compat harness so the frontend rendering path is reusable.
@@ -40,8 +40,9 @@ trustworthy. `unsupported` and `skip` verdicts are never retried.
 The committed snapshot `results/latest.json` feeds the /compat site:
 `apps/site/compat/scripts/build-parity.js` turns it into
 `apps/site/compat/src/data/parity.json` (scores, per-stage scores, timing comparisons,
-probe deltas, and the UX matrix). Nightly CI refresh of the snapshot is a follow-up; until
-then it is refreshed manually with `--out apps/parity-harness/results/latest.json`.
+probe deltas, and the UX matrix). The nightly compatibility workflow runs the battery
+headlessly and commits both files; a local refresh uses the same headless command with
+`--out apps/parity-harness/results/latest.json`.
 
 ## Adding a probe
 

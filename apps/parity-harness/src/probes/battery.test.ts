@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  devServerModuleUrl,
   resolvePinStrictness,
   versionMatches,
   setPinStrictness,
@@ -41,5 +42,20 @@ describe("pin strictness setter", () => {
     expect(getPinStrictness()).toBe("exact");
     expect(setPinStrictness("garbage")).toBe("major");
     setPinStrictness(previous);
+  });
+});
+
+describe("devServerModuleUrl", () => {
+  it("maps an announced index document to the source entry with a cold-cache nonce", () => {
+    const url = new URL(
+      devServerModuleUrl("https://preview.example/__preview/index.html", "n once"),
+    );
+    expect(url.pathname).toBe("/__preview/src/main.jsx");
+    expect(url.searchParams.get("parity-cold")).toBe("n once");
+  });
+
+  it("maps a bare preview root to the source entry", () => {
+    const url = new URL(devServerModuleUrl("https://preview.example/app/", "x"));
+    expect(url.pathname).toBe("/app/src/main.jsx");
   });
 });

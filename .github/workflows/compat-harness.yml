@@ -87,8 +87,41 @@ jobs:
             rm -f /tmp/harness.pid
           fi
 
+      - name: Start parity-harness dev server
+        run: |
+          cd apps/parity-harness
+          pnpm exec vite --port 5174 --host &>/tmp/parity-harness.log &
+          PARITY_PID=$!
+          echo $PARITY_PID > /tmp/parity-harness.pid
+          for i in $(seq 1 60); do
+            if curl -s http://localhost:5174 > /dev/null; then
+              echo "Parity harness dev server is ready"
+              break
+            fi
+            if ! kill -0 $PARITY_PID 2>/dev/null; then
+              echo "Parity harness dev server failed to start"
+              cat /tmp/parity-harness.log
+              exit 1
+            fi
+            sleep 1
+          done
+
+      - name: Run comparative parity battery
+        timeout-minutes: 30
+        run: PARITY_HARNESS_URL=http://localhost:5174 node apps/parity-harness/bin/run.js --timeout-scale 2 --out apps/parity-harness/results/latest.json
+
+      - name: Stop parity-harness dev server
+        if: always()
+        run: |
+          if [ -f /tmp/parity-harness.pid ]; then
+            kill $(cat /tmp/parity-harness.pid) || true
+            rm -f /tmp/parity-harness.pid
+          fi
+
       - name: Regenerate site-compat data
-        run: pnpm --filter @bolojs/site-compat sync-data
+        run: |
+          pnpm --filter @bolojs/site-compat sync-data
+          pnpm --filter @bolojs/site-compat sync-parity
 
       - name: Commit updated results
         run: |
@@ -98,10 +131,12 @@ jobs:
           git add apps/site/landing/public/results/node-compat.json
           git add apps/site/compat/src/data/latest.json
           git add apps/site/compat/src/data/history.json
+          git add apps/parity-harness/results/latest.json
+          git add apps/site/compat/src/data/parity.json
           if git diff --cached --quiet; then
             echo 'No changes to commit'
           else
-            git commit -m 'ci: nightly package-matrix update'
+            git commit -m 'ci: nightly compat and parity update'
             LEFTHOOK=0 git push --no-verify
           fi
 
