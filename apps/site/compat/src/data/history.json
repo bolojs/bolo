@@ -279,6 +279,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "axios": [
@@ -561,6 +566,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "node-fetch": [
@@ -843,6 +853,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "undici": [
@@ -1125,6 +1140,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "got": [
@@ -1407,6 +1427,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "ky": [
@@ -1689,6 +1714,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "http-proxy-agent": [
@@ -1971,6 +2001,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "form-data": [
@@ -2253,6 +2288,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "fs-extra": [
@@ -2535,6 +2575,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "globby": [
@@ -2817,6 +2862,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "chokidar": [
@@ -3099,6 +3149,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "rimraf": [
@@ -3381,6 +3436,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "glob": [
@@ -3663,6 +3723,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "mkdirp": [
@@ -3945,6 +4010,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "del": [
@@ -4227,6 +4297,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "memfs": [
@@ -4509,6 +4584,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "esbuild": [
@@ -4791,6 +4871,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "swc": [
@@ -5073,6 +5158,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "tsc": [
@@ -5355,6 +5445,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "sass": [
@@ -5637,6 +5732,11 @@
       "date": "2026-11-29",
       "status": "fail",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "fail",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "lightningcss": [
@@ -5919,6 +6019,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "postcss": [
@@ -6201,6 +6306,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "babel": [
@@ -6483,6 +6593,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "sucrase": [
@@ -6765,6 +6880,11 @@
       "date": "2026-11-29",
       "status": "fail",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "fail",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "acorn": [
@@ -7047,6 +7167,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "rollup": [
@@ -7329,6 +7454,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "webpack": [
@@ -7611,6 +7741,11 @@
       "date": "2026-11-29",
       "status": "fail",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "fail",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "vite": [
@@ -7893,6 +8028,11 @@
       "date": "2026-11-29",
       "status": "fail",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "parcel": [
@@ -8175,6 +8315,11 @@
       "date": "2026-11-29",
       "status": "unsupported",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "unsupported",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "rspack": [
@@ -8457,6 +8602,11 @@
       "date": "2026-11-29",
       "status": "unsupported",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "unsupported",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "turbo": [
@@ -8739,6 +8889,11 @@
       "date": "2026-11-29",
       "status": "unsupported",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "unsupported",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "vitest": [
@@ -9021,6 +9176,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "jest": [
@@ -9303,6 +9463,11 @@
       "date": "2026-11-29",
       "status": "fail",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "fail",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "chai": [
@@ -9585,6 +9750,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "sinon": [
@@ -9867,6 +10037,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "dompurify": [
@@ -10149,6 +10324,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "fail",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "linkedom": [
@@ -10431,6 +10611,11 @@
       "date": "2026-11-29",
       "status": "fail",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "express": [
@@ -10713,6 +10898,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "fastify": [
@@ -10995,6 +11185,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "h3": [
@@ -11277,6 +11472,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "polka": [
@@ -11559,6 +11759,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "hono": [
@@ -11841,6 +12046,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "elysia": [
@@ -12123,6 +12333,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "itty-router": [
@@ -12405,6 +12620,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "koa": [
@@ -12687,6 +12907,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "cors": [
@@ -12969,6 +13194,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "helmet": [
@@ -13251,6 +13481,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "morgan": [
@@ -13533,6 +13768,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "compression": [
@@ -13815,6 +14055,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "serve-static": [
@@ -14097,6 +14342,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "cookie-parser": [
@@ -14379,6 +14629,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "body-parser": [
@@ -14661,6 +14916,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "pino": [
@@ -14943,6 +15203,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "winston": [
@@ -15225,6 +15490,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "ws": [
@@ -15507,6 +15777,11 @@
       "date": "2026-11-29",
       "status": "unknown",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "unknown",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "crypto-js": [
@@ -15789,6 +16064,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "bcrypt": [
@@ -16071,6 +16351,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "argon2": [
@@ -16353,6 +16638,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "sha-js": [
@@ -16635,6 +16925,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "hash-js": [
@@ -16917,6 +17212,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "md5": [
@@ -17199,6 +17499,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "create-hash": [
@@ -17481,6 +17786,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "jose": [
@@ -17763,6 +18073,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "jsonwebtoken": [
@@ -18045,6 +18360,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "pbkdf2": [
@@ -18327,6 +18647,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "handlebars": [
@@ -18609,6 +18934,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "ejs": [
@@ -18891,6 +19221,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "pug": [
@@ -19173,6 +19508,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "fail",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "marked": [
@@ -19455,6 +19795,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "markdown-it": [
@@ -19737,6 +20082,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "micromark": [
@@ -20019,6 +20369,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "nunjucks": [
@@ -20301,6 +20656,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "liquidjs": [
@@ -20583,6 +20943,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "mustache": [
@@ -20865,6 +21230,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "twig": [
@@ -21147,6 +21517,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "zod": [
@@ -21429,6 +21804,11 @@
       "date": "2026-11-29",
       "status": "fail",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "fail",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "ajv": [
@@ -21711,6 +22091,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "joi": [
@@ -21993,6 +22378,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "valibot": [
@@ -22275,6 +22665,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "yup": [
@@ -22557,6 +22952,11 @@
       "date": "2026-11-29",
       "status": "fail",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "fail",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "fast-json-stringify": [
@@ -22839,6 +23239,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "superstruct": [
@@ -23121,6 +23526,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "io-ts": [
@@ -23403,6 +23813,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "uuid": [
@@ -23685,6 +24100,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "lodash": [
@@ -23967,6 +24387,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "chalk": [
@@ -24249,6 +24674,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "nanoid": [
@@ -24531,6 +24961,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "dotenv": [
@@ -24813,6 +25248,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "js-yaml": [
@@ -25095,6 +25535,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "json5": [
@@ -25377,6 +25822,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "semver": [
@@ -25659,6 +26109,11 @@
       "date": "2026-11-29",
       "status": "fail",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "fail",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "ms": [
@@ -25941,6 +26396,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "debug": [
@@ -26223,6 +26683,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "deepmerge": [
@@ -26505,6 +26970,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "query-string": [
@@ -26787,6 +27257,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "fast-deep-equal": [
@@ -27069,6 +27544,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "change-case": [
@@ -27351,6 +27831,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "p-limit": [
@@ -27633,6 +28118,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "lru-cache": [
@@ -27915,6 +28405,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "date-fns": [
@@ -28197,6 +28692,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "dayjs": [
@@ -28479,6 +28979,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "luxon": [
@@ -28761,6 +29266,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "throttle-debounce": [
@@ -29043,6 +29553,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "events": [
@@ -29325,6 +29840,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "stream": [
@@ -29607,6 +30127,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "buffer": [
@@ -29889,6 +30414,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "crypto": [
@@ -30171,6 +30701,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "path": [
@@ -30453,6 +30988,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "url": [
@@ -30735,6 +31275,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "querystring": [
@@ -31017,6 +31562,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "os": [
@@ -31299,6 +31849,11 @@
       "date": "2026-11-29",
       "status": "unsupported",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "unsupported",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "util": [
@@ -31581,6 +32136,11 @@
       "date": "2026-11-29",
       "status": "unsupported",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "unsupported",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "assert": [
@@ -31863,6 +32423,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "fs": [
@@ -32145,6 +32710,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "http": [
@@ -32427,6 +32997,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "process": [
@@ -32709,6 +33284,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "timers": [
@@ -32991,6 +33571,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "console": [
@@ -33273,6 +33858,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "child-process": [
@@ -33555,6 +34145,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "worker-threads": [
@@ -33837,6 +34432,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "perf-hooks": [
@@ -34119,6 +34719,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "net": [
@@ -34401,6 +35006,11 @@
       "date": "2026-11-29",
       "status": "pass",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "pass",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ],
   "dns": [
@@ -34683,6 +35293,11 @@
       "date": "2026-11-29",
       "status": "unsupported",
       "link": "https://github.com/bolojs/bolo/actions/runs/46248078106"
+    },
+    {
+      "date": "2026-11-30",
+      "status": "unsupported",
+      "link": "https://github.com/bolojs/bolo/actions/runs/46402688234"
     }
   ]
 }
