@@ -10,7 +10,15 @@
  */
 import type { ProbeDefinition, RuntimeAdapter } from "../types.js";
 import { UnsupportedError } from "../types.js";
-import { exitScript, nodeScript, reactViteProject, stripAnsi } from "../fixtures.js";
+import {
+  exitScript,
+  HMR_MARKER_V1,
+  HMR_MARKER_V2,
+  hmrEntry,
+  nodeScript,
+  reactViteProject,
+  stripAnsi,
+} from "../fixtures.js";
 
 const readAll = async (stream: ReadableStream<string>): Promise<string> => {
   const reader = stream.getReader();
@@ -19,6 +27,30 @@ const readAll = async (stream: ReadableStream<string>): Promise<string> => {
     const { done, value } = await reader.read();
     if (done) break;
     out += value;
+  }
+  return out;
+};
+
+/** Reads whatever a still-running process emitted, without waiting for it to exit. */
+const readSome = async (stream: ReadableStream<string>, timeoutMs = 250): Promise<string> => {
+  const reader = stream.getReader();
+  let out = "";
+  const deadline = performance.now() + timeoutMs;
+  try {
+    for (;;) {
+      const remaining = deadline - performance.now();
+      if (remaining <= 0) break;
+      const next = await Promise.race([
+        reader.read(),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), remaining)),
+      ]);
+      if (next === null) break;
+      if (next.done) break;
+      out += next.value;
+    }
+  } finally {
+    await reader.cancel().catch(() => undefined);
+    reader.releaseLock();
   }
   return out;
 };
@@ -42,6 +74,84 @@ const runToExit = async (
 };
 
 const REACT_VERSION = "19.1.1";
+
+/** Adds a unique query so first-byte measurements cannot reuse a warm cache entry. */
+export const devServerModuleUrl = (indexUrl: string, nonce: string): string => {
+  const url = new URL(indexUrl, globalThis.location?.origin ?? "http://localhost/");
+  if (url.pathname.endsWith("/index.html")) {
+    url.pathname = `${url.pathname.slice(0, -"index.html".length)}src/main.jsx`;
+  } else {
+    url.pathname = `${url.pathname.replace(/\/?$/, "/")}src/main.jsx`;
+  }
+  url.search = `parity-cold=${encodeURIComponent(nonce)}`;
+  return url.toString();
+};
+
+const cacheBusted = (url: string): string => {
+  const parsed = new URL(url, globalThis.location?.origin ?? "http://localhost/");
+  parsed.searchParams.set("_parity", `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  return parsed.toString();
+};
+
+/**
+ * Waits for the fixture app inside a preview iframe to report `marker`.
+ *
+ * Cross-origin previews (WebContainers) cannot be DOM-inspected, so the
+ * fixture posts a message after rendering. Same-origin previews additionally
+ * get a DOM poll — it catches runtimes whose reloads happen before their
+ * message listener plumbing is ready and costs nothing when cross-origin
+ * access throws.
+ */
+const waitForPreviewMarker = (
+  iframe: HTMLIFrameElement,
+  marker: string,
+  timeoutMs: number,
+): Promise<number> =>
+  new Promise((resolve, reject) => {
+    const started = performance.now();
+    let settled = false;
+    let poll: ReturnType<typeof setInterval> | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const cleanup = (): void => {
+      window.removeEventListener("message", onMessage);
+      if (poll) clearInterval(poll);
+      if (timer) clearTimeout(timer);
+    };
+    const pass = (): void => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve(Math.round(performance.now() - started));
+    };
+    const onMessage = (event: MessageEvent): void => {
+      const data = event.data as { source?: string; marker?: string } | null;
+      if (data?.source === "parity-hmr" && data.marker === marker) pass();
+    };
+
+    window.addEventListener("message", onMessage);
+    poll = setInterval(() => {
+      try {
+        if (iframe.contentDocument?.documentElement?.textContent?.includes(marker)) pass();
+      } catch {
+        // Cross-origin preview: postMessage is the observable channel.
+      }
+    }, 100);
+    timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(new Error(`preview did not render ${marker} within ${timeoutMs}ms`));
+    }, timeoutMs);
+  });
+
+const reloadPreviewFrame = (iframe: HTMLIFrameElement, url: string): void => {
+  try {
+    iframe.contentWindow?.location.reload();
+  } catch {
+    iframe.src = cacheBusted(url);
+  }
+};
 
 /**
  * How strictly PARITY-N004 treats the version pin.
@@ -268,7 +378,7 @@ console.log('react-version:' + (react.version || (react.default && react.default
         url = await adapter.devServerUrl();
       } catch (err) {
         // Include the dev server's own output so the cell explains itself.
-        const out = await readAll(proc.output).catch(() => "");
+        const out = await readSome(proc.output).catch(() => "");
         proc.kill();
         if (err instanceof UnsupportedError) {
           throw new UnsupportedError(
@@ -279,10 +389,16 @@ console.log('react-version:' + (react.version || (react.default && react.default
           `dev server never announced ready: ${err instanceof Error ? err.message : String(err)} | output: ${out.slice(-400)}`,
         );
       }
+      // Measure the first byte of a never-before-requested source module,
+      // not index.html. A static index read is a warm service-worker/fs hit on
+      // bolo (single-digit milliseconds) and hides the dev server's actual cold
+      // transform pipeline; the module request is the first byte that forces
+      // the dev server to do its real work.
+      const moduleUrl = devServerModuleUrl(url, `${Date.now()}-${Math.random()}`);
       let ttfbMs: number;
       let mode: "cors" | "opaque";
       try {
-        const firstByte = await fetch(url, { method: "GET" });
+        const firstByte = await fetch(moduleUrl, { method: "GET", cache: "no-store" });
         ttfbMs = performance.now() - start;
         mode = "cors";
         if (!firstByte.ok && firstByte.status !== 304) {
@@ -295,7 +411,7 @@ console.log('react-version:' + (react.version || (react.default && react.default
         // still resolves once the response headers arrive, which is the
         // first-byte signal this probe measures.
         try {
-          await fetch(url, { method: "GET", mode: "no-cors" });
+          await fetch(moduleUrl, { method: "GET", mode: "no-cors", cache: "no-store" });
         } catch (inner) {
           proc.kill();
           throw new UnsupportedError(
@@ -306,7 +422,14 @@ console.log('react-version:' + (react.version || (react.default && react.default
         mode = "opaque";
       }
       proc.kill();
-      return { url, ttfbMs: Math.round(ttfbMs), mode };
+      return {
+        url,
+        moduleUrl,
+        asset: "src/main.jsx",
+        serverMode: adapter.devServerMode ?? "unknown",
+        ttfbMs: Math.round(ttfbMs),
+        mode,
+      };
     },
   },
   {
@@ -314,13 +437,71 @@ console.log('react-version:' + (react.version || (react.default && react.default
     name: "HMR roundtrip (edit → preview update)",
     stage: "dev-server",
     description:
-      "With the vite dev server running, edit src/main.jsx to change the rendered marker and assert the served module reflects the new content (poll the module URL). Measures edit-to-update latency.",
+      "Start the vite dev server, load the preview in a real iframe, edit src/main.jsx, and assert the iframe renders the edited marker. The fixture reports its rendered marker by postMessage so the same assertion works for same-origin and cross-origin previews. Measures edit-to-visible latency.",
     timeoutMs: 120_000,
-    run: async () => {
-      // HMR verification needs a live preview iframe + websocket; the v0
-      // headless runner asserts the cheaper invariant (served module updates)
-      // and marks full HMR as a follow-up. Kept as a probe so the cell exists.
-      throw new UnsupportedError("HMR roundtrip probe requires preview iframe wiring (Q1)");
+    fixture: reactViteProject(REACT_VERSION),
+    run: async ({ adapter, deadlineMs }) => {
+      const probeStart = performance.now();
+      const remainingMs = () => Math.max(1_000, deadlineMs - (performance.now() - probeStart));
+      const proc = await adapter.spawn("npm", ["run", "dev"]);
+      let iframe: HTMLIFrameElement | undefined;
+      let boloReloads: BroadcastChannel | undefined;
+      try {
+        const url = await adapter.devServerUrl();
+        iframe = document.createElement("iframe");
+        iframe.setAttribute("data-parity-preview", adapter.id);
+        iframe.style.cssText =
+          "position:fixed;right:0;bottom:0;width:320px;height:180px;border:0;opacity:0.01;pointer-events:none;z-index:-1";
+        document.body.appendChild(iframe);
+
+        // bolo's host contract is full-reload HMR: the runtime broadcasts on
+        // "bolo-preview" and the embedding application performs the iframe
+        // reload (the IDE preview does exactly this). Reproduce that host
+        // behavior here; real vite runtimes simply never use this channel.
+        if (typeof BroadcastChannel !== "undefined") {
+          boloReloads = new BroadcastChannel("bolo-preview");
+          boloReloads.onmessage = (event) => {
+            if (event.data?.type === "reload" && iframe) reloadPreviewFrame(iframe, url);
+          };
+        }
+
+        const initialWait = waitForPreviewMarker(
+          iframe,
+          HMR_MARKER_V1,
+          Math.min(30_000, remainingMs()),
+        );
+        iframe.src = cacheBusted(url);
+        const initialMs = await initialWait;
+
+        const editStart = performance.now();
+        await adapter.mount({
+          "src/main.jsx": { file: { contents: hmrEntry(HMR_MARKER_V2) } },
+        });
+        const updateMs = await waitForPreviewMarker(
+          iframe,
+          HMR_MARKER_V2,
+          Math.min(30_000, remainingMs()),
+        );
+        return {
+          initialMs,
+          editToVisibleMs: Math.round(performance.now() - editStart),
+          writeToVisibleMs: updateMs,
+          url,
+          hmrMode: adapter.hmrMode ?? "unknown",
+          observation: "iframe postMessage",
+        };
+      } catch (err) {
+        if (err instanceof UnsupportedError) throw err;
+        const out = await readSome(proc.output).catch(() => "");
+        if (err instanceof Error && /dev server/.test(err.message)) {
+          throw new Error(`${err.message} | dev server output: ${out.slice(-300) || "(none)"}`);
+        }
+        throw err;
+      } finally {
+        boloReloads?.close();
+        iframe?.remove();
+        proc.kill();
+      }
     },
   },
   {

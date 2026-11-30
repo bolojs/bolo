@@ -31,6 +31,23 @@ console.log('join:', path.join('a', 'b') === 'a/b' || path.sep === '/');
 export const exitScript = (code: number): string => `process.exit(${code});
 `;
 
+/**
+ * Render-and-report entry used by the dev-server probes. The postMessage is
+ * the cross-origin observable signal: WebContainer previews cannot be DOM-
+ * inspected from the harness page, but same- and cross-origin frames can both
+ * post their rendered marker back to it.
+ */
+export const hmrEntry = (marker: string): string => `const marker = ${JSON.stringify(marker)};
+document.getElementById('root').innerHTML = '<h1>' + marker + '</h1>';
+if (window.parent && window.parent !== window) {
+  window.parent.postMessage({ source: 'parity-hmr', marker }, '*');
+}
+if (import.meta.hot) import.meta.hot.accept();
+`;
+
+export const HMR_MARKER_V1 = "PARITY_MARKER_V1";
+export const HMR_MARKER_V2 = "PARITY_MARKER_V2";
+
 export const reactViteProject = (reactVersion: string): FileTree => ({
   "package.json": {
     file: {
@@ -59,13 +76,6 @@ export const reactViteProject = (reactVersion: string): FileTree => ({
     },
   },
   "src/main.jsx": {
-    file: {
-      contents: `import React from 'react';
-import { createRoot } from 'react-dom/client';
-createRoot(document.getElementById('root')).render(
-  React.createElement('h1', null, 'PARITY_MARKER_V1'),
-);
-`,
-    },
+    file: { contents: hmrEntry(HMR_MARKER_V1) },
   },
 });

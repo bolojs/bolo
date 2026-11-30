@@ -63,6 +63,15 @@ export interface RuntimeAdapter {
   /** Spawns a command; used for `node`, `npm`, and dev servers. */
   spawn(cmd: string, args: string[]): Promise<ProcHandle>;
   /**
+   * How the runtime's dev server comes up. `prestarted` means the runtime
+   * boots the server before `npm run dev` (so N005 measures first transform
+   * work rather than process startup); `spawned` means the command itself
+   * starts the server.
+   */
+  readonly devServerMode?: "prestarted" | "spawned";
+  /** The preview update mechanism exposed to embedding applications. */
+  readonly hmrMode?: "module" | "full-reload";
+  /**
    * URL of the runtime's dev server, if it exposes one. Resolves with the
    * first `server-ready` announcement (bolo's built-in vite preview, a
    * WebContainers `npm run dev`, ...). Runtimes without a dev server reject.

@@ -4,9 +4,9 @@
  * Source of truth: the parity harness's committed results snapshot
  * (`apps/parity-harness/results/latest.json`) — the same
  * "harness writes a JSON, the site builds from it" pattern the compat
- * harness uses for the package matrix. Nightly CI wiring for the parity
- * battery is a later step; today the snapshot is refreshed by a manual
- * `bin/run.js --out` run.
+ * harness uses for the package matrix. The nightly compatibility workflow
+ * refreshes the snapshot headlessly; local refreshes use the same
+ * `bin/run.js --out` command.
  *
  * The UX tradeoff matrix is read straight from the harness so there is one
  * copy of it in the repo.
@@ -145,6 +145,15 @@ const timingMetrics = () => {
     // unsupported probe that "finished" in 0ms is not a benchmark.
     const statuses = Object.keys(values).map((k) => row.cells?.[k]?.status);
     if (!statuses.every((s) => s === "pass")) continue;
+    // Dev-server rows carry a serverMode because some runtimes prestart the
+    // server at boot while others spawn it from `npm run dev`. Different
+    // modes measure different things; never rank them against each other.
+    const serverModes = new Set(
+      Object.keys(values)
+        .map((k) => row.cells?.[k]?.data?.serverMode)
+        .filter((mode) => typeof mode === "string"),
+    );
+    if (serverModes.size > 1) continue;
     metrics.push({
       id: row.id,
       label: row.name,
