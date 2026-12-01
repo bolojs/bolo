@@ -51,7 +51,7 @@ export default function VibeChat(props: Props) {
                   {(suggestion) => (
                     <button
                       type="button"
-                      class="rounded-lg border border-border px-3 py-2 text-left text-[12px] text-muted transition-colors hover:border-[var(--accent)] hover:text-fg"
+                      class="rounded-lg border border-border px-3 py-2 text-left text-[12px] text-muted transition-colors hover:border-[var(--accent)] hover:text-[var(--fg)]"
                       disabled={!props.canSend}
                       onClick={() => setInput(suggestion)}
                     >

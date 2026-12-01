@@ -45,7 +45,7 @@ export default function WorkbenchShell(props: WorkbenchShellProps) {
   const sidebarViews = () => props.sidebar ?? [];
   const bottomPanels = () => props.bottom ?? [];
   const [viewId, setViewId] = createSignal<string | null>(null);
-  const [sidebarVisible, setSidebarVisible] = createSignal(true);
+  const [sidebarVisible, setSidebarVisible] = createSignal(props.sidebarInitiallyVisible !== false);
   const [panelId, setPanelId] = createSignal<string | null>(null);
   const [panelVisible, setPanelVisible] = createSignal(true);
   const [rightVisible, setRightVisible] = createSignal(true);
@@ -53,6 +53,7 @@ export default function WorkbenchShell(props: WorkbenchShellProps) {
 
   const ide = () => props.chrome === "ide";
   const activeViewId = () => viewId() ?? sidebarViews()[0]?.id ?? null;
+  const activeView = () => sidebarViews().find((view) => view.id === activeViewId());
   const activePanelId = () => panelId() ?? bottomPanels()[0]?.id ?? null;
   const showSidebar = () => sidebarViews().length > 0 && sidebarVisible();
   const showRail = () => sidebarViews().length > 1 || (ide() && sidebarViews().length > 0);
@@ -318,7 +319,9 @@ export default function WorkbenchShell(props: WorkbenchShellProps) {
       data-boot-state={props.bootState}
       data-chrome={props.chrome ?? "default"}
       style={ide() ? IDE_VARS : undefined}
-      class="relative flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-[var(--surface-2)] text-[var(--fg)]"
+      class={`relative flex h-full min-h-0 flex-col overflow-hidden bg-[var(--surface-2)] text-[var(--fg)] ${
+        props.framed === false ? "" : "rounded-xl border border-border"
+      }`}
     >
       <Show when={props.titlebar}>{titlebar()}</Show>
       {props.placeholder ? (
@@ -330,19 +333,16 @@ export default function WorkbenchShell(props: WorkbenchShellProps) {
           <Show when={showRail()}>
             <ActivityRail views={sidebarViews()} activeId={activeViewId()} onSelect={selectView} />
           </Show>
-          {showSidebar() ? (
-            <SplitPane
-              direction="row"
-              initialRatio={Math.min(0.32, (sidebarViews()[0]?.width ?? 240) / 1100)}
-              min={0.14}
-              max={0.42}
-              dataPanel="workbench"
-              first={sidebar()}
-              second={center()}
-            />
-          ) : (
-            center()
-          )}
+          <Show when={showSidebar()}>
+            <div
+              data-panel="sidebar"
+              class="h-full shrink-0 overflow-hidden border-r border-border"
+              style={{ width: `${activeView()?.width ?? 240}px` }}
+            >
+              {sidebar()}
+            </div>
+          </Show>
+          <div class="min-w-0 flex-1 overflow-hidden">{center()}</div>
         </div>
       )}
       <StatusBar items={props.status ?? []} ctx={ctx} />

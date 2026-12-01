@@ -31,6 +31,6 @@ boots a container scoped to its own service worker, with no SW errors.
 
 * I open the subsite page "/vibe/"
 * The subsite service worker at "/vibe/sw.js" controls the page
-* The subsite shell shows the panels "chat preview terminal"
+* The subsite shell shows the panels "chat file-tree editor preview terminal"
 * The subsite runtime is ready
 * No service worker errors were recorded
