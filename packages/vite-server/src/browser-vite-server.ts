@@ -24,6 +24,31 @@ interface TranspileResult {
   ) => Promise<string>;
 }
 
+interface ImportMap {
+  readonly imports?: Record<string, string>;
+}
+
+const rewriteBareImports = (code: string, importMap: ImportMap): string => {
+  const imports = importMap.imports ?? {};
+  const resolve = (specifier: string): string => {
+    if (specifier in imports) return imports[specifier];
+    for (const [key, target] of Object.entries(imports)) {
+      if (key.endsWith("/") && specifier.startsWith(key)) {
+        return target + specifier.slice(key.length);
+      }
+    }
+    return specifier;
+  };
+  return code.replace(
+    /(from\s*|import\s*\(\s*|import\s*)(["'])([^"']+)\2/g,
+    (match, prefix: string, quote: string, specifier: string) => {
+      if (/^(\.|\/|https?:|data:|node:)/.test(specifier)) return match;
+      const resolved = resolve(specifier);
+      return resolved === specifier ? match : `${prefix}${quote}${resolved}${quote}`;
+    },
+  );
+};
+
 /**
  * Browsers cannot tell the server a request is a JS-side module import (the
  * Sec-Fetch-Dest header is not visible to the service worker), so mark
@@ -39,6 +64,7 @@ export class BrowserViteServer {
   private readonly base: string;
   private readonly channel: BroadcastChannel;
   private transpiler?: TranspileResult;
+  private importMapCache: { map: ImportMap | null; at: number } | null = null;
 
   constructor(options: BrowserViteServerOptions) {
     this.vfs = options.vfs;
@@ -70,7 +96,27 @@ export class BrowserViteServer {
       throw new Error("BrowserViteServer not started. Call start() first.");
     }
     const transformed = await this.transpiler.transpileFile(code, undefined, filePath);
-    return rewriteCssImports(transformed);
+    const importMap = await this.importMap();
+    const withoutBareImports = importMap ? rewriteBareImports(transformed, importMap) : transformed;
+    return rewriteCssImports(withoutBareImports);
+  }
+
+  private async importMap(): Promise<ImportMap | null> {
+    const now = Date.now();
+    if (this.importMapCache && now - this.importMapCache.at < 1000) {
+      return this.importMapCache.map;
+    }
+    let map: ImportMap | null = null;
+    try {
+      const importMapPath = `${this.root}/importmap.json`;
+      if (await this.vfs.exists(importMapPath)) {
+        map = JSON.parse((await this.vfs.readFile(importMapPath)) as string) as ImportMap;
+      }
+    } catch {
+      map = null;
+    }
+    this.importMapCache = { map, at: now };
+    return map;
   }
 
   async transformRequest(url: string): Promise<Response> {
@@ -117,6 +163,20 @@ export class BrowserViteServer {
       }
 
       const contentType = this.getContentType(filePath);
+      if (contentType === "application/javascript") {
+        // Bare imports in plain .js entry files never go through the TS/JSX
+        // transpiler. Resolve them here too so preview modules do not depend
+        // on WebKit applying document importmaps inside SW-hosted iframes.
+        const importMap = await this.importMap();
+        const rewritten = importMap ? rewriteBareImports(code, importMap) : code;
+        return new Response(rewritten, {
+          status: 200,
+          headers: {
+            "Content-Type": contentType,
+            "Cache-Control": "no-cache",
+          },
+        });
+      }
       return new Response(code, {
         status: 200,
         headers: {

@@ -35,8 +35,8 @@ export interface ImportMap {
 /** Rewrite bare specifiers (e.g. `react/jsx-runtime`) through an importmap
  * for server-side module execution in the host page, which has no importmap
  * of its own. Relative, absolute, URL, and data: specifiers pass through.
- * Only the copy executed for getStaticProps/API routes is rewritten; the
- * served browser modules keep bare imports resolved by the document importmap. */
+ * Served browser modules are rewritten too so they do not depend on document
+ * importmap support inside the preview iframe. */
 export const rewriteBareImports = (code: string, importMap: ImportMap): string => {
   const imports = importMap.imports ?? {};
   const resolve = (specifier: string): string => {

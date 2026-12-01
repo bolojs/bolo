@@ -234,6 +234,27 @@ export async function getStaticProps({ params }: { params: { id: string } }) {
     expect(body).toContain("const App = ({ Component, pageProps })");
   });
 
+  it("entry rewrites react imports through the project importmap", async () => {
+    await vfs.writeFile(
+      "/project/importmap.json",
+      JSON.stringify({
+        imports: {
+          react: "https://esm.sh/react@19",
+          "react-dom/": "https://esm.sh/react-dom@19/",
+        },
+      }),
+    );
+    const server = await createServer();
+    const res = await server.onFetch(
+      "https://x/__next/_bolo/entry?page=%2Fp",
+      new Request("https://x/__next/_bolo/entry?page=%2Fp"),
+    );
+    const body = await res!.text();
+    expect(body).toContain('from "https://esm.sh/react@19"');
+    expect(body).toContain('from "https://esm.sh/react-dom@19/client"');
+    expect(body).not.toContain('from "react-dom/client"');
+  });
+
   it("serves an importmap-rewritten exec variant of page modules", async () => {
     await vfs.writeFile(
       "/project/importmap.json",
@@ -249,12 +270,13 @@ export async function getStaticProps({ params }: { params: { id: string } }) {
     expect(res?.status).toBe(200);
     const body = await res!.text();
     expect(body).toContain('from "https://esm.sh/react@19/jsx-runtime"');
-    // The plain variant keeps the bare specifier for the document importmap.
+    // Browser modules are rewritten too: WebKit does not reliably apply
+    // document importmaps inside service-worker-hosted preview iframes.
     const plain = await server.onFetch(
       "https://x/__next/_pages/index.js",
       new Request("https://x/__next/_pages/index.js"),
     );
-    expect(await plain!.text()).toContain('from "react/jsx-runtime"');
+    expect(await plain!.text()).toContain('from "https://esm.sh/react@19/jsx-runtime"');
   });
 
   it("broadcastHmr posts full-reload on the next-hmr channel", async () => {
