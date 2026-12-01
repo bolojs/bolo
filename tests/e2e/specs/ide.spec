@@ -15,6 +15,12 @@ Vite+React project and a Next.js Pages project end to end.
 * The IDE preview shows "Hello from React + Vite on bolo!"
 * I edit the IDE file "/home/web/src/App.tsx" to render the heading "Edited in the IDE"
 * The IDE preview shows "Edited in the IDE"
+* I use IDE quick open to open "/home/web/index.html"
+* The IDE active tab is "/home/web/index.html"
+* I search the IDE project for "Edited in the IDE" and open "/home/web/src/App.tsx"
+* The IDE active tab is "/home/web/src/App.tsx"
+* I run "node -e \"console.log('quoted-ok')\"" in the terminal
+* The IDE terminal output contains "quoted-ok"
 
 ## Next.js project shows a page and an API route
 

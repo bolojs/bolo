@@ -11,6 +11,8 @@ flow is observable in the terminal.
 * The subsite runtime is ready
 * I click the example chip "Run index.js"
 * The terminal output contains "Hello from the bolo sandbox"
+* I run "node -e \"console.log('quoted-ok')\"" in the terminal
+* The terminal output contains "quoted-ok"
 
 ## Editing the editor and pressing Run executes the new code
 

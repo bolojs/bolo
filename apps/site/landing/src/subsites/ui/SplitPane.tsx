@@ -16,8 +16,10 @@ interface Props {
 
 /**
  * Dependency-light two-pane splitter driven by pointer events. Ratio is
- * stored as a CSS `flex-basis` percentage so panes reflow on container
- * resize for free.
+ * stored as complementary flex-grow factors. Percentage flex-basis in a
+ * column flexbox can be treated as indefinite inside nested stretch layouts,
+ * which makes the terminal consume the editor; grow factors do not have that
+ * cyclic sizing failure.
  */
 export default function SplitPane(props: Props) {
   const [ratio, setRatio] = createSignal(props.initialRatio ?? 0.5);
@@ -67,7 +69,7 @@ export default function SplitPane(props: Props) {
       class="flex h-full min-h-0 w-full overflow-hidden"
       classList={{ "flex-row": isRow(), "flex-col": !isRow() }}
     >
-      <div class="min-h-0 min-w-0 overflow-hidden" style={{ flex: `0 1 ${ratio() * 100}%` }}>
+      <div class="min-h-0 min-w-0 overflow-hidden" style={{ flex: `${ratio()} 1 0` }}>
         {props.first}
       </div>
       <div
@@ -76,7 +78,9 @@ export default function SplitPane(props: Props) {
         class={`${gutterClass()} bg-[color-mix(in_srgb,var(--fg)_6%,transparent)] hover:bg-[var(--accent)]`}
         onPointerDown={onPointerDown}
       />
-      <div class="min-h-0 min-w-0 flex-1 overflow-hidden">{props.second}</div>
+      <div class="min-h-0 min-w-0 overflow-hidden" style={{ flex: `${1 - ratio()} 1 0` }}>
+        {props.second}
+      </div>
     </div>
   );
 }

@@ -42,6 +42,25 @@ const highlightStyle = HighlightStyle.define([
   { tag: tags.comment, color: "#16a34a" },
 ]);
 
+const darkHighlightStyle = HighlightStyle.define([
+  { tag: tags.keyword, color: "#569cd6" },
+  { tag: [tags.string, tags.special(tags.string)], color: "#ce9178" },
+  { tag: [tags.variableName, tags.propertyName], color: "#9cdcfe" },
+  { tag: tags.comment, color: "#6a9955" },
+  { tag: [tags.number, tags.bool, tags.null], color: "#b5cea8" },
+  { tag: [tags.typeName, tags.className], color: "#4ec9b0" },
+]);
+
+const hostIsDark = (host: HTMLElement) => {
+  const raw = getComputedStyle(host).getPropertyValue("--surface-2").trim();
+  const hex = raw.match(/^#([0-9a-f]{6})$/i)?.[1];
+  if (!hex) return false;
+  const r = parseInt(hex.slice(0, 2), 16);
+  const g = parseInt(hex.slice(2, 4), 16);
+  const b = parseInt(hex.slice(4, 6), 16);
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 < 0.45;
+};
+
 export interface EditorDocument {
   path: string;
   contents: string;
@@ -178,7 +197,7 @@ export default function Editor(props: Props) {
           ...defaultKeymap,
           ...historyKeymap,
         ]),
-        syntaxHighlighting(highlightStyle),
+        syntaxHighlighting(hostIsDark(host) ? darkHighlightStyle : highlightStyle),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
             props.onChange(path, update.state.doc.toString());
@@ -241,7 +260,7 @@ export default function Editor(props: Props) {
               type="button"
               data-editor-tab={doc.path}
               onClick={() => props.onSelect(doc.path)}
-              class={`${tabBase} ${doc.path === props.activePath ? "bg-[var(--surface-2)] font-medium text-fg shadow-sm" : "text-muted hover:bg-[color-mix(in_srgb,var(--fg)_6%,transparent)]"}`}
+              class={`${tabBase} ${doc.path === props.activePath ? "bg-[var(--surface-2)] font-medium text-[var(--fg)] shadow-sm" : "text-muted hover:bg-[color-mix(in_srgb,var(--fg)_6%,transparent)]"}`}
             >
               {props.dirtyPaths?.includes(doc.path) ? (
                 <span
@@ -255,7 +274,7 @@ export default function Editor(props: Props) {
               type="button"
               aria-label={`Close ${fileName(doc.path)}`}
               onClick={() => props.onClose(doc.path)}
-              class="rounded px-1 text-[11px] text-muted hover:text-fg"
+              class="rounded px-1 text-[11px] text-muted hover:text-[var(--fg)]"
             >
               ×
             </button>

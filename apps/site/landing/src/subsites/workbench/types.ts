@@ -12,7 +12,7 @@ export interface WorkbenchTab {
   id: string;
   kind: TabKind;
   title: string;
-  dirty?: boolean;
+  dirty?: boolean | Accessor<boolean>;
   /** Defaults to true; pinned tabs (e.g. Preview) pass false. */
   closable?: boolean;
   /** Extra cleanup when the tab is closed (e.g. drop its document record). */
@@ -51,6 +51,15 @@ export interface WorkbenchContext {
   toggleSidebar(): void;
   panelVisible(): boolean;
   togglePanel(): void;
+  rightVisible(): boolean;
+  toggleRight(): void;
+}
+
+export interface WorkbenchTitlebar {
+  title: string;
+  subtitle?: string;
+  renderCenter?(): JSX.Element;
+  renderRight?(): JSX.Element;
 }
 
 export interface WorkbenchTabsController {
@@ -71,11 +80,17 @@ export interface WorkbenchShellProps {
   bootState: string;
   /** Extra attributes on the root element; function values are read reactively. */
   attrs?: Record<string, string | Accessor<string>>;
-  /** First view is the default; a single view hides the activity rail. */
+  /** First view is the default; a single view hides the activity rail unless chrome="ide". */
   sidebar?: SidebarView[];
   tabs?: WorkbenchTabsController;
   bottom?: PanelView[];
+  /** Optional right-hand pane (usually the live preview/browser). */
+  right?: PanelView;
   status?: StatusItem[];
+  /** Optional application titlebar row above the workbench regions. */
+  titlebar?: WorkbenchTitlebar;
+  /** "ide" applies the dense dark workbench treatment without changing host-page themes. */
+  chrome?: "default" | "ide";
   /**
    * Pre-workbench empty state (e.g. the /ide template picker). While set it
    * replaces the rail/sidebar/tabs/bottom regions entirely; the status bar

@@ -5,6 +5,7 @@ import { getLogger } from "@bolojs/log/browser";
 import type { BrowserContainer, ReplResult } from "@bolojs/runtime";
 import { bootSubsite } from "../shared/boot";
 import { installSwErrorTracking, observePreviewUrl } from "../shared/sw-handlers";
+import { splitShellWords } from "../shared/shell-words";
 import Terminal from "../ui/Terminal";
 import Editor, { type EditorDocument } from "../ui/Editor";
 import Preview from "../ui/Preview";
@@ -105,7 +106,7 @@ export default function SandboxApp() {
 
   const runScriptCommand = async (line: string) => {
     if (!container) return;
-    const [command, ...args] = line.split(/\s+/);
+    const [command, ...args] = splitShellWords(line);
     if (!command) return;
     // The terminal already echoes the submitted line at the prompt — a
     // second dim echo here would print every command twice.
