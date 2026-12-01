@@ -30,18 +30,17 @@ globalThis.__preferLocalRolldown = true;
 
 const logger = getLogger(["bolo", "site-landing", "subsite", "ide"]);
 
-type BootState = "booting" | "picking" | "installing" | "ready" | "error";
+type BootState = "booting" | "ready" | "error";
+type ProjectState = "picking" | "installing" | "ready" | "error";
 
-const statusLabels: Record<BootState, string> = {
-  booting: "booting",
+const statusLabels: Record<ProjectState, string> = {
   picking: "choose template",
   installing: "installing",
   ready: "ready",
   error: "error",
 };
 
-const statusDotStyles: Record<BootState, string> = {
-  booting: "bg-[var(--accent)] animate-pulse",
+const statusDotStyles: Record<ProjectState, string> = {
   picking: "bg-muted",
   installing: "bg-[var(--accent)] animate-pulse",
   ready: "bg-[var(--success)]",
@@ -73,6 +72,7 @@ const codeTabId = (path: string) => `code:${path}`;
 
 export default function IdeApp() {
   const [bootState, setBootState] = createSignal<BootState>("booting");
+  const [projectState, setProjectState] = createSignal<ProjectState>("picking");
   const [bootError, setBootError] = createSignal<string | null>(null);
   const [previewUrl, setPreviewUrl] = createSignal<string | null>(null);
   const [documents, setDocuments] = createSignal<EditorDocument[]>([]);
@@ -257,7 +257,8 @@ export default function IdeApp() {
     setBootError(message);
     appendLine(`\x1b[31m${message}\x1b[0m\r\n`);
     logger.error("ide setup failed", { error: message });
-    setBootState("error");
+    setProjectState("error");
+    if (!container) setBootState("error");
   };
 
   const selectTemplate = async (template: IdeTemplate) => {
@@ -265,7 +266,7 @@ export default function IdeApp() {
     try {
       setBootError(null);
       setTemplateName(template.name);
-      setBootState("installing");
+      setProjectState("installing");
       appendLine(`\x1b[2mCreating project from template: ${template.name}\x1b[0m\r\n`);
       await container.mount(templateToTree(template.files));
       stopProjectWatch ??= getBootedVfs().watch("**", () => {
@@ -283,7 +284,7 @@ export default function IdeApp() {
       appendLine(
         "\x1b[2mReady. Try editing the open file, Ctrl+P quick open, or `node src/App.tsx` in the terminal.\x1b[0m\r\n",
       );
-      setBootState("ready");
+      setProjectState("ready");
     } catch (err) {
       reportFailure(err);
     }
@@ -307,7 +308,7 @@ export default function IdeApp() {
     void (async () => {
       try {
         container = await bootSubsite("ide");
-        setBootState("picking");
+        setBootState("ready");
       } catch (err) {
         reportFailure(err);
       }
@@ -352,7 +353,7 @@ export default function IdeApp() {
             <button
               type="button"
               data-template={template.id}
-              disabled={bootState() !== "picking"}
+              disabled={projectState() !== "picking"}
               class="group rounded-md border border-border bg-[var(--surface)] p-4 text-left transition-colors disabled:cursor-wait disabled:opacity-50 hover:border-[var(--accent)] hover:bg-[color-mix(in_srgb,var(--fg)_4%,transparent)]"
               onClick={() => void selectTemplate(template)}
             >
@@ -390,7 +391,7 @@ export default function IdeApp() {
             class="rounded border border-border px-3 py-1.5 text-[12px] text-[var(--fg)]"
             onClick={() => {
               setBootError(null);
-              setBootState("picking");
+              setProjectState("picking");
             }}
           >
             Back to templates
@@ -461,7 +462,7 @@ export default function IdeApp() {
       render: () => (
         <Terminal
           lines={lines()}
-          disabled={bootState() !== "ready"}
+          disabled={projectState() !== "ready"}
           inputValue={inputValue()}
           prompt={replActive() ? "\x1b[36m>\x1b[0m " : "\x1b[36m~/project\x1b[0m $ "}
           onSubmit={handleSubmit}
@@ -477,8 +478,8 @@ export default function IdeApp() {
       side: "left",
       render: () => (
         <span class="flex items-center gap-2">
-          <span class={`size-2 rounded-full ${statusDotStyles[bootState()]}`} />
-          <span>{statusLabels[bootState()]}</span>
+          <span class={`size-2 rounded-full ${statusDotStyles[projectState()]}`} />
+          <span>{statusLabels[projectState()]}</span>
         </span>
       ),
     },
@@ -538,8 +539,8 @@ export default function IdeApp() {
     </>
   );
 
-  const picking = () => bootState() === "picking" || bootState() === "booting";
-  const errored = () => bootState() === "error";
+  const picking = () => projectState() === "picking" || bootState() === "booting";
+  const errored = () => projectState() === "error" || bootState() === "error";
 
   return (
     <WorkbenchShell
@@ -547,7 +548,7 @@ export default function IdeApp() {
       chrome="ide"
       panels={["file-tree", "editor", "preview", "terminal"]}
       bootState={bootState()}
-      attrs={{ "data-project-state": bootState }}
+      attrs={{ "data-project-state": projectState }}
       titlebar={{
         title: templateName() ?? "bolo IDE",
         subtitle: "browser-native workspace",

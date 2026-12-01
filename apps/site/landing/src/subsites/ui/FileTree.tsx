@@ -1,5 +1,5 @@
 /** @jsxImportSource solid-js */
-import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { createEffect, createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import type { VfsBus } from "@bolojs/fs";
 import { FileGlyphIcon, FolderGlyphIcon } from "../workbench/icons";
@@ -88,6 +88,19 @@ export default function FileTree(props: Props) {
       void refresh();
     });
     onCleanup(() => unwatch.close());
+  });
+
+  createEffect(() => {
+    const active = props.activePath;
+    if (!active?.startsWith(props.root)) return;
+    const parts = active.split("/").filter(Boolean);
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      for (let index = 1; index < parts.length; index += 1) {
+        next.add(`/${parts.slice(0, index).join("/")}`);
+      }
+      return next;
+    });
   });
 
   const toggle = (path: string) => {
