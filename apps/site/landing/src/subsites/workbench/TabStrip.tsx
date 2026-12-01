@@ -1,6 +1,7 @@
 /** @jsxImportSource solid-js */
-import { For } from "solid-js";
+import { For, Show } from "solid-js";
 import type { WorkbenchTab } from "./types";
+import { BrowserIcon, CloseIcon, FileGlyphIcon } from "./icons";
 
 interface Props {
   tabs: WorkbenchTab[];
@@ -9,51 +10,67 @@ interface Props {
   onClose(id: string): void;
 }
 
-/**
- * Heterogeneous tab strip over the main area: code, request, preview and
- * custom tabs share one strip. The active tab merges into the body below
- * (its bottom edge sits on the strip border).
- */
+const iconFor = (tab: WorkbenchTab) =>
+  tab.kind === "preview" ? <BrowserIcon class="size-3.5" /> : <FileGlyphIcon class="size-3.5" />;
+
+/** Dense desktop-IDE tab strip with pinned-body active tabs and live dirty state. */
 export default function TabStrip(props: Props) {
+  const isDirty = (tab: WorkbenchTab) =>
+    typeof tab.dirty === "function" ? tab.dirty() : tab.dirty === true;
+
   return (
     <div
       data-panel="workbench-tabs"
       role="tablist"
-      class="flex h-9 shrink-0 items-end gap-0.5 overflow-x-auto border-b border-border bg-[color-mix(in_srgb,var(--fg)_3%,transparent)] px-2"
+      class="flex h-9 shrink-0 items-stretch overflow-x-auto border-b border-border bg-[var(--surface)]"
     >
       <For each={props.tabs}>
         {(tab) => {
           const active = () => tab.id === props.activeId;
           return (
             <div
-              class={`flex h-7 shrink-0 items-center gap-1 rounded-t-md border-x border-t px-2.5 ${
+              data-tab={tab.id}
+              class={`group/tab relative flex min-w-28 max-w-48 shrink-0 items-center border-r border-border pl-3 pr-1 ${
                 active()
-                  ? "-mb-px border-border border-b-[var(--surface-2)] bg-[var(--surface-2)]"
-                  : "border-transparent"
+                  ? "bg-[var(--surface-2)] text-[var(--fg)]"
+                  : "bg-[var(--surface)] text-muted hover:bg-[color-mix(in_srgb,var(--fg)_4%,transparent)] hover:text-[var(--fg)]"
               }`}
+              onAuxClick={(event) => {
+                if (event.button === 1 && tab.closable !== false) props.onClose(tab.id);
+              }}
             >
+              <Show when={active()}>
+                <span class="absolute inset-x-0 top-0 h-0.5 bg-[var(--accent)]" />
+              </Show>
               <button
                 type="button"
                 role="tab"
                 aria-selected={active()}
-                class={`flex items-center gap-1.5 text-[12px] transition-colors ${
-                  active() ? "font-medium text-fg" : "text-muted hover:text-fg"
-                }`}
+                class="flex min-w-0 flex-1 items-center gap-2 py-2 text-left text-[12px]"
                 onClick={() => props.onActivate(tab.id)}
               >
-                {tab.dirty ? <span class="size-1.5 rounded-full bg-[var(--accent)]" /> : null}
-                {tab.title}
+                <span class={active() ? "text-[var(--accent)]" : "text-muted"}>{iconFor(tab)}</span>
+                <span class="truncate">{tab.title}</span>
               </button>
-              {tab.closable !== false && (
+              <Show when={isDirty(tab)}>
+                <span
+                  data-dirty
+                  title="Unsaved changes"
+                  class="size-2 shrink-0 rounded-full bg-[var(--fg)]"
+                />
+              </Show>
+              <Show when={tab.closable !== false}>
                 <button
                   type="button"
                   aria-label={`Close ${tab.title}`}
-                  class="rounded px-0.5 text-[11px] text-muted hover:text-fg"
+                  class={`ml-1 flex size-5 shrink-0 items-center justify-center rounded text-muted transition-opacity hover:bg-[color-mix(in_srgb,var(--fg)_10%,transparent)] hover:text-[var(--fg)] ${
+                    isDirty(tab) ? "opacity-0 group-hover/tab:opacity-100" : "opacity-70"
+                  }`}
                   onClick={() => props.onClose(tab.id)}
                 >
-                  ×
+                  <CloseIcon class="size-3" />
                 </button>
-              )}
+              </Show>
             </div>
           );
         }}

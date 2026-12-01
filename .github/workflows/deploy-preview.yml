@@ -1,0 +1,100 @@
+name: Deploy PR preview
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: pages-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  deploy-preview:
+    name: Build and deploy merged site preview
+    runs-on: ubuntu-latest
+    # Forked pull requests cannot read the Cloudflare secrets. Maintainers can
+    # still use the automatic Pages build there; same-repo PRs get the full
+    # merged landing+compat+docs output instead of Cloudflare's root-only build.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: 10.26.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build all site apps
+        env:
+          SITE_DOMAIN: ${{ vars.SITE_DOMAIN }}
+        run: |
+          pnpm turbo run build \
+            --filter=@bolojs/site-landing \
+            --filter=@bolojs/site-compat \
+            --filter=@bolojs/site-docs
+
+      - name: Assemble merged site
+        run: |
+          mkdir -p deploy
+          cp -r apps/site/landing/dist/* deploy/
+          mkdir -p deploy/compat && cp -r apps/site/compat/dist/* deploy/compat/
+          mkdir -p deploy/docs && cp -r apps/site/docs/dist/* deploy/docs/
+          cp apps/site/_headers deploy/_headers
+          cp apps/site/_redirects deploy/_redirects
+          rm -f deploy/compat/_headers deploy/docs/_headers
+
+      - name: Install wrangler
+        run: npm install -g wrangler
+
+      - name: Deploy preview to Cloudflare Pages
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          output=$(wrangler pages deploy ./deploy             --project-name=bolojs             --branch="${{ github.head_ref }}"             --commit-hash="${{ github.event.pull_request.head.sha }}"             --commit-dirty=true 2>&1)
+          printf '%s\n' "$output"
+          clean=$(printf '%s' "$output" | sed -e 's/\x1b\[[0-9;]*m//g')
+          url=$(printf '%s' "$clean" | sed -n 's/.*Take a peek over at \(https:[^ ]*\).*/\1/p' | tail -1)
+          alias=$(printf '%s' "$clean" | sed -n 's/.*Deployment alias URL: \(https:[^ ]*\).*/\1/p' | tail -1)
+          echo "deployment-url=$url" >> "$GITHUB_OUTPUT"
+          echo "alias-url=$alias" >> "$GITHUB_OUTPUT"
+
+      - name: Comment usable preview URLs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DEPLOYMENT_URL: ${{ steps.deploy.outputs.deployment-url }}
+          ALIAS_URL: ${{ steps.deploy.outputs.alias-url }}
+        run: |
+          body=$(cat <<EOF
+          <!-- bolo-pages-preview -->
+          ### Merged catalog preview
+
+          Cloudflare's automatic Pages build deploys the repository root and is not usable for this monorepo. Use these Wrangler-built merged-site URLs instead:
+
+          - Immutable deployment: ${DEPLOYMENT_URL}
+          - Branch preview: ${ALIAS_URL}
+          EOF
+          )
+          existing=$(gh api "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments" --paginate --jq '.[] | select(.body | contains("<!-- bolo-pages-preview -->")) | .id' | head -1)
+          if [ -n "$existing" ]; then
+            gh api --method PATCH "repos/${{ github.repository }}/issues/comments/$existing" -f body="$body" >/dev/null
+          else
+            gh api --method POST "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments" -f body="$body" >/dev/null
+          fi

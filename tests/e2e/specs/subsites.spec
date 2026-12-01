@@ -15,7 +15,7 @@ boots a container scoped to its own service worker, with no SW errors.
 
 * I open the subsite page "/sandbox/"
 * The subsite service worker at "/sandbox/sw.js" controls the page
-* The subsite shell shows the panels "terminal"
+* The subsite shell shows the panels "editor terminal"
 * The subsite runtime is ready
 * No service worker errors were recorded
 

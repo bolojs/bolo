@@ -96,7 +96,15 @@ export class RuntimeWorker {
             return;
         }
       };
-      this.worker.postMessage({ type: "RUN_SCRIPT", code, opts } satisfies RuntimeMessage);
+      // `httpShimOptions` carries host callbacks and cannot cross the worker
+      // boundary. Strip it here rather than letting postMessage fail every
+      // script with a bare DataCloneError ("The object can not be cloned").
+      const { httpShimOptions: _httpShimOptions, ...workerOpts } = opts;
+      this.worker.postMessage({
+        type: "RUN_SCRIPT",
+        code,
+        opts: workerOpts,
+      } satisfies RuntimeMessage);
       this.startWatchdog();
     });
   }

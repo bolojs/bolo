@@ -41,7 +41,11 @@ export default class IdeSteps {
   @Step('The IDE terminal output contains <text>')
   async terminalContains(text: string) {
     await currentPage.waitForFunction(
-      t => document.querySelector('.xterm-rows')?.textContent?.includes(t) ?? false,
+      (t) => {
+        const buffer = document.querySelector('[data-terminal-buffer]');
+        if (buffer?.textContent?.includes(t)) return true;
+        return document.querySelector('.xterm-rows')?.textContent?.includes(t) ?? false;
+      },
       text,
       { timeout: 30000 },
     );
@@ -70,6 +74,35 @@ export default class IdeSteps {
     await currentPage.keyboard.insertText(
       `export default function App() { return <h1>${heading}</h1>; }`,
     );
+  }
+
+  @Step('I use IDE quick open to open <path>')
+  async quickOpenFile(path: string) {
+    await currentPage.keyboard.press('ControlOrMeta+P');
+    await currentPage.waitForSelector(`[data-quick-open-file="${path}"]`, { timeout: 10000 });
+    await currentPage.click(`[data-quick-open-file="${path}"]`);
+  }
+
+  @Step('The IDE active tab is <path>')
+  async activeTabIs(path: string) {
+    await currentPage.waitForFunction(
+      (p) =>
+        document
+          .querySelector(`[data-tab="code:${p}"] [role="tab"]`)
+          ?.getAttribute('aria-selected') === 'true',
+      path,
+      { timeout: 10000 },
+    );
+  }
+
+  @Step('I search the IDE project for <query> and open <path>')
+  async searchProjectAndOpen(query: string, path: string) {
+    await currentPage.click('[data-activity="search"]');
+    const input = currentPage.locator('[data-search-input]');
+    await input.fill(query);
+    const result = currentPage.locator(`[data-search-result^="${path}:"]`).first();
+    await result.waitFor({ timeout: 15000 });
+    await result.click();
   }
 
   @Step('The IDE preview origin returns <text> for <path>')

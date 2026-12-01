@@ -1,7 +1,8 @@
 /** @jsxImportSource solid-js */
-import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { createEffect, createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import type { VfsBus } from "@bolojs/fs";
+import { FileGlyphIcon, FolderGlyphIcon } from "../workbench/icons";
 
 interface Props {
   vfs: VfsBus;
@@ -24,22 +25,6 @@ interface Node {
   dir: boolean;
   children: Node[];
 }
-
-/** Phosphor-ish glyph per extension — cheap parity with SB's file icons. */
-const EXT_GLYPH: Record<string, string> = {
-  ts: "⌘",
-  tsx: "⚛",
-  js: "✦",
-  jsx: "⚛",
-  json: "🧾",
-  css: "#",
-  html: "◇",
-  md: "¶",
-  txt: "≡",
-  svg: "▣",
-};
-
-const glyphFor = (name: string) => EXT_GLYPH[name.split(".").pop()?.toLowerCase() ?? ""] ?? "•";
 
 /**
  * File tree over a VfsBus directory: initial recursive read, then kept in
@@ -105,6 +90,19 @@ export default function FileTree(props: Props) {
     onCleanup(() => unwatch.close());
   });
 
+  createEffect(() => {
+    const active = props.activePath;
+    if (!active?.startsWith(props.root)) return;
+    const parts = active.split("/").filter(Boolean);
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      for (let index = 1; index < parts.length; index += 1) {
+        next.add(`/${parts.slice(0, index).join("/")}`);
+      }
+      return next;
+    });
+  });
+
   const toggle = (path: string) => {
     setExpanded((prev) => {
       const next = new Set(prev);
@@ -164,7 +162,7 @@ export default function FileTree(props: Props) {
   };
 
   const actionBtn =
-    "rounded px-1 text-[11px] leading-none text-muted opacity-0 transition-opacity hover:text-fg focus:opacity-100 group-hover/node:opacity-100";
+    "rounded px-1 text-[11px] leading-none text-muted opacity-0 transition-opacity hover:text-[var(--fg)] focus:opacity-100 group-hover/node:opacity-100";
 
   const renderNodes = (nodes: Node[], depth: number): JSX.Element => {
     const q = filter().trim().toLowerCase();
@@ -176,8 +174,8 @@ export default function FileTree(props: Props) {
             <div
               class={`group/node flex w-full items-center gap-1 rounded text-left text-[12.5px] ${
                 node.path === props.activePath
-                  ? "bg-[color-mix(in_srgb,var(--fg)_8%,transparent)] text-fg"
-                  : "text-muted hover:text-fg"
+                  ? "bg-[color-mix(in_srgb,var(--fg)_8%,transparent)] text-[var(--fg)]"
+                  : "text-muted hover:text-[var(--fg)]"
               }`}
               style={{ "padding-left": `${8 + depth * 14}px` }}
             >
@@ -191,9 +189,9 @@ export default function FileTree(props: Props) {
                   {node.dir ? (expanded().has(node.path) ? "▾" : "▸") : ""}
                 </span>
                 {node.dir ? (
-                  <span class="shrink-0 text-[11px] opacity-70">{expanded().has(node.path) ? "▾" : "▸"}</span>
+                  <FolderGlyphIcon class="size-3.5 shrink-0 opacity-75" />
                 ) : (
-                  <span class="w-3 shrink-0 text-center text-[10px] opacity-70">{glyphFor(node.name)}</span>
+                  <FileGlyphIcon class="size-3.5 shrink-0 opacity-65" />
                 )}
                 <Show
                   when={renaming() === node.path}
@@ -203,7 +201,7 @@ export default function FileTree(props: Props) {
                     type="text"
                     data-rename-input
                     value={renameValue()}
-                    class="min-w-0 flex-1 rounded border border-border bg-[var(--surface-2)] px-1 text-[12px] text-fg outline-none"
+                    class="min-w-0 flex-1 rounded border border-border bg-[var(--surface-2)] px-1 text-[12px] text-[var(--fg)] outline-none"
                     onInput={(e) => setRenameValue(e.currentTarget.value)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") void submitRename(node);
@@ -255,15 +253,13 @@ export default function FileTree(props: Props) {
   return (
     <div data-panel="file-tree" class="flex h-full min-h-0 flex-col overflow-hidden">
       <div class="flex shrink-0 items-center gap-1 border-b border-border px-2 py-1.5">
-        <span class="min-w-0 flex-1 truncate text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted">
-          Explorer
-        </span>
+        <span class="min-w-0 flex-1 truncate text-[11px] text-muted">project</span>
         <button
           type="button"
           data-new-file
           aria-label="New file"
           title="New file"
-          class="rounded px-1 text-[12px] text-muted hover:text-fg"
+          class="rounded px-1 text-[12px] text-muted hover:text-[var(--fg)]"
           onClick={() => {
             setCreating("file");
             setCreateName("");
@@ -276,7 +272,7 @@ export default function FileTree(props: Props) {
           data-new-dir
           aria-label="New folder"
           title="New folder"
-          class="rounded px-1 text-[12px] text-muted hover:text-fg"
+          class="rounded px-1 text-[12px] text-muted hover:text-[var(--fg)]"
           onClick={() => {
             setCreating("directory");
             setCreateName("");
@@ -292,7 +288,7 @@ export default function FileTree(props: Props) {
           value={filter()}
           placeholder="Filter files…"
           aria-label="Filter files"
-          class="w-full rounded border border-border bg-[var(--surface-2)] px-1.5 py-0.5 text-[12px] text-fg outline-none placeholder:text-muted"
+          class="w-full rounded border border-border bg-[var(--surface-2)] px-1.5 py-0.5 text-[12px] text-[var(--fg)] outline-none placeholder:text-muted"
           onInput={(e) => setFilter(e.currentTarget.value)}
         />
       </div>
@@ -305,7 +301,7 @@ export default function FileTree(props: Props) {
               value={createName()}
               placeholder={kind() === "file" ? "new-file.ts" : "new-folder"}
               aria-label={`New ${kind()} name`}
-              class="w-full rounded border border-border bg-[var(--surface-2)] px-1.5 py-0.5 text-[12px] text-fg outline-none placeholder:text-muted"
+              class="w-full rounded border border-border bg-[var(--surface-2)] px-1.5 py-0.5 text-[12px] text-[var(--fg)] outline-none placeholder:text-muted"
               onInput={(e) => setCreateName(e.currentTarget.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter") void submitCreate();
@@ -318,7 +314,11 @@ export default function FileTree(props: Props) {
         )}
       </Show>
       <Show when={error()}>
-        <p role="alert" data-tree-error class="shrink-0 px-2 py-1 text-[11.5px] text-[var(--danger)]">
+        <p
+          role="alert"
+          data-tree-error
+          class="shrink-0 px-2 py-1 text-[11.5px] text-[var(--danger)]"
+        >
           {error()}
         </p>
       </Show>

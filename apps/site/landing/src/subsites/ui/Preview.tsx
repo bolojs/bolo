@@ -134,7 +134,7 @@ export default function Preview(props: Props) {
           data-preview-reload
           aria-label="Reload preview"
           title="Reload preview"
-          class="rounded px-1.5 py-0.5 text-[12px] text-muted transition-colors hover:text-fg"
+          class="rounded px-1.5 py-0.5 text-[12px] text-muted transition-colors hover:text-[var(--fg)]"
           onClick={reload}
         >
           ⟳
@@ -146,7 +146,7 @@ export default function Preview(props: Props) {
           value={previewPath() ?? ""}
           placeholder="no server yet"
           aria-label="Preview URL"
-          class="min-w-0 flex-1 rounded border border-border bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[11px] text-muted outline-none focus:text-fg"
+          class="min-w-0 flex-1 rounded border border-border bg-[var(--surface-2)] px-2 py-0.5 font-mono text-[11px] text-muted outline-none focus:text-[var(--fg)]"
         />
         <button
           type="button"
@@ -154,7 +154,7 @@ export default function Preview(props: Props) {
           aria-label="Open preview in a new tab"
           title="Open in new tab"
           disabled={!props.url}
-          class="rounded px-1.5 py-0.5 text-[12px] text-muted transition-colors hover:text-fg disabled:opacity-40"
+          class="rounded px-1.5 py-0.5 text-[12px] text-muted transition-colors hover:text-[var(--fg)] disabled:opacity-40"
           onClick={openInNewTab}
         >
           ↗
@@ -165,7 +165,9 @@ export default function Preview(props: Props) {
           when={props.url && controlled()}
           fallback={
             <p class="flex h-full items-center justify-center px-4 text-center text-[12.5px] leading-relaxed text-muted">
-              {props.url ? "Waiting for the dev server…" : "No server yet. Run one from the terminal to see it here."}
+              {props.url
+                ? "Waiting for the dev server…"
+                : "No server yet. Run one from the terminal to see it here."}
             </p>
           }
         >
@@ -191,7 +193,7 @@ export default function Preview(props: Props) {
                 <button
                   type="button"
                   aria-label="Dismiss preview error"
-                  class="rounded px-1 text-[12px] text-muted hover:text-fg"
+                  class="rounded px-1 text-[12px] text-muted hover:text-[var(--fg)]"
                   onClick={() => setError(null)}
                 >
                   ×

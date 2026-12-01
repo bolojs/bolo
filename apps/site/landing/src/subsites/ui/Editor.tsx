@@ -1,13 +1,37 @@
 /** @jsxImportSource solid-js */
 import { createEffect, onCleanup, onMount } from "solid-js";
 import { Compartment, EditorState } from "@codemirror/state";
-import { EditorView, highlightActiveLineGutter, keymap, lineNumbers } from "@codemirror/view";
-import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
+import {
+  EditorView,
+  drawSelection,
+  dropCursor,
+  highlightActiveLine,
+  highlightActiveLineGutter,
+  highlightSpecialChars,
+  keymap,
+  lineNumbers,
+  rectangularSelection,
+} from "@codemirror/view";
+import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
+import {
+  autocompletion,
+  closeBrackets,
+  closeBracketsKeymap,
+  completionKeymap,
+} from "@codemirror/autocomplete";
+import { highlightSelectionMatches, searchKeymap } from "@codemirror/search";
 import { javascript } from "@codemirror/lang-javascript";
 import { css } from "@codemirror/lang-css";
 import { html } from "@codemirror/lang-html";
 import { json } from "@codemirror/lang-json";
-import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
+import {
+  HighlightStyle,
+  bracketMatching,
+  foldGutter,
+  foldKeymap,
+  indentOnInput,
+  syntaxHighlighting,
+} from "@codemirror/language";
 import { tags } from "@lezer/highlight";
 import type { Extension } from "@codemirror/state";
 
@@ -17,6 +41,25 @@ const highlightStyle = HighlightStyle.define([
   { tag: [tags.variableName, tags.propertyName], color: "#2563eb" },
   { tag: tags.comment, color: "#16a34a" },
 ]);
+
+const darkHighlightStyle = HighlightStyle.define([
+  { tag: tags.keyword, color: "#569cd6" },
+  { tag: [tags.string, tags.special(tags.string)], color: "#ce9178" },
+  { tag: [tags.variableName, tags.propertyName], color: "#9cdcfe" },
+  { tag: tags.comment, color: "#6a9955" },
+  { tag: [tags.number, tags.bool, tags.null], color: "#b5cea8" },
+  { tag: [tags.typeName, tags.className], color: "#4ec9b0" },
+]);
+
+const hostIsDark = (host: HTMLElement) => {
+  const raw = getComputedStyle(host).getPropertyValue("--surface-2").trim();
+  const hex = raw.match(/^#([0-9a-f]{6})$/i)?.[1];
+  if (!hex) return false;
+  const r = parseInt(hex.slice(0, 2), 16);
+  const g = parseInt(hex.slice(2, 4), 16);
+  const b = parseInt(hex.slice(4, 6), 16);
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 < 0.45;
+};
 
 export interface EditorDocument {
   path: string;
@@ -48,7 +91,10 @@ const languageFor = (path: string): Extension => {
     case "jsx":
     case "mjs":
     case "cjs":
-      return javascript({ typescript: ext === "ts" || ext === "tsx", jsx: ext === "tsx" || ext === "jsx" });
+      return javascript({
+        typescript: ext === "ts" || ext === "tsx",
+        jsx: ext === "tsx" || ext === "jsx",
+      });
     case "css":
       return css();
     case "html":
@@ -72,13 +118,35 @@ const buildTheme = (host: HTMLElement) => {
     "&": { height: "100%", fontSize: "13px", backgroundColor: "transparent", color: fg },
     ".cm-scroller": { overflow: "auto", fontFamily: "var(--font-mono)" },
     ".cm-content": { padding: "14px" },
-    ".cm-gutters": { backgroundColor: "transparent", color: muted, border: "none" },
-    ".cm-activeLine": { backgroundColor: accentDim, opacity: 0.15 },
-    ".cm-activeLineGutter": { backgroundColor: "transparent" },
+    ".cm-gutters": {
+      backgroundColor: "transparent",
+      color: muted,
+      border: "none",
+      paddingRight: "6px",
+    },
+    ".cm-activeLine": { backgroundColor: `color-mix(in srgb, ${accent} 8%, transparent)` },
+    ".cm-activeLineGutter": { backgroundColor: "transparent", color: fg },
     ".cm-cursor": { borderLeftColor: accent },
-    ".cm-selectionBackground, &.cm-focused .cm-selectionBackground": { backgroundColor: `${accentDim} !important` },
+    ".cm-selectionBackground, &.cm-focused .cm-selectionBackground": {
+      backgroundColor: `${accentDim} !important`,
+    },
     "&.cm-focused": { outline: "none" },
     ".cm-line": { caretColor: accent },
+    ".cm-matchingBracket": {
+      backgroundColor: `color-mix(in srgb, ${accent} 16%, transparent)`,
+      outline: `1px solid ${accent}`,
+    },
+    ".cm-selectionMatch": { backgroundColor: accentDim },
+    ".cm-searchMatch": { backgroundColor: accentDim, outline: `1px solid ${accent}` },
+    ".cm-searchMatch-selected": { backgroundColor: accent },
+    ".cm-panels": { backgroundColor: "var(--surface)", color: fg, borderColor: "var(--border)" },
+    ".cm-panel.cm-search": { padding: "8px 10px" },
+    ".cm-tooltip": {
+      backgroundColor: "var(--surface)",
+      color: fg,
+      border: "1px solid var(--border)",
+    },
+    ".cm-tooltip-autocomplete ul li[aria-selected]": { backgroundColor: accentDim, color: fg },
   });
 };
 
@@ -99,6 +167,17 @@ export default function Editor(props: Props) {
         languageFor(path),
         lineNumbers(),
         highlightActiveLineGutter(),
+        highlightActiveLine(),
+        highlightSpecialChars(),
+        drawSelection(),
+        dropCursor(),
+        rectangularSelection(),
+        indentOnInput(),
+        bracketMatching(),
+        closeBrackets(),
+        autocompletion({ icons: false, closeOnBlur: true }),
+        highlightSelectionMatches(),
+        foldGutter({ openText: "▾", closedText: "▸" }),
         history(),
         keymap.of([
           // Ctrl/Cmd+S — StackBlitz/VSCode parity: flush the buffer to the fs
@@ -110,10 +189,15 @@ export default function Editor(props: Props) {
               return true;
             },
           },
+          ...closeBracketsKeymap,
+          ...completionKeymap,
+          ...foldKeymap,
+          ...searchKeymap,
+          indentWithTab,
           ...defaultKeymap,
           ...historyKeymap,
         ]),
-        syntaxHighlighting(highlightStyle),
+        syntaxHighlighting(hostIsDark(host) ? darkHighlightStyle : highlightStyle),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
             props.onChange(path, update.state.doc.toString());
@@ -176,10 +260,13 @@ export default function Editor(props: Props) {
               type="button"
               data-editor-tab={doc.path}
               onClick={() => props.onSelect(doc.path)}
-              class={`${tabBase} ${doc.path === props.activePath ? "bg-[var(--surface-2)] font-medium text-fg shadow-sm" : "text-muted hover:bg-[color-mix(in_srgb,var(--fg)_6%,transparent)]"}`}
+              class={`${tabBase} ${doc.path === props.activePath ? "bg-[var(--surface-2)] font-medium text-[var(--fg)] shadow-sm" : "text-muted hover:bg-[color-mix(in_srgb,var(--fg)_6%,transparent)]"}`}
             >
               {props.dirtyPaths?.includes(doc.path) ? (
-                <span data-dirty class="mr-1 inline-block size-1.5 rounded-full bg-[var(--accent)]" />
+                <span
+                  data-dirty
+                  class="mr-1 inline-block size-1.5 rounded-full bg-[var(--accent)]"
+                />
               ) : null}
               {fileName(doc.path)}
             </button>
@@ -187,7 +274,7 @@ export default function Editor(props: Props) {
               type="button"
               aria-label={`Close ${fileName(doc.path)}`}
               onClick={() => props.onClose(doc.path)}
-              class="rounded px-1 text-[11px] text-muted hover:text-fg"
+              class="rounded px-1 text-[11px] text-muted hover:text-[var(--fg)]"
             >
               ×
             </button>
