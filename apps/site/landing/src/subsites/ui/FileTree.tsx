@@ -187,14 +187,9 @@ export default function FileTree(props: Props) {
                 class="flex min-w-0 flex-1 items-center gap-1 rounded px-1.5 py-0.5"
                 onClick={() => (node.dir ? toggle(node.path) : props.onSelect(node.path))}
               >
-                <span class="w-3 shrink-0 text-[10px]">
-                  {node.dir ? (expanded().has(node.path) ? "▾" : "▸") : ""}
+                <span class="w-3 shrink-0 text-center text-[10px] opacity-70">
+                  {node.dir ? (expanded().has(node.path) ? "▾" : "▸") : glyphFor(node.name)}
                 </span>
-                {node.dir ? (
-                  <span class="shrink-0 text-[11px] opacity-70">{expanded().has(node.path) ? "▾" : "▸"}</span>
-                ) : (
-                  <span class="w-3 shrink-0 text-center text-[10px] opacity-70">{glyphFor(node.name)}</span>
-                )}
                 <Show
                   when={renaming() === node.path}
                   fallback={<span class="truncate">{node.name}</span>}
@@ -254,10 +249,7 @@ export default function FileTree(props: Props) {
 
   return (
     <div data-panel="file-tree" class="flex h-full min-h-0 flex-col overflow-hidden">
-      <div class="flex shrink-0 items-center gap-1 border-b border-border px-2 py-1.5">
-        <span class="min-w-0 flex-1 truncate text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted">
-          Explorer
-        </span>
+      <div class="flex shrink-0 items-center justify-end gap-1 border-b border-border px-2 py-1.5">
         <button
           type="button"
           data-new-file
@@ -318,7 +310,11 @@ export default function FileTree(props: Props) {
         )}
       </Show>
       <Show when={error()}>
-        <p role="alert" data-tree-error class="shrink-0 px-2 py-1 text-[11.5px] text-[var(--danger)]">
+        <p
+          role="alert"
+          data-tree-error
+          class="shrink-0 px-2 py-1 text-[11.5px] text-[var(--danger)]"
+        >
           {error()}
         </p>
       </Show>

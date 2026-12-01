@@ -29,6 +29,9 @@ const logger = getLogger(["bolo", "site-landing", "subsite", "ide"]);
 
 type BootState = "booting" | "picking" | "installing" | "ready" | "error";
 
+/** What failed, so the error surface can offer the right recovery. */
+type ErrorKind = "boot" | "install";
+
 const statusLabels: Record<BootState, string> = {
   booting: "booting…",
   picking: "pick a template",
@@ -92,9 +95,21 @@ export default function IdeApp() {
   const [replActive, setReplActive] = createSignal(false);
   /** Paths whose editor buffer diverges from the saved file (dirty dots). */
   const [dirtyPaths, setDirtyPaths] = createSignal<string[]>([]);
+  /** Foreground command name for the status bar; null when idle. */
+  const [runningCommand, setRunningCommand] = createSignal<string | null>(null);
+  /** Last reported failure, with the recovery path that applies. */
+  const [failure, setFailure] = createSignal<{ kind: ErrorKind; message: string } | null>(null);
   const tabs = createWorkbenchTabs();
   let container: BrowserContainer | undefined;
   let currentProcess: ReturnType<BrowserContainer["spawn"]> | null = null;
+
+  const reportFailure = (kind: ErrorKind, err: unknown) => {
+    const message = err instanceof Error ? err.message : String(err);
+    logger.error("ide " + kind + " failed", { error: message });
+    setFailure({ kind, message });
+    setBootState("error");
+    appendLine(`\r\n\x1b[31m${kind === "boot" ? "Boot" : "Install"} failed: ${message}\x1b[0m\r\n`);
+  };
 
   const appendLine = (s: string) => setLines((prev) => [...prev, s]);
 
@@ -112,16 +127,29 @@ export default function IdeApp() {
     return proc.exit;
   };
 
-  const runCommand = async (command: string, args: string[]) => {
+  const runCommand = async (command: string, args: string[], echo = true) => {
     if (!container) return;
-    appendLine(`\r\n\x1b[2m~/project $ ${[command, ...args].join(" ")}\x1b[0m\r\n`);
-    const proc = container.spawn(command, args);
-    currentProcess = proc;
+    // Terminal-submitted commands are already echoed by the user's typing;
+    // programmatic ones (setup flows) echo a dim command line here.
+    if (echo) appendLine(`\r\n\x1b[2m~/project $ ${[command, ...args].join(" ")}\x1b[0m\r\n`);
+    setRunningCommand([command, ...args].join(" "));
     try {
+      const proc = container.spawn(command, args);
+      currentProcess = proc;
       const exitCode = await runToCompletion(proc);
-      appendLine(`\r\n\x1b[2mexit ${exitCode}\x1b[0m\r\n`);
+      // Nonzero exits render in danger color — the same actionable signal a
+      // real terminal gives when a command fails.
+      appendLine(
+        exitCode === 0
+          ? `\r\n\x1b[2mexit ${exitCode}\x1b[0m\r\n`
+          : `\r\n\x1b[31mexit ${exitCode}\x1b[0m\r\n`,
+      );
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      appendLine(`\r\n\x1b[31m${command}: failed to start — ${message}\x1b[0m\r\n`);
     } finally {
       currentProcess = null;
+      setRunningCommand(null);
     }
   };
 
@@ -164,6 +192,7 @@ export default function IdeApp() {
       id,
       kind: "code",
       title: fileName(path),
+      dirty: () => dirtyPaths().includes(path),
       onClose: () => setDocuments((docs) => docs.filter((d) => d.path !== path)),
       render: () => <div class="h-full min-h-0">{tabs.activeId() === id ? editor() : null}</div>,
     });
@@ -231,7 +260,7 @@ export default function IdeApp() {
       await enterRepl();
       return;
     }
-    await runCommand(command, args);
+    await runCommand(command, args, false);
   };
 
   const selectTemplate = async (template: IdeTemplate) => {
@@ -260,12 +289,12 @@ export default function IdeApp() {
       else appendLine("\x1b[2mNext dev server mounted at /__next/\x1b[0m\r\n");
       setPreviewUrl(await waitForPreview(previewServers, template.previewBase));
       tabs.activate("preview");
+      appendLine(
+        "\x1b[2mReady. Try `node <file.js>`, `npm install <pkg>`, or `node` for a REPL. Edit a file and the preview reloads.\x1b[0m\r\n",
+      );
       setBootState("ready");
     } catch (err) {
-      logger.error("template setup failed", {
-        error: err instanceof Error ? err.message : String(err),
-      });
-      setBootState("error");
+      reportFailure("install", err);
     }
   };
 
@@ -276,13 +305,49 @@ export default function IdeApp() {
         container = await bootSubsite("ide");
         setBootState("picking");
       } catch (err) {
-        logger.error("ide boot failed", {
-          error: err instanceof Error ? err.message : String(err),
-        });
-        setBootState("error");
+        reportFailure("boot", err);
       }
     })();
   });
+
+  const errorPanel = () => (
+    <div
+      data-panel="ide-error"
+      class="flex h-full min-h-0 flex-col items-center justify-center gap-3 p-6"
+    >
+      <div class="w-full max-w-md">
+        <h2 class="mb-1 text-[15px] font-semibold text-fg">
+          {failure()?.kind === "boot" ? "Couldn't boot the runtime" : "Couldn't set up the project"}
+        </h2>
+        <p data-error-detail role="alert" class="mb-4 text-[12.5px] text-[var(--danger)]">
+          {failure()?.message}
+        </p>
+        <div class="flex gap-2">
+          {failure()?.kind === "install" ? (
+            <button
+              type="button"
+              data-retry="picker"
+              class="rounded-lg border border-border bg-[var(--surface-2)] px-3 py-1.5 text-[12.5px] text-fg transition-colors hover:border-[color-mix(in_srgb,var(--fg)_30%,transparent)]"
+              onClick={() => {
+                setFailure(null);
+                setBootState("picking");
+              }}
+            >
+              Back to templates
+            </button>
+          ) : null}
+          <button
+            type="button"
+            data-retry="reload"
+            class="rounded-lg border border-border bg-[var(--surface-2)] px-3 py-1.5 text-[12.5px] text-fg transition-colors hover:border-[color-mix(in_srgb,var(--fg)_30%,transparent)]"
+            onClick={() => globalThis.location.reload()}
+          >
+            Reload to retry
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 
   const templatePicker = () => (
     <div
@@ -340,7 +405,11 @@ export default function IdeApp() {
             setDocuments((docs) => docs.filter((d) => d.path !== path));
             tabs.close(codeTabId(path));
           }}
-          exclude={(path) => path.includes("node_modules") || path.includes("/.npm-cache/")}
+          exclude={(path) =>
+            path.includes("node_modules") ||
+            path.endsWith("/.npm-cache") ||
+            path.includes("/.npm-cache/")
+          }
         />
       ),
     },
@@ -377,6 +446,17 @@ export default function IdeApp() {
       ),
     },
     {
+      id: "process",
+      side: "left",
+      render: () =>
+        runningCommand() ? (
+          <span data-running-command class="flex items-center gap-1.5 text-muted">
+            <span class="size-1.5 animate-pulse rounded-full bg-[var(--accent)]" />
+            <span class="max-w-64 truncate font-mono">{runningCommand()}</span>
+          </span>
+        ) : null,
+    },
+    {
       id: "terminal-toggle",
       side: "right",
       render: (ctx) => (
@@ -396,6 +476,8 @@ export default function IdeApp() {
   const picking = () =>
     bootState() === "picking" || bootState() === "booting" || bootState() === "error";
 
+  const placeholder = () => (bootState() === "error" ? errorPanel() : templatePicker());
+
   return (
     <WorkbenchShell
       subsite="ide"
@@ -406,7 +488,7 @@ export default function IdeApp() {
       tabs={tabs}
       bottom={bottomPanels}
       status={statusItems}
-      placeholder={picking() ? templatePicker() : null}
+      placeholder={picking() ? placeholder() : null}
     />
   );
 }

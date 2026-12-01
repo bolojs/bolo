@@ -12,7 +12,8 @@ export interface WorkbenchTab {
   id: string;
   kind: TabKind;
   title: string;
-  dirty?: boolean;
+  /** Static flag or reactive accessor (e.g. a path dirty-check signal). */
+  dirty?: boolean | Accessor<boolean>;
   /** Defaults to true; pinned tabs (e.g. Preview) pass false. */
   closable?: boolean;
   /** Extra cleanup when the tab is closed (e.g. drop its document record). */
