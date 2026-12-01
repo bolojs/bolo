@@ -20,7 +20,7 @@ export default function ToolReceiptView(props: { receipt: ToolReceipt }) {
   return (
     <div class="flex items-center gap-1.5 py-0.5 font-mono text-[11px] leading-none text-muted" data-tool-receipt={props.receipt.toolName} data-status={props.receipt.status}>
       <span class={`size-1.5 shrink-0 rounded-full ${statusDot[props.receipt.status]}`} />
-      <span class="font-semibold text-fg">{props.receipt.toolName}</span>
+      <span class="font-semibold text-[var(--fg)]">{props.receipt.toolName}</span>
       <span class="overflow-hidden text-ellipsis whitespace-nowrap">{summarizeInput(props.receipt.input)}</span>
     </div>
   );

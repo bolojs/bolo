@@ -239,13 +239,26 @@ export default function Editor(props: Props) {
   createEffect(() => {
     const active = props.activePath;
     const doc = props.documents.find((d) => d.path === active);
-    if (!view || !active || active === loadedPath) return;
-    if (!states.has(active)) {
-      states.set(active, buildState(active, doc?.contents ?? ""));
+    if (!view || !active) return;
+    if (active !== loadedPath) {
+      if (!states.has(active)) {
+        states.set(active, buildState(active, doc?.contents ?? ""));
+      }
+      loadedPath = active;
+      view.setState(states.get(active)!);
+      view.focus();
     }
-    loadedPath = active;
-    view.setState(states.get(active)!);
-    view.focus();
+    if (!doc) return;
+    const current = view.state.doc.toString();
+    if (doc.contents !== current) {
+      // External writers (the vibe assistant, a scaffold install, a terminal
+      // command) mutate the VFS without going through CodeMirror. Sync the
+      // buffer while preserving the selection as far as the new length allows.
+      view.dispatch({
+        changes: { from: 0, to: current.length, insert: doc.contents },
+      });
+      states.set(active, view.state);
+    }
   });
 
   return (

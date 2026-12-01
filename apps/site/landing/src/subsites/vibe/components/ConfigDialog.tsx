@@ -102,7 +102,7 @@ export default function ConfigDialog(props: Props) {
               />
               <button
                 type="button"
-                class="absolute right-1 top-1/2 -translate-y-1/2 rounded px-1.5 py-0.5 text-[11px] text-muted hover:text-fg"
+                class="absolute right-1 top-1/2 -translate-y-1/2 rounded px-1.5 py-0.5 text-[11px] text-muted hover:text-[var(--fg)]"
                 onClick={() => setShowApiKey((prev) => !prev)}
                 aria-label={showApiKey() ? "Hide API key" : "Show API key"}
               >
@@ -138,7 +138,7 @@ export default function ConfigDialog(props: Props) {
         </Show>
 
         <Show when={isMock()}>
-          <p class="rounded-md border border-border bg-[var(--surface-1)] px-2 py-1.5 text-[11px] text-muted">
+          <p class="rounded-md border border-border bg-[var(--surface)] px-2 py-1.5 text-[11px] text-muted">
             The mock provider replays a fixed script (write src/App.jsx, run npm run dev) with no
             network access. Used by the automated e2e suite.
           </p>
@@ -147,7 +147,7 @@ export default function ConfigDialog(props: Props) {
         <div class="flex justify-end gap-2">
           <button
             type="button"
-            class="rounded-md border border-border px-3 py-1.5 text-[12px] text-muted hover:text-fg"
+            class="rounded-md border border-border px-3 py-1.5 text-[12px] text-muted hover:text-[var(--fg)]"
             onClick={props.onCancel}
           >
             Cancel

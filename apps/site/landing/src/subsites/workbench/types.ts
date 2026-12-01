@@ -91,6 +91,10 @@ export interface WorkbenchShellProps {
   titlebar?: WorkbenchTitlebar;
   /** "ide" applies the dense dark workbench treatment without changing host-page themes. */
   chrome?: "default" | "ide";
+  /** Set false when the shell is embedded inside an already-framed product layout. */
+  framed?: boolean;
+  /** Defaults to visible; agent-centric layouts can start with it collapsed. */
+  sidebarInitiallyVisible?: boolean;
   /**
    * Pre-workbench empty state (e.g. the /ide template picker). While set it
    * replaces the rail/sidebar/tabs/bottom regions entirely; the status bar
