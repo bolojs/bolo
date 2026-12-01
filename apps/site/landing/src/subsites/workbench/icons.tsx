@@ -29,6 +29,15 @@ export const FilesIcon = svg(
   </>,
 );
 
+export const CollectionIcon = svg(
+  <>
+    <path d="M3 3.5h10v3H3v-3Z" />
+    <path d="M3 8h10v3H3V8Z" />
+    <path d="M5.5 6.5v1.5M5.5 11v1.5" />
+    <path d="M3 12.5h10" />
+  </>,
+);
+
 export const SearchIcon = svg(
   <>
     <circle cx="7" cy="7" r="4.5" />

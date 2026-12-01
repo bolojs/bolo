@@ -30,6 +30,11 @@ export interface RouteSummary {
   file: string;
 }
 
+export interface RouteLoadError {
+  file: string;
+  message: string;
+}
+
 interface LoadedRoute extends RouteSummary {
   module: RouteModule;
 }
@@ -57,6 +62,7 @@ const matchPath = (pattern: string, pathname: string): Record<string, string> | 
 export class AppBackend {
   private routes: LoadedRoute[] = [];
   private blobs: string[] = [];
+  readonly errors: RouteLoadError[] = [];
 
   constructor(
     private readonly fs: BackendFs,
@@ -65,6 +71,7 @@ export class AppBackend {
 
   /** (Re)load every route module under routesDir from the current VFS text. */
   async reload(): Promise<RouteSummary[]> {
+    this.errors.length = 0;
     const entries = (await this.fs.readdir(this.routesDir)) as string[];
     const files = entries.filter((name) => name.endsWith(".js")).sort();
     const loaded: LoadedRoute[] = [];
@@ -80,7 +87,9 @@ export class AppBackend {
         };
         const route = mod.default;
         if (!route || typeof route.handler !== "function" || !route.path) {
+          const message = "route module missing a default export with method, path and handler";
           logger.error("route module missing default export", { file });
+          this.errors.push({ file, message });
           continue;
         }
         loaded.push({
@@ -90,10 +99,9 @@ export class AppBackend {
           module: route,
         });
       } catch (err) {
-        logger.error("route module failed to load", {
-          file,
-          error: err instanceof Error ? err.message : String(err),
-        });
+        const message = err instanceof Error ? err.message : String(err);
+        logger.error("route module failed to load", { file, error: message });
+        this.errors.push({ file, message });
       }
     }
     for (const blob of this.blobs) URL.revokeObjectURL(blob);
