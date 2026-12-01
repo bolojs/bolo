@@ -1,10 +1,9 @@
 {
   "meta": {
-    "generatedAt": "2026-11-29T03:08:47.924Z",
+    "generatedAt": "2026-12-01T19:11:22.134Z",
     "harness": "@bolojs/parity-harness 0.1.0",
     "userAgent": "Mozilla/5.0 (bolo; V8) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36",
-    "crossOriginIsolated": true,
-    "source": "apps/parity-harness (headless battery run, bin/run.js)"
+    "crossOriginIsolated": true
   },
   "columns": [
     {
@@ -35,7 +34,7 @@
       "cells": {
         "bolo": {
           "status": "pass",
-          "durationMs": 1203,
+          "durationMs": 1161,
           "data": {
             "interactive": true
           },
@@ -43,7 +42,7 @@
         },
         "webcontainer": {
           "status": "pass",
-          "durationMs": 3014,
+          "durationMs": 1199,
           "data": {
             "interactive": true
           },
@@ -51,7 +50,7 @@
         },
         "almostnode": {
           "status": "pass",
-          "durationMs": 23,
+          "durationMs": 10,
           "data": {
             "interactive": true
           },
@@ -67,7 +66,7 @@
       "cells": {
         "bolo": {
           "status": "pass",
-          "durationMs": 452,
+          "durationMs": 364,
           "data": {
             "checks": 3
           },
@@ -75,7 +74,7 @@
         },
         "webcontainer": {
           "status": "pass",
-          "durationMs": 1004,
+          "durationMs": 517,
           "data": {
             "checks": 3
           },
@@ -83,7 +82,7 @@
         },
         "almostnode": {
           "status": "pass",
-          "durationMs": 12,
+          "durationMs": 4,
           "data": {
             "checks": 3
           },
@@ -99,7 +98,7 @@
       "cells": {
         "bolo": {
           "status": "pass",
-          "durationMs": 1878,
+          "durationMs": 1846,
           "data": {
             "granularity": "file",
             "output": "dir:none | file:add:/home/parity/probe-watch/trigger.txt | event:add:/home/parity/probe-watch/trigger.txt"
@@ -108,13 +107,13 @@
         },
         "webcontainer": {
           "status": "unsupported",
-          "durationMs": 856,
-          "note": "fs.watch threw: watch-error:ENOENT: no such file or directory, watch '/home/3tswrme1ac75mgloqj3zqawavku6l8-ghm5/probe-watch/trigger.txt'\r\n",
+          "durationMs": 358,
+          "note": "fs.watch threw: watch-error:ENOENT: no such file or directory, watch '/home/mm7mh4hlopzummzm3fjb983il750l7-n3uz/probe-watch/trigger.txt'\r\n",
           "attempts": 1
         },
         "almostnode": {
           "status": "pass",
-          "durationMs": 1503,
+          "durationMs": 1502,
           "data": {
             "granularity": "directory",
             "output": "dir:rename:trigger.txt | file:rename:trigger.txt | event:rename:trigger.txt"
@@ -131,7 +130,7 @@
       "cells": {
         "bolo": {
           "status": "pass",
-          "durationMs": 3099,
+          "durationMs": 1989,
           "data": {
             "installed": [
               "react",
@@ -146,7 +145,7 @@
         },
         "webcontainer": {
           "status": "pass",
-          "durationMs": 15956,
+          "durationMs": 8246,
           "data": {
             "installed": [
               "react",
@@ -161,7 +160,7 @@
         },
         "almostnode": {
           "status": "pass",
-          "durationMs": 2424,
+          "durationMs": 2408,
           "data": {
             "installed": [
               "react",
@@ -184,27 +183,33 @@
       "cells": {
         "bolo": {
           "status": "pass",
-          "durationMs": 9,
+          "durationMs": 19,
           "data": {
             "url": "/__preview/index.html",
-            "ttfbMs": 9,
+            "moduleUrl": "http://localhost:5174/__preview/src/main.jsx?parity-cold=1796152159290-0.12687468060576002",
+            "asset": "src/main.jsx",
+            "serverMode": "prestarted",
+            "ttfbMs": 19,
             "mode": "cors"
           },
           "attempts": 1
         },
         "webcontainer": {
           "status": "pass",
-          "durationMs": 5294,
+          "durationMs": 1965,
           "data": {
-            "url": "https://3tswrme1ac75mgloqj3zqawavku6l8-ghm5--5173--ca94085c.local-corp.webcontainer-api.io/index.html",
-            "ttfbMs": 5294,
+            "url": "https://mm7mh4hlopzummzm3fjb983il750l7-n3uz--5173--343e849c.local-corp.webcontainer-api.io/index.html",
+            "moduleUrl": "https://mm7mh4hlopzummzm3fjb983il750l7-n3uz--5173--343e849c.local-corp.webcontainer-api.io/src/main.jsx?parity-cold=1796152180647-0.16430061374584937",
+            "asset": "src/main.jsx",
+            "serverMode": "spawned",
+            "ttfbMs": 1965,
             "mode": "opaque"
           },
           "attempts": 1
         },
         "almostnode": {
           "status": "unsupported",
-          "durationMs": 2,
+          "durationMs": 1,
           "note": "almostnode dev server requires ServiceWorker bridge wiring (not in harness v0) | dev server output: (none)",
           "attempts": 1
         }
@@ -212,26 +217,40 @@
     },
     {
       "id": "PARITY-N006",
-      "name": "HMR roundtrip (edit \u2192 preview update)",
+      "name": "HMR roundtrip (edit → preview update)",
       "stage": "dev-server",
-      "description": "With the vite dev server running, edit src/main.jsx to change the rendered marker and assert the served module reflects the new content (poll the module URL). Measures edit-to-update latency.",
+      "description": "Start the vite dev server, load the preview in a real iframe, edit src/main.jsx, and assert the iframe renders the edited marker. The fixture reports its rendered marker by postMessage so the same assertion works for same-origin and cross-origin previews. Measures edit-to-visible latency.",
       "cells": {
         "bolo": {
-          "status": "unsupported",
-          "durationMs": 0,
-          "note": "HMR roundtrip probe requires preview iframe wiring (Q1)",
+          "status": "pass",
+          "durationMs": 300,
+          "data": {
+            "initialMs": 14,
+            "editToVisibleMs": 279,
+            "writeToVisibleMs": 276,
+            "url": "/__preview/index.html",
+            "hmrMode": "full-reload",
+            "observation": "iframe postMessage"
+          },
           "attempts": 1
         },
         "webcontainer": {
-          "status": "unsupported",
-          "durationMs": 0,
-          "note": "HMR roundtrip probe requires preview iframe wiring (Q1)",
+          "status": "pass",
+          "durationMs": 2751,
+          "data": {
+            "initialMs": 791,
+            "editToVisibleMs": 33,
+            "writeToVisibleMs": 30,
+            "url": "https://mm7mh4hlopzummzm3fjb983il750l7-n3uz--5173--343e849c.local-corp.webcontainer-api.io/index.html",
+            "hmrMode": "module",
+            "observation": "iframe postMessage"
+          },
           "attempts": 1
         },
         "almostnode": {
           "status": "unsupported",
           "durationMs": 0,
-          "note": "HMR roundtrip probe requires preview iframe wiring (Q1)",
+          "note": "almostnode dev server requires ServiceWorker bridge wiring (not in harness v0)",
           "attempts": 1
         }
       }
@@ -244,7 +263,7 @@
       "cells": {
         "bolo": {
           "status": "pass",
-          "durationMs": 395,
+          "durationMs": 354,
           "data": {
             "modules": [
               "path",
@@ -257,7 +276,7 @@
         },
         "webcontainer": {
           "status": "pass",
-          "durationMs": 1142,
+          "durationMs": 360,
           "data": {
             "modules": [
               "path",
@@ -270,7 +289,7 @@
         },
         "almostnode": {
           "status": "pass",
-          "durationMs": 2,
+          "durationMs": 1,
           "data": {
             "modules": [
               "path",
@@ -291,7 +310,7 @@
       "cells": {
         "bolo": {
           "status": "pass",
-          "durationMs": 372,
+          "durationMs": 324,
           "data": {
             "exitCode": 7
           },
@@ -299,7 +318,7 @@
         },
         "webcontainer": {
           "status": "pass",
-          "durationMs": 1027,
+          "durationMs": 448,
           "data": {
             "exitCode": 7
           },
@@ -307,7 +326,7 @@
         },
         "almostnode": {
           "status": "pass",
-          "durationMs": 1,
+          "durationMs": 0,
           "data": {
             "exitCode": 7
           },
@@ -323,7 +342,7 @@
       "cells": {
         "bolo": {
           "status": "pass",
-          "durationMs": 414,
+          "durationMs": 381,
           "data": {
             "status": 200
           },
@@ -331,13 +350,13 @@
         },
         "webcontainer": {
           "status": "fail",
-          "durationMs": 880,
-          "note": "fetch probe failed: exit=1 error:connect ECONNREFUSED 127.0.0.1:4183\r\n (also failed before retry: fetch probe failed: exit=1 error:connect ECONNREFUSED 127.0.0.1:4183\r\n)",
+          "durationMs": 347,
+          "note": "fetch probe failed: exit=1 error:connect ECONNREFUSED 127.0.0.1:5174\r\n (also failed before retry: fetch probe failed: exit=1 error:connect ECONNREFUSED 127.0.0.1:5174\r\n)",
           "attempts": 2
         },
         "almostnode": {
           "status": "fail",
-          "durationMs": 45002,
+          "durationMs": 45001,
           "note": "spawn node /probe-fetch.cjs timed out after 45000ms (also failed before retry: spawn node /probe-fetch.cjs timed out after 45000ms)",
           "attempts": 2
         }
@@ -351,7 +370,7 @@
       "cells": {
         "bolo": {
           "status": "pass",
-          "durationMs": 499,
+          "durationMs": 411,
           "data": {
             "isolated": true
           },
@@ -359,7 +378,7 @@
         },
         "webcontainer": {
           "status": "pass",
-          "durationMs": 5098,
+          "durationMs": 3085,
           "data": {
             "isolated": true
           },
@@ -367,7 +386,7 @@
         },
         "almostnode": {
           "status": "pass",
-          "durationMs": 5,
+          "durationMs": 1,
           "data": {
             "isolated": true
           },
@@ -378,43 +397,43 @@
   ],
   "timings": {
     "bolo": {
-      "bootMs": 161,
-      "PARITY-N001": 1203,
-      "PARITY-N002": 452,
-      "PARITY-N003": 1878,
-      "PARITY-N004": 3099,
-      "PARITY-N005": 9,
-      "PARITY-N006": 0,
-      "PARITY-N007": 395,
-      "PARITY-N008": 372,
-      "PARITY-N009": 414,
-      "PARITY-N010": 499
+      "bootMs": 47,
+      "PARITY-N001": 1161,
+      "PARITY-N002": 364,
+      "PARITY-N003": 1846,
+      "PARITY-N004": 1989,
+      "PARITY-N005": 19,
+      "PARITY-N006": 300,
+      "PARITY-N007": 354,
+      "PARITY-N008": 324,
+      "PARITY-N009": 381,
+      "PARITY-N010": 411
     },
     "webcontainer": {
-      "bootMs": 3771,
-      "PARITY-N001": 3014,
-      "PARITY-N002": 1004,
-      "PARITY-N003": 856,
-      "PARITY-N004": 15956,
-      "PARITY-N005": 5294,
-      "PARITY-N006": 0,
-      "PARITY-N007": 1142,
-      "PARITY-N008": 1027,
-      "PARITY-N009": 880,
-      "PARITY-N010": 5098
+      "bootMs": 7368,
+      "PARITY-N001": 1199,
+      "PARITY-N002": 517,
+      "PARITY-N003": 358,
+      "PARITY-N004": 8246,
+      "PARITY-N005": 1965,
+      "PARITY-N006": 2751,
+      "PARITY-N007": 360,
+      "PARITY-N008": 448,
+      "PARITY-N009": 347,
+      "PARITY-N010": 3085
     },
     "almostnode": {
-      "bootMs": 3,
-      "PARITY-N001": 23,
-      "PARITY-N002": 12,
-      "PARITY-N003": 1503,
-      "PARITY-N004": 2424,
-      "PARITY-N005": 2,
+      "bootMs": 1,
+      "PARITY-N001": 10,
+      "PARITY-N002": 4,
+      "PARITY-N003": 1502,
+      "PARITY-N004": 2408,
+      "PARITY-N005": 1,
       "PARITY-N006": 0,
-      "PARITY-N007": 2,
-      "PARITY-N008": 1,
-      "PARITY-N009": 45002,
-      "PARITY-N010": 5
+      "PARITY-N007": 1,
+      "PARITY-N008": 0,
+      "PARITY-N009": 45001,
+      "PARITY-N010": 1
     }
   }
 }
