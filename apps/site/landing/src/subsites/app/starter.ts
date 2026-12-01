@@ -40,6 +40,46 @@ export default {
 `,
   },
   {
+    file: "routes/echo.js",
+    method: "POST",
+    path: "/api/v1/echo",
+    contents: `export default {
+  method: "POST",
+  path: "/api/v1/echo",
+  handler: async (req) => {
+    const text = await req.text();
+    let json = null;
+    try { json = JSON.parse(text); } catch {}
+    return Response.json({
+      method: req.method,
+      headers: Object.fromEntries(req.headers.entries()),
+      text,
+      json,
+    });
+  },
+};
+`,
+  },
+  {
+    file: "routes/create-item.js",
+    method: "POST",
+    path: "/api/v1/items",
+    contents: `export default {
+  method: "POST",
+  path: "/api/v1/items",
+  handler: async (req, { schemas }) => {
+    const body = await req.json().catch(() => ({}));
+    const item = {
+      id: Date.now(),
+      name: typeof body.name === "string" && body.name ? body.name : "Untitled item",
+      done: false,
+    };
+    return Response.json({ items: [item] }, { status: 201 });
+  },
+};
+`,
+  },
+  {
     file: "routes/hello.js",
     method: "GET",
     path: "/api/v1/hello",

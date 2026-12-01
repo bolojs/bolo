@@ -150,6 +150,7 @@ export default function WorkbenchShell(props: WorkbenchShellProps) {
             <For each={tabList()}>
               {(tab) => (
                 <div
+                  data-active-tab={tab.id === activeTabId() ? tab.id : undefined}
                   classList={{
                     hidden: tab.id !== activeTabId(),
                     "h-full w-full": tab.id === activeTabId(),

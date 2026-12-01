@@ -1,20 +1,23 @@
 /** @jsxImportSource solid-js */
 import "../../demo/client-globals";
-import { createSignal, getOwner, onMount, runWithOwner } from "solid-js";
+import { createEffect, createSignal, getOwner, onCleanup, onMount, runWithOwner } from "solid-js";
 import type { JSX } from "solid-js";
+import { createStore } from "solid-js/store";
 import * as v from "valibot";
 import { getLogger } from "@bolojs/log/browser";
 import type { BrowserContainer, ReplResult } from "@bolojs/runtime";
 import type { SWSandbox } from "@bolojs/sandbox";
 import { bootSubsite, getBootedVfs } from "../shared/boot";
 import { installSwErrorTracking } from "../shared/sw-handlers";
+import { splitShellWords } from "../shared/shell-words";
 import Editor, { type EditorDocument } from "../ui/Editor";
 import Terminal from "../ui/Terminal";
 import WorkbenchShell from "../workbench/WorkbenchShell";
 import { createWorkbenchTabs } from "../workbench/tabs";
 import type { PanelView, SidebarView, StatusItem } from "../workbench/types";
+import { CollectionIcon } from "../workbench/icons";
 import { AppBackend, VIRTUAL_BASE, type BackendFs, type RouteSummary } from "./backend";
-import { apiFetch, toVirtualPath } from "./client";
+import { apiFetch } from "./client";
 import { schemaForPath } from "./contract";
 import {
   clearRouteSnapshot,
@@ -23,6 +26,19 @@ import {
   saveRouteSnapshot,
 } from "./persistence";
 import { STARTER_PACKAGE_JSON, STARTER_ROUTES } from "./starter";
+import RoutesSidebar from "./RoutesSidebar";
+import RequestEditor from "./RequestEditor";
+import ResponsePanel from "./ResponsePanel";
+import {
+  enabledRows,
+  emptyResponse,
+  paramsFromPath,
+  pathWithParams,
+  row,
+  type KeyValueRow,
+  type RequestDraft,
+  type ResponseView,
+} from "./request-model";
 
 const logger = getLogger(["bolo", "site-landing", "subsite", "app"]);
 
@@ -30,64 +46,62 @@ type BootState = "booting" | "ready" | "error";
 type ApplyState = "idle" | "saving" | "applied";
 
 const statusLabels: Record<BootState, string> = {
-  booting: "booting…",
+  booting: "booting",
   ready: "ready",
   error: "error",
 };
 
 const statusDotStyles: Record<BootState, string> = {
-  booting: "bg-muted animate-pulse",
+  booting: "bg-[var(--accent)] animate-pulse",
   ready: "bg-[var(--success)]",
   error: "bg-[var(--danger)]",
 };
 
-interface ResponseView {
-  status: number;
-  statusText: string;
-  headers: [string, string][];
-  body: string;
-  /** Contract validation result for JSON bodies on known routes. */
-  contract: { checked: boolean; ok: boolean; issue?: string };
-}
+const codeTabId = (path: string) => `code:${path}`;
+const requestTabId = (id: string) => `request:${id}`;
+const fileName = (path: string) => path.split("/").filter(Boolean).pop() ?? path;
+const requestName = (file: string) => fileName(file).replace(/\.js$/, "");
 
-const emptyResponse: ResponseView = {
-  status: 0,
-  statusText: "",
-  headers: [],
-  body: "",
-  contract: { checked: false, ok: false },
+const DRAFT_STORAGE_KEY = "bolo-app:request-drafts";
+
+const loadStoredDrafts = (): Record<string, RequestDraft> => {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(DRAFT_STORAGE_KEY) ?? "{}");
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    return Object.fromEntries(
+      Object.entries(parsed as Record<string, RequestDraft>).filter(
+        ([, draft]) =>
+          draft &&
+          typeof draft.id === "string" &&
+          typeof draft.method === "string" &&
+          typeof draft.path === "string" &&
+          Array.isArray(draft.params) &&
+          Array.isArray(draft.headers),
+      ),
+    );
+  } catch {
+    return {};
+  }
 };
 
-const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"] as const;
-
-const codeTabId = (path: string) => `code:${path}`;
-const fileName = (path: string) => path.split("/").filter(Boolean).pop() ?? path;
-
 /**
- * The /app workbench on the shared shell: a "Backend routes" explorer
- * sidebar (opens a request tab pre-filled with the route's method/path plus
- * a code tab for its handler file, the Postman "open folder" move), the
- * request builder as the strip's main tab, and the terminal in the
- * collapsible bottom panel.
- *
- * Backend wiring is unchanged from the pre-shell subsite: route files live
- * in the container VFS, AppBackend reloads them as blob modules, and the
- * sw-sandbox virtual origin serves them live on save.
+ * A real API client over bolo's in-browser backend: collections/routes on
+ * the left, request tabs and editable route handlers in the center, response
+ * inspection on the right, and the runtime terminal below. The client panes
+ * are first-class product UI, but they exercise the same live service-worker
+ * backend rather than a mocked request/response loop.
  */
 export default function AppWorkbench() {
   const [bootState, setBootState] = createSignal<BootState>("booting");
   const [applyState, setApplyState] = createSignal<ApplyState>("idle");
   const [routes, setRoutes] = createSignal<RouteSummary[]>([]);
   const [documents, setDocuments] = createSignal<EditorDocument[]>([]);
-  const [activePath, setActivePath] = createSignal<string | null>(null);
-  const [method, setMethod] = createSignal<string>("GET");
-  const [url, setUrl] = createSignal<string>(`${VIRTUAL_BASE}/api/v1/items`);
-  const [reqHeaders, setReqHeaders] = createSignal<string>("");
-  const [reqBody, setReqBody] = createSignal<string>("");
-  const [sending, setSending] = createSignal(false);
-  const [response, setResponse] = createSignal<ResponseView>(emptyResponse);
   const [termLines, setTermLines] = createSignal<string[]>([]);
   const [replActive, setReplActive] = createSignal(false);
+  const [sendingId, setSendingId] = createSignal<string | null>(null);
+  const [lastRequestId, setLastRequestId] = createSignal<string | null>(null);
+  const [drafts, setDrafts] = createStore<Record<string, RequestDraft>>(loadStoredDrafts());
+  const [responses, setResponses] = createStore<Record<string, ResponseView>>({});
   const tabs = createWorkbenchTabs();
 
   let container: BrowserContainer | undefined;
@@ -95,6 +109,126 @@ export default function AppWorkbench() {
   let backend: AppBackend | undefined;
   let applyTimer: ReturnType<typeof setTimeout> | undefined;
   let appliedTimer: ReturnType<typeof setTimeout> | undefined;
+  let outputMidline = false;
+  let currentProcess: ReturnType<BrowserContainer["spawn"]> | null = null;
+
+  const activeCodePath = () => {
+    const id = tabs.activeId();
+    return id?.startsWith("code:") ? id.slice("code:".length) : null;
+  };
+
+  const activeRequestId = () => {
+    const id = tabs.activeId();
+    return id?.startsWith("request:") ? id.slice("request:".length) : lastRequestId();
+  };
+
+  createEffect(() => {
+    const id = tabs.activeId();
+    if (id?.startsWith("request:")) setLastRequestId(id.slice("request:".length));
+  });
+
+  createEffect(() => {
+    localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(drafts));
+  });
+
+  const newDraft = (partial: Partial<RequestDraft> & { id: string }): RequestDraft => ({
+    name: partial.name ?? "New request",
+    method: partial.method ?? "GET",
+    path: partial.path ?? "/api/v1/hello",
+    params: partial.params ?? paramsFromPath(partial.path ?? "/api/v1/hello"),
+    headers: partial.headers ?? [row()],
+    bodyType: partial.bodyType ?? "none",
+    body: partial.body ?? "",
+    ...(partial.file ? { file: partial.file } : {}),
+    id: partial.id,
+  });
+
+  const patchDraft = (id: string, patch: Partial<RequestDraft>) => {
+    setDrafts(id, (draft) => ({ ...draft, ...patch }));
+    if (patch.path !== undefined) {
+      setDrafts(id, "params", paramsFromPath(patch.path));
+    }
+  };
+
+  const syncPathFromParams = (id: string, params: KeyValueRow[]) => {
+    const base = (drafts[id]?.path ?? "").split("?", 2)[0] ?? "";
+    const query = new URLSearchParams();
+    for (const item of params) {
+      if (item.enabled && item.key.trim()) query.set(item.key.trim(), item.value);
+    }
+    const text = query.toString();
+    setDrafts(id, "path", text ? `${base}?${text}` : base);
+  };
+
+  const updateRow = (
+    id: string,
+    section: "params" | "headers",
+    index: number,
+    field: "key" | "value" | "enabled",
+    value: string | boolean,
+  ) => {
+    setDrafts(id, section, (items) => {
+      const next: KeyValueRow[] = [...items];
+      next[index] = { ...(next[index] ?? row()), [field]: value };
+      const last = next[next.length - 1];
+      if (last && (last.key || last.value)) next.push(row());
+      if (section === "params") syncPathFromParams(id, next);
+      return next;
+    });
+  };
+
+  const removeRow = (id: string, section: "params" | "headers", index: number) => {
+    setDrafts(id, section, (items) => {
+      const next = items.filter((_, itemIndex) => itemIndex !== index);
+      const last = next[next.length - 1];
+      if (!last || last.key || last.value) next.push(row());
+      if (section === "params") syncPathFromParams(id, next);
+      return next;
+    });
+  };
+
+  const openRequest = (draft: RequestDraft) => {
+    if (!drafts[draft.id]) setDrafts(draft.id, draft);
+    setLastRequestId(draft.id);
+    tabs.open({
+      id: requestTabId(draft.id),
+      kind: "request",
+      title: draft.name,
+      render: () => (
+        <RequestEditor
+          draft={drafts[draft.id] ?? draft}
+          sending={sendingId() === draft.id}
+          disabled={bootState() !== "ready"}
+          onPatch={(patch) => patchDraft(draft.id, patch)}
+          onRowChange={(section, index, field, value) =>
+            updateRow(draft.id, section, index, field, value)
+          }
+          onRowRemove={(section, index) => removeRow(draft.id, section, index)}
+          onSend={() => void sendRequest(draft.id)}
+          {...(draft.file ? { onEditHandler: () => void openRouteFile(draft.file!) } : {})}
+        />
+      ),
+    });
+  };
+
+  const draftForRoute = (route: RouteSummary): RequestDraft =>
+    drafts[route.file] ??
+    newDraft({
+      id: route.file,
+      file: route.file,
+      name: requestName(route.file),
+      method: route.method,
+      path: route.path,
+    });
+
+  const selectRoute = (route: RouteSummary) => {
+    openRequest(draftForRoute(route));
+  };
+
+  const createDraftRequest = () => {
+    const id = `draft-${Date.now().toString(36)}`;
+    openRequest(newDraft({ id, name: "New request" }));
+  };
 
   const openRouteFile = async (file: string) => {
     if (!container) return;
@@ -102,7 +236,6 @@ export default function AppWorkbench() {
     setDocuments((docs) =>
       docs.some((d) => d.path === file) ? docs : [...docs, { path: file, contents }],
     );
-    setActivePath(file);
     const id = codeTabId(file);
     tabs.open({
       id,
@@ -119,6 +252,9 @@ export default function AppWorkbench() {
       setApplyState("saving");
       const list = await backend.reload();
       setRoutes(list);
+      for (const error of backend.errors) {
+        appendTerm(`\x1b[31m${error.file.replace(/^.*\//, "")}: ${error.message}\x1b[0m\r\n`);
+      }
       if (container && routesDirPath) {
         await saveRouteSnapshot(routeSnapshot(getBootedVfs(), routesDirPath));
       }
@@ -146,27 +282,25 @@ export default function AppWorkbench() {
     globalThis.location.reload();
   };
 
-  const selectRoute = (route: RouteSummary) => {
-    setMethod(route.method);
-    setUrl(`${VIRTUAL_BASE}${route.path}`);
-    // Opening the handler file activates its code tab; the request tab stays
-    // one click away in the strip.
-    void openRouteFile(route.file);
-  };
-
-  const send = async () => {
-    setSending(true);
+  const sendRequest = async (id: string) => {
+    const draft = drafts[id];
+    if (!draft || sendingId()) return;
+    setSendingId(id);
+    const started = performance.now();
     try {
-      const headers: Record<string, string> = {};
-      for (const line of reqHeaders().split("\n")) {
-        const idx = line.indexOf(":");
-        if (idx > 0) headers[line.slice(0, idx).trim()] = line.slice(idx + 1).trim();
+      const headers = enabledRows(draft.headers);
+      if (
+        draft.bodyType === "json" &&
+        draft.body &&
+        !Object.keys(headers).some((k) => k.toLowerCase() === "content-type")
+      ) {
+        headers["content-type"] = "application/json";
       }
       const res = await apiFetch({
-        method: method(),
-        path: url(),
+        method: draft.method,
+        path: pathWithParams(draft.path, draft.params),
         headers,
-        body: reqBody(),
+        ...(draft.bodyType === "none" ? {} : { body: draft.body }),
       });
       const raw = await res.text();
       let pretty = raw;
@@ -174,7 +308,9 @@ export default function AppWorkbench() {
       try {
         const parsed: unknown = JSON.parse(raw);
         pretty = JSON.stringify(parsed, null, 2);
-        const schema = schemaForPath(new URL(toVirtualPath(url()), location.origin).pathname);
+        const schema = schemaForPath(
+          new URL(res.url, location.origin).pathname.replace(new RegExp(`^${VIRTUAL_BASE}`), ""),
+        );
         if (schema) {
           const result = v.safeParse(schema, parsed);
           contract = result.success
@@ -182,25 +318,26 @@ export default function AppWorkbench() {
             : { checked: true, ok: false, issue: v.summarize(result.issues) };
         }
       } catch {
-        // Not JSON: show the raw body, no contract check.
+        // Non-JSON response: show raw text and skip contract validation.
       }
-      setResponse({
+      setResponses(id, {
         status: res.status,
         statusText: res.statusText,
         headers: [...res.headers.entries()],
         body: pretty,
+        durationMs: performance.now() - started,
+        sizeBytes: new Blob([raw]).size,
         contract,
       });
     } catch (err) {
-      setResponse({
-        status: 0,
+      setResponses(id, {
+        ...emptyResponse,
         statusText: "request failed",
-        headers: [],
         body: err instanceof Error ? err.message : String(err),
-        contract: { checked: false, ok: false },
+        durationMs: performance.now() - started,
       });
     } finally {
-      setSending(false);
+      setSendingId(null);
     }
   };
 
@@ -213,6 +350,7 @@ export default function AppWorkbench() {
         const { done, value } = await reader.read();
         if (done) break;
         appendTerm(value);
+        outputMidline = !/[\r\n]$/.test(value);
       }
     } finally {
       reader.releaseLock();
@@ -220,17 +358,38 @@ export default function AppWorkbench() {
     return proc.exit;
   };
 
+  const appendExit = (exitCode: number) => {
+    const prefix = outputMidline ? "\r\n" : "";
+    const color = exitCode === 0 ? "\x1b[2m" : "\x1b[31m";
+    appendTerm(`${prefix}${color}exit ${exitCode}\x1b[0m\r\n`);
+    outputMidline = false;
+  };
+
   const runTermCommand = async (command: string, args: string[]) => {
     if (!container) return;
-    appendTerm(`\r\n\x1b[2m~/project $ ${[command, ...args].join(" ")}\x1b[0m\r\n`);
-    const exitCode = await runToCompletion(container.spawn(command, args));
-    appendTerm(`\r\n\x1b[2mexit ${exitCode}\x1b[0m\r\n`);
+    appendTerm(`\x1b[2m~/project $ ${[command, ...args].join(" ")}\x1b[0m\r\n`);
+    try {
+      const proc = container.spawn(command, args);
+      currentProcess = proc;
+      outputMidline = false;
+      appendExit(await runToCompletion(proc));
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      appendTerm(`\x1b[31m${command}: failed to start — ${message}\x1b[0m\r\n`);
+      if (/not supported|unsupported|unimplemented|missing export/i.test(message)) {
+        appendTerm(
+          "\x1b[2mCompatibility note: this Node.js API or package shape is not supported by bolo yet. See /docs/compat/.\x1b[0m\r\n",
+        );
+      }
+    } finally {
+      currentProcess = null;
+    }
   };
 
   const enterRepl = async () => {
     if (!container) return;
     await container.startRepl();
-    appendTerm('\r\n\x1b[2mWelcome to Node.js REPL. Type ".exit" to leave.\x1b[0m\r\n');
+    appendTerm('\x1b[2mWelcome to Node.js REPL. Type ".exit" to leave.\x1b[0m\r\n');
     setReplActive(true);
   };
 
@@ -244,7 +403,7 @@ export default function AppWorkbench() {
     }
     const result: ReplResult = await container.evalRepl(line);
     if (result.error) {
-      appendTerm(`\x1b[2m${result.error}\x1b[0m\r\n`);
+      appendTerm(`\x1b[31m${result.error}\x1b[0m\r\n`);
     } else if (result.value !== undefined) {
       appendTerm(`${result.value}\r\n`);
     }
@@ -256,7 +415,7 @@ export default function AppWorkbench() {
     if (replActive()) return handleReplLine(line);
     const trimmed = line.trim();
     if (!trimmed) return;
-    const [command, ...args] = trimmed.split(/\s+/);
+    const [command, ...args] = splitShellWords(trimmed);
     if (!command) return;
     if (command === "node" && args.length === 0) {
       await enterRepl();
@@ -267,17 +426,16 @@ export default function AppWorkbench() {
 
   onMount(() => {
     installSwErrorTracking();
-    // The terminal is now always available in the bottom panel; greet on
-    // first open instead of gating the whole pane behind a toggle.
     appendTerm(
-      "\x1b[2mApp container terminal — node, npm, curl and git share the routes' VFS.\x1b[0m\r\n",
+      "\x1b[2mBackend workspace terminal — node, npm, npx and git share the routes' VFS.\x1b[0m\r\n",
     );
-    (async () => {
+    onCleanup(() => {
+      clearTimeout(applyTimer);
+      clearTimeout(appliedTimer);
+    });
+    void (async () => {
       try {
         container = await bootSubsite("app");
-
-        // Seed the VFS with the starter backend on first boot. Route files
-        // persist across reloads through the VfsBus OPFS layer.
         const fs = container.fs as unknown as BackendFs;
         const routesDir = `${container.workdir}/routes`;
         routesDirPath = routesDir;
@@ -287,19 +445,18 @@ export default function AppWorkbench() {
           for (const [path, contents] of Object.entries(saved)) {
             await fs.writeFile(path, contents);
           }
-        } else {
-          for (const route of STARTER_ROUTES) {
-            await fs.writeFile(`${container.workdir}/${route.file}`, route.contents);
-          }
+        }
+        // Starters are additive: users with an older saved route snapshot
+        // still receive newly shipped example routes without losing edits.
+        for (const route of STARTER_ROUTES) {
+          const path = `${container.workdir}/${route.file}`;
+          if (!saved?.[path]) await fs.writeFile(path, route.contents);
         }
 
         backend = new AppBackend(fs, routesDir);
         const list = await backend.reload();
         setRoutes(list);
 
-        // Serve the backend through the sw-sandbox virtual origin. The
-        // handler only claims this subsite's virtual port; anything else
-        // throws so other sandbox handlers (preview, node http) still run.
         const sandbox = (globalThis as unknown as { __sandbox?: SWSandbox }).__sandbox;
         sandbox?.onFetch((req) => {
           const pathname = new URL(req.url).pathname;
@@ -311,26 +468,16 @@ export default function AppWorkbench() {
         });
 
         setBootState("ready");
-        const first = list.find((r) => r.file.endsWith("items.js")) ?? list[0];
+        const first = list.find((r) => r.file.endsWith("hello.js")) ?? list[0];
         if (first) selectRoute(first);
       } catch (err) {
         logger.error("app subsite boot failed", {
           error: err instanceof Error ? err.message : String(err),
         });
-        console.error("[app] boot failed", err);
         setBootState("error");
       }
     })();
   });
-
-  // One shared Editor reparented into the active code tab's body, so the
-  // workbench strip owns file tabs while the Editor keeps its per-path
-  // CodeMirror states. Created under this component's owner: an element
-  // created inside a conditional branch is disposed with it.
-  const activeCodePath = () => {
-    const id = tabs.activeId();
-    return id?.startsWith("code:") ? id.slice("code:".length) : null;
-  };
 
   const owner = getOwner();
   let editorEl: JSX.Element | undefined;
@@ -349,116 +496,27 @@ export default function AppWorkbench() {
   const sidebarViews: SidebarView[] = [
     {
       id: "routes",
-      title: "Backend routes",
-      width: 260,
+      title: "Collection",
+      icon: <CollectionIcon class="size-5" />,
+      width: 270,
       render: () => (
-        <div data-panel="routes" class="flex h-full min-h-0 flex-col overflow-hidden">
-          <div class="min-h-0 flex-1 overflow-y-auto p-2">
-            <ul class="flex flex-col gap-1">
-              {routes().map((route) => (
-                <li>
-                  <button
-                    type="button"
-                    data-route-file={route.file}
-                    class="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[12px] transition-colors hover:bg-[var(--surface-2)]"
-                    classList={{ "bg-[var(--surface-2)]": activePath() === route.file }}
-                    onClick={() => selectRoute(route)}
-                  >
-                    <span class="rounded bg-[var(--accent-dim)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--accent)]">
-                      {route.method}
-                    </span>
-                    <span class="truncate font-mono text-[11px]">{route.path}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div class="shrink-0 border-t border-border p-2">
-            <button
-              type="button"
-              data-testid="reset-routes"
-              onClick={() => void resetRoutes()}
-              class="w-full rounded-lg border border-border px-2 py-1 text-[11px] text-muted transition-colors hover:text-[var(--fg)]"
-            >
-              Reset to starter routes
-            </button>
-            <p class="mt-2 text-[11px] leading-relaxed text-muted">
-              Edit a handler, then hit send. Saves apply live through the service worker, no
-              restart.
-            </p>
-          </div>
-        </div>
+        <RoutesSidebar
+          routes={routes()}
+          activeRequestFile={drafts[activeRequestId() ?? ""]?.file}
+          activeRequestId={activeRequestId() ?? undefined}
+          activeCodePath={activeCodePath()}
+          draftRequests={Object.values(drafts).filter((draft) => !draft.file)}
+          onSelect={selectRoute}
+          onSelectDraft={openRequest}
+          onOpenCode={(route) => void openRouteFile(route.file)}
+          onNewRequest={createDraftRequest}
+          onReset={() => void resetRoutes()}
+        />
       ),
     },
   ];
 
-  const requestTab = () => (
-    <div data-panel="request" class="flex h-full min-h-0 flex-col gap-2 overflow-hidden p-3">
-      <div class="flex shrink-0 items-center gap-2">
-        <select
-          data-testid="method"
-          value={method()}
-          onChange={(e) => setMethod(e.currentTarget.value)}
-          class="rounded-lg border border-border bg-transparent px-2 py-1.5 font-mono text-[12px] outline-none"
-        >
-          {METHODS.map((m) => (
-            <option value={m}>{m}</option>
-          ))}
-        </select>
-        <input
-          data-testid="url"
-          value={url()}
-          onInput={(e) => setUrl(e.currentTarget.value)}
-          spellcheck={false}
-          class="min-w-0 flex-1 rounded-lg border border-border bg-transparent px-2 py-1.5 font-mono text-[12px] outline-none focus:border-[var(--accent)]"
-        />
-        <button
-          type="button"
-          data-testid="send"
-          disabled={sending() || bootState() !== "ready"}
-          onClick={() => void send()}
-          class="rounded-lg bg-[var(--accent)] px-4 py-1.5 text-[12px] font-medium text-white transition-opacity disabled:opacity-50"
-        >
-          {sending() ? "Sending…" : "Send"}
-        </button>
-      </div>
-      <textarea
-        data-testid="req-headers"
-        value={reqHeaders()}
-        onInput={(e) => setReqHeaders(e.currentTarget.value)}
-        placeholder={"Headers, one per line\ncontent-type: application/json"}
-        spellcheck={false}
-        class="h-16 shrink-0 resize-none rounded-lg border border-border bg-transparent px-2 py-1.5 font-mono text-[11px] outline-none placeholder:text-muted"
-      />
-      <textarea
-        data-testid="req-body"
-        value={reqBody()}
-        onInput={(e) => setReqBody(e.currentTarget.value)}
-        placeholder="Request body (non-GET)"
-        spellcheck={false}
-        class="min-h-0 flex-1 resize-none rounded-lg border border-border bg-transparent px-2 py-1.5 font-mono text-[11px] outline-none placeholder:text-muted"
-      />
-      <div class="flex h-44 shrink-0 flex-col overflow-hidden rounded-lg border border-border">
-        <ResponseMeta response={response()} />
-        <pre
-          data-testid="response-body"
-          class="min-h-0 flex-1 overflow-auto whitespace-pre-wrap p-3 font-mono text-[12px]"
-        >
-          {response().body || "Send a request to see the response body."}
-        </pre>
-      </div>
-    </div>
-  );
-
-  onMount(() => {
-    tabs.open({
-      id: "request",
-      kind: "request",
-      title: "Request",
-      closable: false,
-      render: () => requestTab(),
-    });
-  });
+  const activeResponse = () => responses[activeRequestId() ?? ""] ?? emptyResponse;
 
   const bottomPanels: PanelView[] = [
     {
@@ -468,7 +526,9 @@ export default function AppWorkbench() {
         <Terminal
           lines={termLines()}
           disabled={bootState() !== "ready"}
+          prompt={replActive() ? "\x1b[36m>\x1b[0m " : "\x1b[36m~/project\x1b[0m $ "}
           onSubmit={handleTermSubmit}
+          onInterrupt={() => currentProcess?.kill()}
         />
       ),
     },
@@ -480,13 +540,16 @@ export default function AppWorkbench() {
       side: "left",
       render: () => (
         <span class="flex items-center gap-2">
-          <span
-            class={`size-2 rounded-full transition-colors duration-500 ${statusDotStyles[bootState()]}`}
-          />
+          <span class={`size-2 rounded-full ${statusDotStyles[bootState()]}`} />
           <span>{statusLabels[bootState()]}</span>
           {applyState() === "applied" && <span data-testid="applied">routes applied</span>}
         </span>
       ),
+    },
+    {
+      id: "workspace",
+      side: "right",
+      render: () => <span class="font-mono text-[10.5px]">virtual backend :8787</span>,
     },
     {
       id: "terminal-toggle",
@@ -495,8 +558,8 @@ export default function AppWorkbench() {
         <button
           type="button"
           aria-expanded={ctx.panelVisible()}
-          class="rounded px-1.5 py-0.5 transition-colors hover:text-fg"
-          classList={{ "text-fg": ctx.panelVisible() }}
+          class="rounded px-1.5 py-0.5 transition-colors hover:text-[var(--fg)]"
+          classList={{ "text-[var(--fg)]": ctx.panelVisible() }}
           onClick={() => ctx.togglePanel()}
         >
           Terminal
@@ -508,38 +571,40 @@ export default function AppWorkbench() {
   return (
     <WorkbenchShell
       subsite="app"
+      chrome="ide"
       panels={["routes", "editor", "request", "response", "terminal"]}
       bootState={bootState()}
       attrs={{ "data-apply-state": applyState }}
+      titlebar={{ title: "API workspace", subtitle: "in-browser backend" }}
       sidebar={sidebarViews}
       tabs={tabs}
+      right={{
+        id: "response",
+        title: "Response",
+        render: () => (
+          <ResponsePanel response={activeResponse()} sending={sendingId() === activeRequestId()} />
+        ),
+      }}
       bottom={bottomPanels}
       status={statusItems}
+      placeholder={
+        bootState() === "ready" ? null : (
+          <div data-panel="app-boot" class="grid h-full place-items-center p-8">
+            <div class="max-w-sm text-center">
+              <h2 class="text-[15px] font-semibold text-[var(--fg)]">
+                {bootState() === "error"
+                  ? "The backend workspace could not start"
+                  : "Starting the API workspace"}
+              </h2>
+              <p class="mt-2 text-[12.5px] leading-5 text-muted">
+                {bootState() === "error"
+                  ? "Reload to boot a fresh browser container."
+                  : "Booting the browser runtime and loading the starter routes."}
+              </p>
+            </div>
+          </div>
+        )
+      }
     />
   );
 }
-
-const ResponseMeta = (props: { response: ResponseView }) => {
-  const res = () => props.response;
-  return (
-    <div class="flex shrink-0 items-center gap-3 border-b border-border px-3 py-2">
-      <span data-testid="response-status" class="font-mono text-[12px] font-medium">
-        {res().status ? `${res().status} ${res().statusText}` : "No response yet"}
-      </span>
-      {res().contract.checked && (
-        <span
-          data-testid="contract-badge"
-          classList={{
-            "text-[var(--success)]": res().contract.ok,
-            "text-[var(--danger)]": !res().contract.ok,
-          }}
-          class="text-[11px]"
-        >
-          {res().contract.ok
-            ? "matches contract"
-            : `contract mismatch${res().contract.issue ? `: ${res().contract.issue}` : ""}`}
-        </span>
-      )}
-    </div>
-  );
-};
