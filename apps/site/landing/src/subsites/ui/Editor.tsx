@@ -105,7 +105,7 @@ const buildTheme = (host: HTMLElement) => {
       border: "none",
       paddingRight: "6px",
     },
-    ".cm-activeLine": { backgroundColor: accentDim },
+    ".cm-activeLine": { backgroundColor: `color-mix(in srgb, ${accent} 8%, transparent)` },
     ".cm-activeLineGutter": { backgroundColor: "transparent", color: fg },
     ".cm-cursor": { borderLeftColor: accent },
     ".cm-selectionBackground, &.cm-focused .cm-selectionBackground": {
@@ -113,7 +113,10 @@ const buildTheme = (host: HTMLElement) => {
     },
     "&.cm-focused": { outline: "none" },
     ".cm-line": { caretColor: accent },
-    ".cm-matchingBracket": { backgroundColor: accentDim, outline: `1px solid ${accent}` },
+    ".cm-matchingBracket": {
+      backgroundColor: `color-mix(in srgb, ${accent} 16%, transparent)`,
+      outline: `1px solid ${accent}`,
+    },
     ".cm-selectionMatch": { backgroundColor: accentDim },
     ".cm-searchMatch": { backgroundColor: accentDim, outline: `1px solid ${accent}` },
     ".cm-searchMatch-selected": { backgroundColor: accent },
