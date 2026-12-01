@@ -19,8 +19,8 @@ interface Props {
 export default function RoutesSidebar(props: Props) {
   return (
     <div data-panel="routes" class="flex h-full min-h-0 flex-col overflow-hidden">
-      <div class="flex h-9 shrink-0 items-center justify-between border-b border-border px-3">
-        <span class="text-[11px] font-semibold uppercase tracking-wide text-muted">
+      <div class="flex h-9 shrink-0 items-center justify-between border-b border-base-content/10 px-3">
+        <span class="text-[11px] font-semibold uppercase tracking-wide text-base-content/45">
           Starter API
         </span>
         <button
@@ -28,9 +28,9 @@ export default function RoutesSidebar(props: Props) {
           data-testid="new-request"
           title="New draft request"
           onClick={props.onNewRequest}
-          class="grid size-6 place-items-center rounded text-muted transition-colors hover:bg-[color-mix(in_srgb,var(--fg)_7%,transparent)] hover:text-[var(--fg)]"
+          class="btn btn-primary btn-xs h-6 min-h-6 rounded-md px-2 font-semibold shadow-none"
         >
-          +
+          + New
         </button>
       </div>
       <div class="min-h-0 flex-1 overflow-y-auto py-1">
@@ -41,9 +41,7 @@ export default function RoutesSidebar(props: Props) {
             return (
               <div
                 class={`group mx-1 mb-0.5 flex items-center rounded transition-colors ${
-                  active()
-                    ? "bg-[var(--accent-dim)]"
-                    : "hover:bg-[color-mix(in_srgb,var(--fg)_5%,transparent)]"
+                  active() ? "bg-primary/15 text-primary" : "hover:bg-base-300"
                 }`}
               >
                 <button
@@ -57,7 +55,7 @@ export default function RoutesSidebar(props: Props) {
                   >
                     {route.method}
                   </span>
-                  <span class="min-w-0 flex-1 truncate font-mono text-[11.5px] text-[var(--fg)]">
+                  <span class="min-w-0 flex-1 truncate font-mono text-[11.5px] text-base-content">
                     {route.path}
                   </span>
                 </button>
@@ -66,7 +64,7 @@ export default function RoutesSidebar(props: Props) {
                   data-route-code={route.file}
                   title={`Open ${route.file}`}
                   onClick={() => props.onOpenCode(route)}
-                  class="mr-1 hidden rounded px-1 py-0.5 font-mono text-[10px] text-muted hover:text-[var(--fg)] group-hover:block"
+                  class="btn btn-ghost btn-xs mr-1 hidden h-5 min-h-5 rounded px-1 font-mono text-[10px] text-base-content/45 group-hover:block"
                 >
                   js
                 </button>
@@ -75,8 +73,8 @@ export default function RoutesSidebar(props: Props) {
           }}
         </For>
         {props.draftRequests.length > 0 && (
-          <div class="mt-3 border-t border-border pt-2">
-            <div class="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wide text-muted">
+          <div class="mt-3 border-t border-base-content/10 pt-2">
+            <div class="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wide text-base-content/45">
               Drafts
             </div>
             <For each={props.draftRequests}>
@@ -86,8 +84,8 @@ export default function RoutesSidebar(props: Props) {
                   data-draft-request={draft.id}
                   class={`mx-1 mb-0.5 flex w-[calc(100%-8px)] items-center gap-2 rounded px-2 py-1.5 text-left transition-colors ${
                     props.activeRequestId === draft.id
-                      ? "bg-[var(--accent-dim)]"
-                      : "hover:bg-[color-mix(in_srgb,var(--fg)_5%,transparent)]"
+                      ? "bg-primary/15 text-primary"
+                      : "hover:bg-base-300"
                   }`}
                   onClick={() => props.onSelectDraft(draft)}
                 >
@@ -96,7 +94,7 @@ export default function RoutesSidebar(props: Props) {
                   >
                     {draft.method}
                   </span>
-                  <span class="min-w-0 flex-1 truncate font-mono text-[11.5px] text-[var(--fg)]">
+                  <span class="min-w-0 flex-1 truncate font-mono text-[11.5px] text-base-content">
                     {draft.name}
                   </span>
                 </button>
@@ -105,16 +103,16 @@ export default function RoutesSidebar(props: Props) {
           </div>
         )}
       </div>
-      <div class="shrink-0 border-t border-border p-2">
+      <div class="shrink-0 border-t border-base-content/10 p-2">
         <button
           type="button"
           data-testid="reset-routes"
           onClick={props.onReset}
-          class="w-full rounded border border-border px-2 py-1.5 text-[11px] text-muted transition-colors hover:text-[var(--fg)]"
+          class="btn btn-ghost btn-xs h-7 min-h-7 w-full rounded-md text-[11px] text-error/85 shadow-none hover:bg-error/10 hover:text-error"
         >
           Reset starter routes
         </button>
-        <p class="mt-2 text-[10.5px] leading-4 text-muted">
+        <p class="mt-2 text-[10.5px] leading-4 text-base-content/45">
           Handlers execute in this browser through the service-worker backend. Edits apply live.
         </p>
       </div>

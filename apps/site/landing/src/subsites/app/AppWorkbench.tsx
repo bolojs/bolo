@@ -64,6 +64,19 @@ const requestName = (file: string) => fileName(file).replace(/\.js$/, "");
 
 const DRAFT_STORAGE_KEY = "bolo-app:request-drafts";
 
+const API_WORKBENCH_VARS = [
+  "--surface:var(--color-base-200)",
+  "--surface-2:var(--color-base-100)",
+  "--fg:var(--color-base-content)",
+  "--muted:var(--color-neutral-content)",
+  "--border:color-mix(in srgb, var(--color-base-content) 11%, transparent)",
+  "--accent:var(--color-primary)",
+  "--accent-dim:color-mix(in srgb, var(--color-primary) 18%, transparent)",
+  "--success:var(--color-success)",
+  "--danger:var(--color-error)",
+  "color-scheme:dark",
+].join(";");
+
 const loadStoredDrafts = (): Record<string, RequestDraft> => {
   try {
     const parsed: unknown = JSON.parse(localStorage.getItem(DRAFT_STORAGE_KEY) ?? "{}");
@@ -574,7 +587,8 @@ export default function AppWorkbench() {
       chrome="ide"
       panels={["routes", "editor", "request", "response", "terminal"]}
       bootState={bootState()}
-      attrs={{ "data-apply-state": applyState }}
+      attrs={{ "data-apply-state": applyState, "data-theme": "api-dark" }}
+      styleVars={API_WORKBENCH_VARS}
       titlebar={{ title: "API workspace", subtitle: "in-browser backend" }}
       sidebar={sidebarViews}
       tabs={tabs}
