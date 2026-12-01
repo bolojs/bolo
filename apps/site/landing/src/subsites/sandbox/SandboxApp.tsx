@@ -6,6 +6,7 @@ import type { BrowserContainer, ReplResult } from "@bolojs/runtime";
 import { bootSubsite } from "../shared/boot";
 import { installSwErrorTracking, observePreviewUrl } from "../shared/sw-handlers";
 import Terminal from "../ui/Terminal";
+import Editor, { type EditorDocument } from "../ui/Editor";
 import Preview from "../ui/Preview";
 import SplitPane from "../ui/SplitPane";
 
@@ -34,13 +35,12 @@ const statusDotStyles: Record<BootState, string> = {
   error: "bg-[var(--danger)]",
 };
 
+const EDITOR_PATH = "/home/web/index.js";
+
 const STARTER_FILES: Record<string, string> = {
-  "package.json": JSON.stringify(
-    { name: "bolo-sandbox", private: true, type: "module" },
-    null,
-    2,
-  ),
-  "index.js": 'console.log("Hello from the bolo sandbox");\nconsole.log("node " + process.version);\n',
+  "package.json": JSON.stringify({ name: "bolo-sandbox", private: true, type: "module" }, null, 2),
+  "index.js":
+    'console.log("Hello from the bolo sandbox");\nconsole.log("node " + process.version);\n',
   "chalk-demo.js":
     'import chalk from "chalk";\nconsole.log("chalk says " + chalk.green("hello"));\n',
   "server.js":
@@ -59,7 +59,12 @@ const CHIPS: ExampleChip[] = [
   { label: "Install chalk", tab: "script", command: "npm install chalk", note: "npm install" },
   { label: "Try chalk", tab: "script", command: "node chalk-demo.js", note: "use the package" },
   { label: "Start HTTP server", tab: "script", command: "node server.js", note: "http server" },
-  { label: "REPL: open a function", tab: "repl", command: "const twice = (n) => {", note: "repl continuation" },
+  {
+    label: "REPL: open a function",
+    tab: "repl",
+    command: "const twice = (n) => {",
+    note: "repl continuation",
+  },
 ];
 
 export default function SandboxApp() {
@@ -72,6 +77,9 @@ export default function SandboxApp() {
   const [replStarted, setReplStarted] = createSignal(false);
   const [scriptInput, setScriptInput] = createSignal({ value: "", trigger: 0 });
   const [replInput, setReplInput] = createSignal({ value: "", trigger: 0 });
+  const [documents, setDocuments] = createSignal<EditorDocument[]>([
+    { path: EDITOR_PATH, contents: STARTER_FILES["index.js"] ?? "" },
+  ]);
   let container: BrowserContainer | undefined;
   let replStartPromise: Promise<void> | null = null;
   let currentProcess: ReturnType<BrowserContainer["spawn"]> | null = null;
@@ -99,11 +107,19 @@ export default function SandboxApp() {
     if (!command) return;
     // The terminal already echoes the submitted line at the prompt — a
     // second dim echo here would print every command twice.
-    const proc = container.spawn(command, args);
-    currentProcess = proc;
     try {
+      const proc = container.spawn(command, args);
+      currentProcess = proc;
       const exitCode = await runToCompletion(proc);
       appendScript(`\r\n\x1b[2mexit ${exitCode}\x1b[0m\r\n`);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      appendScript(`\x1b[31m${message}\x1b[0m\r\n`);
+      if (/not supported|unsupported|unimplemented|missing export/i.test(message)) {
+        appendScript(
+          "\x1b[2mCompatibility note: this Node.js API or package shape is not supported by bolo yet. See /docs/compat/.\x1b[0m\r\n",
+        );
+      }
     } finally {
       currentProcess = null;
     }
@@ -114,7 +130,7 @@ export default function SandboxApp() {
     replStartPromise ??= (async () => {
       appendRepl("\x1b[2mStarting Node.js REPL…\x1b[0m\r\n");
       await container?.startRepl();
-      appendRepl("\x1b[2mWelcome to Node.js REPL. Type \".exit\" to leave.\x1b[0m\r\n");
+      appendRepl('\x1b[2mWelcome to Node.js REPL. Type ".exit" to leave.\x1b[0m\r\n');
       setReplStarted(true);
     })().catch((err: unknown) => {
       replStartPromise = null;
@@ -143,9 +159,12 @@ export default function SandboxApp() {
 
   const switchTab = (next: TerminalTab) => {
     setTab(next);
-    if (next === "repl") void startRepl().catch((err: unknown) => {
-      logger.error("repl start failed", { error: err instanceof Error ? err.message : String(err) });
-    });
+    if (next === "repl")
+      void startRepl().catch((err: unknown) => {
+        logger.error("repl start failed", {
+          error: err instanceof Error ? err.message : String(err),
+        });
+      });
   };
 
   const runChip = (chip: ExampleChip) => {
@@ -158,7 +177,9 @@ export default function SandboxApp() {
       // and evalRepl queues behind startRepl via the container.
       void startRepl()
         .catch(() => {})
-        .finally(() => setReplInput((prev) => ({ value: chip.command, trigger: prev.trigger + 1 })));
+        .finally(() =>
+          setReplInput((prev) => ({ value: chip.command, trigger: prev.trigger + 1 })),
+        );
     }
   };
 
@@ -170,13 +191,12 @@ export default function SandboxApp() {
         observePreviewUrl(container, setPreviewUrl);
         await container.mount(
           Object.fromEntries(
-            Object.entries(STARTER_FILES).map(([name, contents]) => [
-              name,
-              { file: { contents } },
-            ]),
+            Object.entries(STARTER_FILES).map(([name, contents]) => [name, { file: { contents } }]),
           ),
         );
-        appendScript("\x1b[2mWelcome to the bolo sandbox. Pick an example below or type a command.\x1b[0m\r\n");
+        appendScript(
+          "\x1b[2mWelcome to the bolo sandbox. Pick an example below or type a command.\x1b[0m\r\n",
+        );
         setBootState("ready");
       } catch (err) {
         logger.error("sandbox boot failed", {
@@ -197,6 +217,51 @@ export default function SandboxApp() {
       setPreviewHidden(false);
     }
   });
+
+  const writeEditorFile = (path: string, contents: string) => {
+    setDocuments((docs) => docs.map((doc) => (doc.path === path ? { ...doc, contents } : doc)));
+    void container?.fs.writeFile(path, contents).catch((err: unknown) => {
+      const message = err instanceof Error ? err.message : String(err);
+      appendScript(`\x1b[31mCould not save ${path}: ${message}\x1b[0m\r\n`);
+    });
+  };
+
+  const runEditorFile = () => {
+    if (bootState() !== "ready") return;
+    if (tab() !== "script") switchTab("script");
+    setScriptInput((prev) => ({ value: "node index.js", trigger: prev.trigger + 1 }));
+  };
+
+  const editorPane = () => (
+    <section
+      data-panel="editor"
+      class="flex h-full min-h-0 flex-col overflow-hidden border-r border-border"
+    >
+      <div class="flex h-9 shrink-0 items-center gap-2 border-b border-border px-3">
+        <span class="font-mono text-[11.5px] text-muted">index.js</span>
+        <button
+          type="button"
+          data-run-editor
+          disabled={bootState() !== "ready"}
+          class="ml-auto rounded-md bg-[var(--accent)] px-2.5 py-1 text-[11.5px] font-medium leading-none text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+          onClick={runEditorFile}
+        >
+          Run
+        </button>
+      </div>
+      <div class="min-h-0 flex-1 overflow-hidden">
+        <Editor
+          documents={documents()}
+          activePath={EDITOR_PATH}
+          showTabs={false}
+          onSelect={() => {}}
+          onClose={() => {}}
+          onChange={writeEditorFile}
+          onSave={writeEditorFile}
+        />
+      </div>
+    </section>
+  );
 
   const terminal = () => {
     const active = tab();
@@ -220,7 +285,7 @@ export default function SandboxApp() {
   return (
     <div
       data-subsite="sandbox"
-      data-panels="terminal"
+      data-panels="editor terminal"
       data-boot-state={bootState()}
       data-terminal-tab={tab()}
       class="flex h-full min-h-0 flex-col overflow-hidden"
@@ -250,7 +315,9 @@ export default function SandboxApp() {
             ~/project
           </span>
           <span class="ml-auto flex items-center gap-1.5 text-[11px] leading-none text-muted sm:ml-0">
-            <span class={`size-1.5 rounded-full transition-colors duration-500 ${statusDotStyles[bootState()]}`} />
+            <span
+              class={`size-1.5 rounded-full transition-colors duration-500 ${statusDotStyles[bootState()]}`}
+            />
             <span>{statusLabels[bootState()]}</span>
           </span>
           {previewUrl() && (
@@ -266,17 +333,27 @@ export default function SandboxApp() {
         </header>
 
         <div class="flex min-h-0 flex-1 overflow-hidden">
-          {previewUrl() && !previewHidden() ? (
-            <SplitPane
-              direction="row"
-              initialRatio={0.55}
-              dataPanel="terminal-preview"
-              first={terminal()}
-              second={<Preview url={previewUrl()} />}
-            />
-          ) : (
-            terminal()
-          )}
+          <SplitPane
+            direction="row"
+            initialRatio={0.46}
+            min={0.28}
+            max={0.68}
+            dataPanel="editor-terminal"
+            first={editorPane()}
+            second={
+              previewUrl() && !previewHidden() ? (
+                <SplitPane
+                  direction="column"
+                  initialRatio={0.58}
+                  dataPanel="terminal-preview"
+                  first={terminal()}
+                  second={<Preview url={previewUrl()} />}
+                />
+              ) : (
+                terminal()
+              )
+            }
+          />
         </div>
 
         {/* Example strip, attached to the card's bottom edge. */}
@@ -289,7 +366,9 @@ export default function SandboxApp() {
               title={chip.note}
               onClick={() => runChip(chip)}
             >
-              <span aria-hidden="true" class="text-[8px]">▸</span>
+              <span aria-hidden="true" class="text-[8px]">
+                ▸
+              </span>
               {chip.label}
             </button>
           ))}

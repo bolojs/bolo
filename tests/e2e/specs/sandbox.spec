@@ -12,6 +12,14 @@ flow is observable in the terminal.
 * I click the example chip "Run index.js"
 * The terminal output contains "Hello from the bolo sandbox"
 
+## Editing the editor and pressing Run executes the new code
+
+* I open the subsite page "/sandbox/"
+* The subsite runtime is ready
+* I replace the editor content with "console.log(\"edited in the sandbox editor\")"
+* I click the sandbox editor run button
+* The terminal output contains "edited in the sandbox editor"
+
 ## The REPL tab evaluates a multiline continuation
 
 * I open the subsite page "/sandbox/"
