@@ -17,6 +17,8 @@ interface Props {
   focusTrigger?: number;
   /** Prompt written before each read. ANSI escapes allowed. */
   prompt?: string;
+  /** Force a dark terminal surface inside a light product theme. */
+  dark?: boolean;
 }
 
 const INPUT_TYPE_ENTER = 18;
@@ -299,7 +301,15 @@ export default function Terminal(props: Props) {
   });
 
   return (
-    <section data-panel="terminal" class="flex min-h-0 flex-1 flex-col overflow-hidden">
+    <section
+      data-panel="terminal"
+      class="flex min-h-0 flex-1 flex-col overflow-hidden"
+      style={
+        props.dark
+          ? "--surface-2:#1e1e1e;--fg:#cccccc;--muted:#8b8b8b;--border:#3c3c3c;--accent:#007fd4;--accent-dim:rgba(0,127,212,0.2);--success:#4ec9b0;--danger:#f14c4c;color-scheme:dark"
+          : undefined
+      }
+    >
       <div class="relative min-h-0 flex-1 overflow-hidden rounded-lg bg-[var(--surface-2)] p-2">
         {/* Padding must live on this wrapper, not the ref target — FitAddon measures the ref's own clientHeight. */}
         <div ref={container} aria-label="Terminal" class="h-full w-full overflow-hidden" />

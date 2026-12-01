@@ -27,8 +27,8 @@ const useCases: UseCase[] = [
     href: '/sandbox',
     name: 'Node sandbox',
     tagline: 'Edit and run Node.js side by side.',
-    detail: 'A simple editor plus terminal for scripts, a REPL, npm install and HTTP servers.',
-    chips: ['Editor + terminal', 'Script + REPL', 'npm install', 'HTTP server'],
+    detail: 'A simple editor plus terminal for shell commands, a Node REPL, npm install and HTTP servers.',
+    chips: ['Editor + terminal', 'Node REPL', 'npm install', 'HTTP server'],
     inspiredBy: 'JSFiddle · justbash.dev',
   },
   {
@@ -105,8 +105,7 @@ const useCases: UseCase[] = [
                 {u.href === '/sandbox' && (
                   <div class="mini-inner">
                     <div class="mini-tabs">
-                      <span class="t-on">Script</span>
-                      <span>REPL</span>
+                      <span class="t-on">~/project</span>
                       <span class="t-status">
                         <i class="pv-dot pv-live" /> ready
                       </span>

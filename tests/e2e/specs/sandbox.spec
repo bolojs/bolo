@@ -1,9 +1,8 @@
 # Sandbox Subsite
 
-Terminal-first Node playground in the justbash.dev style: one full-height
-terminal, a Script/REPL tab bar, and a chip row of example commands. The
-spec drives the real UI (chips, tab bar, xterm input) and asserts every
-flow is observable in the terminal.
+Terminal-first Node playground in the justbash.dev style: editor and terminal
+side by side, with a chip row of example commands. The spec drives the real UI
+(chips, xterm input) and asserts every flow is observable in the terminal.
 
 ## A script runs from the chip row
 
@@ -34,11 +33,12 @@ flow is observable in the terminal.
 * I clear the terminal input
 * The visible terminal does not contain "node index.js"
 
-## The REPL tab evaluates a multiline continuation
+## Bare node starts a REPL with multiline continuation
 
 * I open the subsite page "/sandbox/"
 * The subsite runtime is ready
-* I switch to the REPL tab
+* I run "node" in the terminal
+* The terminal output contains "Welcome to Node.js REPL"
 * I click the example chip "REPL: open a function"
 * The terminal output contains "..."
 * I run "return n * 2" in the terminal

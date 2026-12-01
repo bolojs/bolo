@@ -75,6 +75,29 @@ describe("RuntimeWorker", () => {
     });
   });
 
+  it("strips uncopyable host callbacks before posting run options", async () => {
+    const mockWorker = createMockWorker();
+    vi.stubGlobal(
+      "Worker",
+      vi.fn(function () {
+        return mockWorker.instance;
+      }),
+    );
+
+    const runPromise = worker.runScript("console.log(42)", {
+      filename: "index.js",
+      httpShimOptions: { onPortEvent: () => {} },
+    });
+    mockWorker.simulateMessage({ type: "EXIT", code: 0 });
+    await runPromise;
+
+    expect(mockWorker.instance.postMessage).toHaveBeenCalledWith({
+      type: "RUN_SCRIPT",
+      code: "console.log(42)",
+      opts: { filename: "index.js" },
+    });
+  });
+
   it("should capture stderr and exit code on error", async () => {
     const mockWorker = createMockWorker();
     vi.stubGlobal(

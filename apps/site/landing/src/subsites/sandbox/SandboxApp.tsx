@@ -22,8 +22,6 @@ globalThis.__preferLocalRolldown = true;
 const logger = getLogger(["bolo", "site-landing", "sandbox"]);
 
 type BootState = "booting" | "ready" | "error";
-type TerminalTab = "script" | "repl";
-
 const statusLabels: Record<BootState, string> = {
   booting: "booting…",
   ready: "ready",
@@ -50,34 +48,31 @@ const STARTER_FILES: Record<string, string> = {
 
 interface ExampleChip {
   label: string;
-  tab: TerminalTab;
   command: string;
   note: string;
+  repl?: boolean;
 }
 
 const CHIPS: ExampleChip[] = [
-  { label: "Run index.js", tab: "script", command: "node index.js", note: "run a script" },
-  { label: "Install chalk", tab: "script", command: "npm install chalk", note: "npm install" },
-  { label: "Try chalk", tab: "script", command: "node chalk-demo.js", note: "use the package" },
-  { label: "Start HTTP server", tab: "script", command: "node server.js", note: "http server" },
+  { label: "Run index.js", command: "node index.js", note: "run a script" },
+  { label: "Install chalk", command: "npm install chalk", note: "npm install" },
+  { label: "Try chalk", command: "node chalk-demo.js", note: "use the package" },
+  { label: "Start HTTP server", command: "node server.js", note: "http server" },
   {
     label: "REPL: open a function",
-    tab: "repl",
     command: "const twice = (n) => {",
+    repl: true,
     note: "repl continuation",
   },
 ];
 
 export default function SandboxApp() {
   const [bootState, setBootState] = createSignal<BootState>("booting");
-  const [tab, setTab] = createSignal<TerminalTab>("script");
   const [previewUrl, setPreviewUrl] = createSignal<string | null>(null);
   const [previewHidden, setPreviewHidden] = createSignal(false);
-  const [scriptLines, setScriptLines] = createSignal<string[]>([]);
-  const [replLines, setReplLines] = createSignal<string[]>([]);
-  const [replStarted, setReplStarted] = createSignal(false);
-  const [scriptInput, setScriptInput] = createSignal({ value: "", trigger: 0 });
-  const [replInput, setReplInput] = createSignal({ value: "", trigger: 0 });
+  const [terminalLines, setTerminalLines] = createSignal<string[]>([]);
+  const [replActive, setReplActive] = createSignal(false);
+  const [terminalInput, setTerminalInput] = createSignal({ value: "", trigger: 0 });
   const [documents, setDocuments] = createSignal<EditorDocument[]>([
     { path: EDITOR_PATH, contents: STARTER_FILES["index.js"] ?? "" },
   ]);
@@ -85,9 +80,8 @@ export default function SandboxApp() {
   let replStartPromise: Promise<void> | null = null;
   let currentProcess: ReturnType<BrowserContainer["spawn"]> | null = null;
 
-  const appendScript = (s: string) => setScriptLines((prev) => [...prev, s]);
-  const appendRepl = (s: string) => setReplLines((prev) => [...prev, s]);
-  let scriptOutputMidline = false;
+  const appendTerminal = (s: string) => setTerminalLines((prev) => [...prev, s]);
+  let outputMidline = false;
 
   const runToCompletion = async (proc: ReturnType<BrowserContainer["spawn"]>) => {
     const reader = proc.output.getReader();
@@ -95,8 +89,8 @@ export default function SandboxApp() {
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        appendScript(value);
-        scriptOutputMidline = !/[\r\n]$/.test(value);
+        appendTerminal(value);
+        outputMidline = !/[\r\n]$/.test(value);
       }
     } finally {
       reader.releaseLock();
@@ -113,15 +107,15 @@ export default function SandboxApp() {
     try {
       const proc = container.spawn(command, args);
       currentProcess = proc;
-      scriptOutputMidline = false;
+      outputMidline = false;
       const exitCode = await runToCompletion(proc);
-      appendScript(`${scriptOutputMidline ? "\r\n" : ""}\x1b[2mexit ${exitCode}\x1b[0m\r\n`);
-      scriptOutputMidline = false;
+      appendTerminal(`${outputMidline ? "\r\n" : ""}\x1b[2mexit ${exitCode}\x1b[0m\r\n`);
+      outputMidline = false;
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      appendScript(`\x1b[31m${message}\x1b[0m\r\n`);
+      appendTerminal(`\x1b[31m${message}\x1b[0m\r\n`);
       if (/not supported|unsupported|unimplemented|missing export/i.test(message)) {
-        appendScript(
+        appendTerminal(
           "\x1b[2mCompatibility note: this Node.js API or package shape is not supported by bolo yet. See /docs/compat/.\x1b[0m\r\n",
         );
       }
@@ -133,13 +127,16 @@ export default function SandboxApp() {
   const startRepl = (): Promise<void> => {
     if (!container) return Promise.resolve();
     replStartPromise ??= (async () => {
-      appendRepl("\x1b[2mStarting Node.js REPL…\x1b[0m\r\n");
+      appendTerminal("\x1b[2mStarting Node.js REPL…\x1b[0m\r\n");
       await container?.startRepl();
-      appendRepl('\x1b[2mWelcome to Node.js REPL. Type ".exit" to leave.\x1b[0m\r\n');
-      setReplStarted(true);
+      appendTerminal('\x1b[2mWelcome to Node.js REPL. Type ".exit" to leave.\x1b[0m\r\n');
+      setReplActive(true);
     })().catch((err: unknown) => {
       replStartPromise = null;
-      throw err;
+      setReplActive(false);
+      const message = err instanceof Error ? err.message : String(err);
+      appendTerminal(`\x1b[31mCould not start the Node.js REPL: ${message}\x1b[0m\r\n`);
+      logger.error("repl start failed", { error: message });
     });
     return replStartPromise;
   };
@@ -148,44 +145,49 @@ export default function SandboxApp() {
     if (!container) return;
     if (line.trim() === ".exit") {
       container.exitRepl();
-      setReplStarted(false);
+      setReplActive(false);
       replStartPromise = null;
-      appendRepl("\r\n\x1b[2mREPL closed. Switch back anytime.\x1b[0m\r\n");
+      appendTerminal("\x1b[2mREPL closed. Back at the shell.\x1b[0m\r\n");
       return;
     }
     const result: ReplResult = await container.evalRepl(line);
     if (result.error) {
-      appendRepl(`\x1b[31m${result.error}\x1b[0m\r\n`);
+      appendTerminal(`\x1b[31m${result.error}\x1b[0m\r\n`);
     } else if (result.value !== undefined) {
-      appendRepl(`${result.value}\r\n`);
+      appendTerminal(`${result.value}\r\n`);
     }
     return result.continuation ? { continuation: true } : {};
   };
 
-  const switchTab = (next: TerminalTab) => {
-    setTab(next);
-    if (next === "repl")
-      void startRepl().catch((err: unknown) => {
-        logger.error("repl start failed", {
-          error: err instanceof Error ? err.message : String(err),
-        });
-      });
+  const enqueueInput = (value: string) => {
+    setTerminalInput((prev) => ({ value, trigger: prev.trigger + 1 }));
+  };
+
+  const enqueueShellCommand = (command: string) => {
+    if (!replActive()) {
+      enqueueInput(command);
+      return;
+    }
+    enqueueInput(".exit");
+    setTimeout(() => enqueueInput(command), 50);
   };
 
   const runChip = (chip: ExampleChip) => {
-    if (tab() !== chip.tab) switchTab(chip.tab);
-    if (chip.tab === "script") {
-      setScriptInput((prev) => ({ value: chip.command, trigger: prev.trigger + 1 }));
-    } else {
-      // Wait for the REPL terminal to mount and the session to start before
-      // injecting; the input effect fires on the signal change either way,
-      // and evalRepl queues behind startRepl via the container.
-      void startRepl()
-        .catch(() => {})
-        .finally(() =>
-          setReplInput((prev) => ({ value: chip.command, trigger: prev.trigger + 1 })),
-        );
+    if (!chip.repl) {
+      enqueueShellCommand(chip.command);
+      return;
     }
+    if (!replActive()) enqueueInput("node");
+    // Queue behind the `node` submission; the terminal keeps injected lines
+    // in order while the REPL starts and republishes its prompt.
+    setTimeout(() => enqueueInput(chip.command), 50);
+  };
+
+  const submitTerminalLine = (line: string) => {
+    if (replActive()) return submitReplLine(line);
+    const [command, ...args] = splitShellWords(line);
+    if (command === "node" && args.length === 0) return startRepl();
+    return runScriptCommand(line);
   };
 
   onMount(() => {
@@ -199,8 +201,8 @@ export default function SandboxApp() {
             Object.entries(STARTER_FILES).map(([name, contents]) => [name, { file: { contents } }]),
           ),
         );
-        appendScript(
-          "\x1b[2mWelcome to the bolo sandbox. Pick an example below or type a command.\x1b[0m\r\n",
+        appendTerminal(
+          "\x1b[2mWelcome to the bolo sandbox. Pick an example below or type a command; `node` starts a REPL.\x1b[0m\r\n",
         );
         setBootState("ready");
       } catch (err) {
@@ -227,14 +229,13 @@ export default function SandboxApp() {
     setDocuments((docs) => docs.map((doc) => (doc.path === path ? { ...doc, contents } : doc)));
     void container?.fs.writeFile(path, contents).catch((err: unknown) => {
       const message = err instanceof Error ? err.message : String(err);
-      appendScript(`\x1b[31mCould not save ${path}: ${message}\x1b[0m\r\n`);
+      appendTerminal(`\x1b[31mCould not save ${path}: ${message}\x1b[0m\r\n`);
     });
   };
 
   const runEditorFile = () => {
     if (bootState() !== "ready") return;
-    if (tab() !== "script") switchTab("script");
-    setScriptInput((prev) => ({ value: "node index.js", trigger: prev.trigger + 1 }));
+    enqueueShellCommand("node index.js");
   };
 
   const editorPane = () => (
@@ -268,54 +269,33 @@ export default function SandboxApp() {
     </section>
   );
 
-  const terminal = () => {
-    const active = tab();
-    return (
-      <Terminal
-        lines={active === "script" ? scriptLines() : replLines()}
-        disabled={bootState() !== "ready" || (active === "repl" && !replStarted())}
-        inputValue={active === "script" ? scriptInput().value : replInput().value}
-        focusTrigger={active === "script" ? scriptInput().trigger : replInput().trigger}
-        prompt={active === "script" ? "\x1b[36m~/project\x1b[0m $ " : "\x1b[36m>\x1b[0m "}
-        onSubmit={(line) => (active === "script" ? runScriptCommand(line) : submitReplLine(line))}
-        onInterrupt={() => {
-          // ^C targets the visible terminal — a script running in the other
-          // tab isn't killed from the REPL tab.
-          if (active === "script") currentProcess?.kill();
-        }}
-      />
-    );
-  };
+  const terminal = () => (
+    <Terminal
+      dark
+      lines={terminalLines()}
+      disabled={bootState() !== "ready"}
+      inputValue={terminalInput().value}
+      focusTrigger={terminalInput().trigger}
+      prompt={replActive() ? "\x1b[36m>\x1b[0m " : "\x1b[36m~/project\x1b[0m $ "}
+      onSubmit={submitTerminalLine}
+      onInterrupt={() => {
+        if (!replActive()) currentProcess?.kill();
+      }}
+    />
+  );
 
   return (
     <div
       data-subsite="sandbox"
       data-panels="editor terminal"
       data-boot-state={bootState()}
-      data-terminal-tab={tab()}
+      data-terminal-mode={replActive() ? "repl" : "shell"}
       class="flex h-full min-h-0 flex-col overflow-hidden"
     >
       <div class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-[var(--surface-2)] shadow-sm">
         {/* Panel header: session tabs on the left, cwd + runtime status + preview toggle on the right. */}
         <header class="flex h-9 shrink-0 items-center gap-2 border-b border-border bg-[color-mix(in_srgb,var(--fg)_3%,transparent)] px-2">
-          <div role="tablist" aria-label="Terminal mode" class="flex items-center">
-            {(["script", "repl"] as const).map((name) => (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab() === name}
-                data-tab={name}
-                class="rounded-md px-2.5 py-1 text-[12px] leading-none transition-colors"
-                classList={{
-                  "bg-[var(--surface-2)] text-[var(--fg)] shadow-sm": tab() === name,
-                  "border-transparent text-muted hover:text-[var(--fg)]": tab() !== name,
-                }}
-                onClick={() => switchTab(name)}
-              >
-                {name === "script" ? "Script" : "REPL"}
-              </button>
-            ))}
-          </div>
+          <span class="font-mono text-[11.5px] text-muted">sandbox</span>
           <span class="ml-auto hidden items-center font-mono text-[11px] leading-none text-muted sm:flex">
             ~/project
           </span>
