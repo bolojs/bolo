@@ -40,6 +40,11 @@ export const observePreviewUrl = (
   onUrl: (url: string) => void,
 ): void => {
   container.on("server-ready", (_port, url) => {
-    onUrl(new URL(url, globalThis.location.origin).toString());
+    const resolved = new URL(url, globalThis.location.origin);
+    // boot() itself announces the static preview fallback at <scope>__preview/.
+    // That placeholder is not a user server and must not open a large black
+    // preview pane before the user has started anything.
+    if (resolved.pathname.endsWith("/__preview/")) return;
+    onUrl(resolved.toString());
   });
 };

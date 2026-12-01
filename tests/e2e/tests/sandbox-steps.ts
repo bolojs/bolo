@@ -32,6 +32,50 @@ export default class SandboxSteps {
     await currentPage.locator("[data-run-editor]").click();
   }
 
+  /** Step: Type into the xterm input without submitting it. */
+  @Step("I type <text> in the terminal input")
+  async typeTerminalInput(text: string) {
+    const textarea = currentPage.locator(".xterm-helper-textarea");
+    await textarea.click();
+    await textarea.type(text);
+  }
+
+  /** Step: Recall command history with the terminal's ArrowUp handling. */
+  @Step("I recall terminal history entry <count>")
+  async recallTerminalHistory(count: string) {
+    const textarea = currentPage.locator(".xterm-helper-textarea");
+    await textarea.click();
+    for (let i = 0; i < Number(count); i += 1) await textarea.press("ArrowUp");
+  }
+
+  /** Step: Clear the current terminal input with the readline Ctrl+U binding. */
+  @Step("I clear the terminal input")
+  async clearTerminalInput() {
+    const textarea = currentPage.locator(".xterm-helper-textarea");
+    await textarea.click();
+    await textarea.press("Control+U");
+  }
+
+  /** Step: Assert visible terminal rows contain text (not just the hidden output mirror). */
+  @Step("The visible terminal contains <text>")
+  async visibleTerminalContains(text: string) {
+    await currentPage.waitForFunction(
+      (t) => document.querySelector(".xterm-rows")?.textContent?.includes(t) ?? false,
+      text,
+      { timeout: 5000 },
+    );
+  }
+
+  /** Step: Assert visible terminal rows do not contain text. */
+  @Step("The visible terminal does not contain <text>")
+  async visibleTerminalDoesNotContain(text: string) {
+    await currentPage.waitForFunction(
+      (t) => !(document.querySelector(".xterm-rows")?.textContent?.includes(t) ?? false),
+      text,
+      { timeout: 5000 },
+    );
+  }
+
   /**
    * Step: The sandbox starts a user server and the shared Preview panel
    * appears next to the terminal.

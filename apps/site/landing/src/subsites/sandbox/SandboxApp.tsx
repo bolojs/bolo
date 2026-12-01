@@ -86,6 +86,7 @@ export default function SandboxApp() {
 
   const appendScript = (s: string) => setScriptLines((prev) => [...prev, s]);
   const appendRepl = (s: string) => setReplLines((prev) => [...prev, s]);
+  let scriptOutputMidline = false;
 
   const runToCompletion = async (proc: ReturnType<BrowserContainer["spawn"]>) => {
     const reader = proc.output.getReader();
@@ -94,6 +95,7 @@ export default function SandboxApp() {
         const { done, value } = await reader.read();
         if (done) break;
         appendScript(value);
+        scriptOutputMidline = !/[\r\n]$/.test(value);
       }
     } finally {
       reader.releaseLock();
@@ -110,8 +112,10 @@ export default function SandboxApp() {
     try {
       const proc = container.spawn(command, args);
       currentProcess = proc;
+      scriptOutputMidline = false;
       const exitCode = await runToCompletion(proc);
-      appendScript(`\r\n\x1b[2mexit ${exitCode}\x1b[0m\r\n`);
+      appendScript(`${scriptOutputMidline ? "\r\n" : ""}\x1b[2mexit ${exitCode}\x1b[0m\r\n`);
+      scriptOutputMidline = false;
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       appendScript(`\x1b[31m${message}\x1b[0m\r\n`);

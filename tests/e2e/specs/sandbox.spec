@@ -20,6 +20,18 @@ flow is observable in the terminal.
 * I click the sandbox editor run button
 * The terminal output contains "edited in the sandbox editor"
 
+## Terminal input supports readline editing and history
+
+* I open the subsite page "/sandbox/"
+* The subsite runtime is ready
+* I run "node index.js" in the terminal
+* The terminal output contains "Hello from the bolo sandbox"
+* I run "clear" in the terminal
+* I recall terminal history entry "2"
+* The visible terminal contains "node index.js"
+* I clear the terminal input
+* The visible terminal does not contain "node index.js"
+
 ## The REPL tab evaluates a multiline continuation
 
 * I open the subsite page "/sandbox/"

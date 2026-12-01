@@ -242,6 +242,9 @@ importers:
       '@bolojs/vite-preset':
         specifier: workspace:*
         version: link:../../../packages/vite-preset
+      '@codemirror/autocomplete':
+        specifier: ^6.20.3
+        version: 6.20.3
       '@codemirror/commands':
         specifier: ^6.10.4
         version: 6.10.4
@@ -260,6 +263,9 @@ importers:
       '@codemirror/language':
         specifier: ^6.11.3
         version: 6.12.4
+      '@codemirror/search':
+        specifier: ^6.7.3
+        version: 6.7.3
       '@codemirror/state':
         specifier: ^6.5.0
         version: 6.7.1
@@ -323,6 +329,9 @@ importers:
       valibot:
         specifier: ^1.5.0
         version: 1.5.0(typescript@6.0.3)
+      xterm-readline:
+        specifier: 2.0.0
+        version: 2.0.0(@xterm/xterm@6.0.0)
       zod:
         specifier: ^4.1.8
         version: 4.4.3
@@ -1589,6 +1598,9 @@ packages:
 
   '@codemirror/lint@6.9.7':
     resolution: {integrity: sha512-28/+iWLYxKxsvGYhSYL7zaCZqLz5+FFFDq9tVsvGv9kv8RY4fFAchJ5WX9M3YrrRlTIsECjsXPqeNgnSmNP2dg==}
+
+  '@codemirror/search@6.7.3':
+    resolution: {integrity: sha512-pD3bONMUhzkg4+cTpk3mkh3UAveJbZ5fhqPlRhYsP7mgBPEGhyy+8aUvy7Nggsc8MlZMkS1SKGzC7iFGh4YkUw==}
 
   '@codemirror/state@6.7.1':
     resolution: {integrity: sha512-9QzNDgE4EYDnAHfrTlR2lwiPciiOymLtwKK+8yHQzCc7GXhAP9xdEbEJFy2IWB1j9UGUl9BsgMmTo/ImA02T7A==}
@@ -8574,6 +8586,11 @@ packages:
     resolution: {integrity: sha512-LKYU1iAXJXUgAXn9URjiu+MWhyUXHsvfp7mcuYm9dSUKK0/CjtrUwFAxD82/mCWbtLsGjFIad0wIsod4zrTAEQ==}
     engines: {node: '>=0.4'}
 
+  xterm-readline@2.0.0:
+    resolution: {integrity: sha512-6IjNksKacrHr9tZuMQuK193exUBvn3zR/ZCEaicbygT8Q52J6u61wdco6JwWzY+K5A2MBgTk0/j2KtyuKo7yiw==}
+    peerDependencies:
+      '@xterm/xterm': ^5.5.0 || ^6.0.0
+
   xxhash-wasm@1.1.0:
     resolution: {integrity: sha512-147y/6YNh+tlp6nd/2pWq38i9h6mz/EuQ6njIrmW8D1BS5nCqs0P6DG+m6zTGnNz5I+uhZ0SHxBs9BsPrwcKDA==}
 
@@ -9612,6 +9629,12 @@ snapshots:
       style-mod: 4.1.3
 
   '@codemirror/lint@6.9.7':
+    dependencies:
+      '@codemirror/state': 6.7.1
+      '@codemirror/view': 6.43.6
+      crelt: 1.0.7
+
+  '@codemirror/search@6.7.3':
     dependencies:
       '@codemirror/state': 6.7.1
       '@codemirror/view': 6.43.6
@@ -17272,6 +17295,11 @@ snapshots:
   xml-naming@0.1.0: {}
 
   xtend@4.0.2: {}
+
+  xterm-readline@2.0.0(@xterm/xterm@6.0.0):
+    dependencies:
+      '@xterm/xterm': 6.0.0
+      string-width: 4.2.3
 
   xxhash-wasm@1.1.0: {}
 
