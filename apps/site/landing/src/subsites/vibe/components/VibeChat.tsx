@@ -2,6 +2,7 @@
 import { createEffect, createSignal, For, Show } from "solid-js";
 import type { VibeChat } from "../ai/chat";
 import ToolReceiptView from "./ToolReceiptView";
+import { SendIcon } from "../../workbench/icons";
 
 interface Props {
   chat: VibeChat;
@@ -85,7 +86,7 @@ export default function VibeChat(props: Props) {
       </div>
       <div class="flex shrink-0 gap-1.5 border-t border-border p-2">
         <textarea
-          class="min-h-0 flex-1 resize-none rounded-md border border-border bg-transparent px-2 py-1.5 text-[13px] outline-none focus:border-[var(--accent)]"
+          class="min-h-9 flex-1 resize-none rounded-md border border-border bg-transparent px-2 py-2 text-[13px] leading-5 outline-none focus:border-[var(--accent)]"
           rows={2}
           value={input()}
           disabled={!props.canSend}
@@ -100,12 +101,12 @@ export default function VibeChat(props: Props) {
         />
         <button
           type="button"
-          class="shrink-0 self-end rounded-md bg-[var(--accent)] px-3 py-1.5 text-[12px] font-semibold text-white disabled:opacity-40"
+          class="grid size-9 shrink-0 self-end place-items-center rounded-md bg-[var(--accent)] text-white disabled:opacity-40"
           disabled={!props.canSend || props.chat.state.busy || !input().trim()}
           onClick={submit}
           aria-label="Send"
         >
-          Send
+          <SendIcon class="size-4" />
         </button>
       </div>
     </div>

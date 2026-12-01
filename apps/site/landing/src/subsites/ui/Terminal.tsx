@@ -27,10 +27,11 @@ interface ReadlineInternals {
   readKey(input: { inputType: number; data: string[] }): void;
 }
 
-/** Match the bold input treatment the previous hand-rolled line editor used. */
-const boldHighlighter = {
+/** Native terminals do not embolden input; synthesized bold also changes
+   * glyph advance in variable fonts and breaks xterm's cell measurement. */
+const plainHighlighter = {
   highlight(line: string) {
-    return line ? `\x1b[1m${line}\x1b[22m` : line;
+    return line;
   },
   highlightPrompt(prompt: string) {
     return prompt;
@@ -202,9 +203,12 @@ export default function Terminal(props: Props) {
   };
 
   onMount(() => {
+    // Use the platform's fixed-pitch UI font rather than the site variable
+    // font. xterm measures character cells on canvas; variable-width/weight
+    // font instances can report advances that do not match the rendered
+    // glyphs, which shows up as visibly detached characters in input.
     const fontFamily =
-      getComputedStyle(document.documentElement).getPropertyValue("--font-mono").trim() ||
-      '"Geist Mono Variable", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace';
+      'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "DejaVu Sans Mono", monospace';
 
     xterm = new XTerm({
       convertEol: false,
@@ -232,7 +236,7 @@ export default function Terminal(props: Props) {
 
     fitAddon = new FitAddon();
     readline = new Readline();
-    readline.setHighlighter(boldHighlighter);
+    readline.setHighlighter(plainHighlighter);
     readline.setCtrlCHandler(interrupt);
     xterm.loadAddon(fitAddon);
     xterm.loadAddon(readline);
@@ -241,7 +245,7 @@ export default function Terminal(props: Props) {
       const timeout = new Promise((resolve) => setTimeout(resolve, 2000));
       try {
         await Promise.race([
-          Promise.all([document.fonts.load('13px "Geist Mono Variable"'), document.fonts.ready]),
+          Promise.all([document.fonts.ready, document.fonts.ready]),
           timeout,
         ]);
       } catch {

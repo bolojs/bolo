@@ -112,3 +112,27 @@ export const FolderGlyphIcon = svg(
     <path d="M2.5 4c0-.6.4-1 1-1h3l1 1.5h5c.6 0 1 .4 1 1V12c0 .6-.4 1-1 1h-9c-.6 0-1-.4-1-1V4Z" />
   </>,
 );
+
+export const SettingsIcon = svg(
+  <>
+    <circle cx="8" cy="8" r="2.5" />
+    <path d="M8 1.8v1.5M8 12.7v1.5M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M1.8 8h1.5M12.7 8h1.5M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1" />
+  </>,
+);
+export const DownloadIcon = svg(
+  <>
+    <path d="M8 2.5v7m0 0 3-3m-3 3-3-3" />
+    <path d="M3 10.5v3h10v-3" />
+  </>,
+);
+export const SendIcon = svg(
+  <>
+    <path d="M2.5 8 13.5 2.5 10 13.5l-2-4.5-5.5-1Z" />
+    <path d="m8 9 5.5-6.5" />
+  </>,
+);
+export const CodeIcon = svg(
+  <>
+    <path d="m5.5 5-3 3 3 3M10.5 5l3 3-3 3" />
+  </>,
+);

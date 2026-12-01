@@ -78,6 +78,8 @@ export default class VibeSteps {
   }
   @Step("The vibe workspace exposes editor preview and terminal")
   async workspaceExposed() {
+    const toggle = currentPage.locator('[data-workspace-toggle]');
+    if ((await toggle.getAttribute('aria-pressed')) === 'false') await toggle.click();
     await currentPage.waitForSelector('[data-panel="editor"] .cm-editor', { timeout: 15000 });
     await currentPage.waitForSelector('[data-panel="preview"]', { timeout: 15000 });
     await currentPage.waitForSelector('[data-panel="terminal"] .xterm', { timeout: 15000 });
