@@ -182,20 +182,17 @@ export class NextDevServer {
     return importMap ? rewriteBareImports(code, importMap) : code;
   }
 
-  private async serveCompiledPage(rel: string, exec = false): Promise<Response> {
+  private async serveCompiledPage(rel: string, _exec = false): Promise<Response> {
     const relNoExt = rel.replace(/\.js$/, "");
     for (const ext of PAGE_RESOLVE_EXTENSIONS) {
       const filePath = `${this.root}/pages/${relNoExt}${ext}`;
       if (await this.vfs.exists(filePath)) {
         let code = await this.compilePage(filePath);
-        // The ?exec=1 variant resolves bare imports through the project
-        // importmap for server-side execution in contexts that have no
-        // importmap (getStaticProps, API routes). The plain variant keeps
-        // bare imports for browser module resolution via the document
-        // importmap.
-        if (exec) {
-          code = await this.executableCode(code);
-        }
+        // Resolve bare imports through the project importmap for both browser
+        // and host execution. Chrome can use the document importmap, but
+        // WebKit's service-worker-hosted iframe path does not reliably apply
+        // it; server-side rewriting keeps module resolution deterministic.
+        code = await this.executableCode(code);
         return jsResponse(code);
       }
     }
@@ -328,7 +325,7 @@ export class NextDevServer {
   }
 
   /** Serve the generated browser entry that mounts `_app` + the page. */
-  private serveEntry(searchParams: URLSearchParams): Response {
+  private async serveEntry(searchParams: URLSearchParams): Promise<Response> {
     const pageUrl = searchParams.get("page");
     if (!pageUrl) {
       return new Response("entry requires ?page=", { status: 400 });
@@ -350,7 +347,12 @@ export async function boot(pathname, pageProps) {
   root.render(__createElement(App, { Component: Page, pageProps: pageProps ?? {} }));
 }
 `;
-    return jsResponse(source);
+    // WebKit does not consistently apply document importmaps inside the
+    // service-worker-hosted preview iframe. Resolve bare imports into the same
+    // URLs server-side as well; the importmap remains in the document as a
+    // progressive/fallback resolution path.
+    const importMap = await this.importMap();
+    return jsResponse(importMap ? rewriteBareImports(source, importMap) : source);
   }
 
   /** pages/-relative URL path of a source file: `/home/web/pages/a/[id].tsx`

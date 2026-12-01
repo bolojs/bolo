@@ -83,18 +83,6 @@ const FETCH_TIMEOUT_MS = 30_000;
 // is the source of truth for dist-tags. Reduce if stale-version bugs appear.
 const PACKUMENT_CACHE_TTL = 7 * 24 * 60 * 60 * 1000;
 
-// Packages that import `react` internally must be externalized (esm.sh `*` prefix)
-// so the browser re-resolves their `react` import through this importmap's single
-// pinned entry instead of esm.sh bundling its own copy — otherwise invalid-hook-call.
-const REACT_DEPENDENT_PACKAGES = new Set(["react-dom"]);
-
-// esm.sh's `*` external prefix leaves ALL of the package's own bare imports
-// unresolved, not just `react` — react-dom's build also imports `scheduler`
-// verbatim. These peers need their own (non-externalized) importmap entry.
-const EXTERNALIZED_PEER_DEPS: Record<string, string[]> = {
-  "react-dom": ["scheduler"],
-};
-
 // Build-only tooling that must be installed but has no browser-runtime import.
 const BUILD_TOOLING_PACKAGES = new Set(["vite", "typescript", "esbuild"]);
 
@@ -187,15 +175,14 @@ export class PackageManager {
 
     for (const pkg of packages) {
       const [name, version] = this.parsePackageSpecifier(pkg);
-      const external = REACT_DEPENDENT_PACKAGES.has(name);
-      imports[name] = buildEsmShUrl(name, version, external);
-      imports[`${name}/`] = buildEsmShUrl(name, version, external, true);
-
-      for (const peer of EXTERNALIZED_PEER_DEPS[name] ?? []) {
-        if (imports[peer]) continue;
-        const peerVersion = this.readInstalledVersion(peer);
-        imports[peer] = buildEsmShUrl(peer, peerVersion);
-      }
+      // Do not use esm.sh's `*` externalization here: it re-exposes bare
+      // imports inside the CDN module graph, which makes every nested import
+      // depend on browser importmap support. esm.sh's default graph uses
+      // absolute pinned module URLs, so `react-dom` and the top-level `react`
+      // entry resolve to the same underlying module while remaining usable in
+      // engines where importmaps are unavailable or unreliable.
+      imports[name] = buildEsmShUrl(name, version);
+      imports[`${name}/`] = buildEsmShUrl(name, version, false, true);
     }
 
     return { imports };

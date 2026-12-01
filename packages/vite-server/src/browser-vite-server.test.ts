@@ -87,6 +87,29 @@ describe("BrowserViteServer", () => {
     expect(body).toBe("const y = 42;");
   });
 
+  it("rewrites bare imports in .js files through the project importmap", async () => {
+    await vfs.writeFile(
+      "/project/importmap.json",
+      JSON.stringify({
+        imports: {
+          react: "https://esm.sh/react@19",
+          "react-dom/": "https://esm.sh/react-dom@19/",
+        },
+      }),
+    );
+    await vfs.writeFile(
+      "/project/app.js",
+      `import React from "react";\nimport { createRoot } from "react-dom/client";\nconsole.log(React, createRoot);`,
+    );
+    const server = await createServer();
+    const res = await server.transformRequest("http://localhost/app.js");
+
+    const body = await res.text();
+    expect(body).toContain('from "https://esm.sh/react@19"');
+    expect(body).toContain('from "https://esm.sh/react-dom@19/client"');
+    expect(body).not.toContain('from "react-dom/client"');
+  });
+
   it("serves CSS with correct content type", async () => {
     const server = await createServer();
     const res = await server.transformRequest("http://localhost/style.css");

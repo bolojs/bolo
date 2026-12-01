@@ -58,6 +58,20 @@ const useCases: UseCase[] = [
         Four environments, all running in your browser. Pick one and it opens ready to run — no
         signup, no install, no server.
       </p>
+      <div class="browser-notice">
+        <div
+          data-browser-support-notice
+          hidden
+          class="rounded-md border border-[color-mix(in_srgb,var(--accent)_35%,transparent)] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] px-3 py-2 text-[12.5px] text-[color-mix(in_srgb,var(--fg)_88%,transparent)]"
+        >
+          Beta compatibility: bolo works best in Chrome. Other browsers are supported best-effort.
+        </div>
+      </div>
+      <script is:inline>
+        if (!/(Chrome|Chromium)\//.test(navigator.userAgent)) {
+          document.querySelector('[data-browser-support-notice]')?.removeAttribute('hidden');
+        }
+      </script>
     </header>
 
     <ul class="catalog-grid">
@@ -212,6 +226,10 @@ const useCases: UseCase[] = [
 <style>
   .catalog {
     padding-block: 3rem 5rem;
+  }
+  .browser-notice {
+    margin-top: 1rem;
+    max-width: 42rem;
   }
   .catalog-head h1 {
     font-size: clamp(2.25rem, 5vw, 3.75rem);

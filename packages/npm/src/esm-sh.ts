@@ -9,7 +9,10 @@ export const buildEsmShUrl = (
   external = false,
   trailingSlash = false,
 ): string => {
-  const versionPart = version ? `@${version}` : "";
+  // Semver ranges such as ^19 are valid esm.sh specifiers but not valid URL
+  // path characters in WebKit. Percent-encode the range while leaving exact
+  // versions unchanged.
+  const versionPart = version ? `@${encodeURIComponent(version)}` : "";
   const prefix = external ? "*" : "";
   const suffix = trailingSlash ? "/" : "";
   return `https://esm.sh/${prefix}${name}${versionPart}${suffix}`;

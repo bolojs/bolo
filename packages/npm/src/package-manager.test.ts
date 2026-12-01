@@ -36,17 +36,23 @@ describe("PackageManager", () => {
       expect(importMap.imports["@mui/material/"]).toBe("https://esm.sh/@mui/material@5.0.0/");
     });
 
-    it("externalizes react-dom with the esm.sh `*` prefix for a single React singleton", () => {
+    it("keeps react-dom inside esm.sh's absolute dependency graph", () => {
       const importMap = pm.generateImportMap(["react-dom@18.2.0"]);
 
-      expect(importMap.imports["react-dom"]).toBe("https://esm.sh/*react-dom@18.2.0");
-      expect(importMap.imports["react-dom/"]).toBe("https://esm.sh/*react-dom@18.2.0/");
+      expect(importMap.imports["react-dom"]).toBe("https://esm.sh/react-dom@18.2.0");
+      expect(importMap.imports["react-dom/"]).toBe("https://esm.sh/react-dom@18.2.0/");
     });
 
     it("supports jsr: specifier resolution", () => {
       const importMap = pm.generateImportMap(["jsr:@std/assert@1.0.0"]);
 
       expect(importMap.imports["@std/assert"]).toBe("https://esm.sh/@std/assert@1.0.0");
+    });
+
+    it("percent-encodes semver ranges so WebKit accepts the importmap URL", () => {
+      const importMap = pm.generateImportMap(["react@^19.2.0"]);
+
+      expect(importMap.imports.react).toBe("https://esm.sh/react@%5E19.2.0");
     });
   });
 

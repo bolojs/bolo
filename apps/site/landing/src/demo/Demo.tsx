@@ -1,6 +1,6 @@
 /** @jsxImportSource solid-js */
 import "./client-globals";
-import { createSignal, onMount } from "solid-js";
+import { createSignal, onMount, Show } from "solid-js";
 import { Shimmer } from "@shimmer-from-structure/solid";
 import { boot, type BrowserContainer, type ReplResult } from "@bolojs/runtime";
 import { getLogger } from "@bolojs/log/browser";
@@ -52,8 +52,15 @@ interface Props {
   e2e?: boolean;
 }
 
+/** Chromium-engine detection, not brand detection: Chrome on iOS is still
+ * WebKit, while desktop Edge/Brave/Opera use the Chromium engine we target. */
+const isChromiumEngine = () =>
+  /Chrome\//.test(navigator.userAgent) || /Chromium\//.test(navigator.userAgent);
+
 export default function Demo(props: Props = {}) {
-  const e2eMode = props.e2e ?? (typeof location !== "undefined" && new URLSearchParams(location.search).has("e2e"));
+  const e2eMode =
+    props.e2e ??
+    (typeof location !== "undefined" && new URLSearchParams(location.search).has("e2e"));
   const [bootState, setBootState] = createSignal<BootState>("booting");
   const [lines, setLines] = createSignal<string[]>([]);
   const [activeScenario, setActiveScenario] = createSignal<Scenario>(defaultScenario);
@@ -149,7 +156,7 @@ export default function Demo(props: Props = {}) {
   const enterRepl = async () => {
     if (!container) return;
     await container.startRepl();
-    appendLine("\r\n\x1b[2mWelcome to Node.js REPL. Type \".exit\" to leave.\x1b[0m\r\n");
+    appendLine('\r\n\x1b[2mWelcome to Node.js REPL. Type ".exit" to leave.\x1b[0m\r\n');
     setReplActive(true);
   };
 
@@ -197,7 +204,11 @@ export default function Demo(props: Props = {}) {
   return (
     <div class="demo-shell flex h-full min-h-0 flex-col gap-2 overflow-hidden">
       <div class="flex shrink-0 items-center justify-between rounded-xl border border-border bg-[var(--surface-2)] px-3 py-1.5">
-        <ScenarioPicker active={activeScenario()} disabled={bootState() !== "ready"} onSelect={bootScenario} />
+        <ScenarioPicker
+          active={activeScenario()}
+          disabled={bootState() !== "ready"}
+          onSelect={bootScenario}
+        />
       </div>
 
       <section
@@ -215,13 +226,20 @@ export default function Demo(props: Props = {}) {
             <Editor value={source()} onChange={setSource} />
           </Shimmer>
         </div>
-        <div class="min-h-0 flex-1 overflow-hidden" classList={{ hidden: activeTab() !== "preview" }}>
+        <div
+          class="min-h-0 flex-1 overflow-hidden"
+          classList={{ hidden: activeTab() !== "preview" }}
+        >
           <Preview url={previewUrl()} />
         </div>
       </section>
 
       <div class="shrink-0">
-        <ChipMarquee actions={activeScenario().quickActions} disabled={bootState() !== "ready"} onRun={pasteCommand} />
+        <ChipMarquee
+          actions={activeScenario().quickActions}
+          disabled={bootState() !== "ready"}
+          onRun={pasteCommand}
+        />
       </div>
 
       <section
@@ -241,9 +259,24 @@ export default function Demo(props: Props = {}) {
         </Shimmer>
       </section>
 
-      <div class="flex shrink-0 items-center justify-end gap-2 text-[12px] leading-none text-muted" data-boot-state={bootState()}>
-        <span class={`size-2 rounded-full transition-colors duration-500 ${statusDotStyles[bootState()]}`} />
-        <span>{statusLabels[bootState()]}</span>
+      <div
+        class="flex shrink-0 items-center justify-between gap-3 text-[12px] leading-none text-muted"
+        data-boot-state={bootState()}
+      >
+        <Show when={!isChromiumEngine()}>
+          <div
+            data-browser-support-notice
+            class="rounded-md border border-[color-mix(in_srgb,var(--accent)_35%,transparent)] bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] px-2 py-1 text-[11px] text-[color-mix(in_srgb,var(--fg)_88%,transparent)]"
+          >
+            Beta compatibility: bolo works best in Chrome. Other browsers are supported best-effort.
+          </div>
+        </Show>
+        <span class="ml-auto flex items-center gap-2">
+          <span
+            class={`size-2 rounded-full transition-colors duration-500 ${statusDotStyles[bootState()]}`}
+          />
+          <span>{statusLabels[bootState()]}</span>
+        </span>
       </div>
     </div>
   );
