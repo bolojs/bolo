@@ -319,7 +319,7 @@ export default function WorkbenchShell(props: WorkbenchShellProps) {
       data-panels={props.panels.join(" ")}
       data-boot-state={props.bootState}
       data-chrome={props.chrome ?? "default"}
-      style={ide() ? IDE_VARS : undefined}
+      style={ide() ? (props.styleVars ?? IDE_VARS) : props.styleVars}
       class={`relative flex h-full min-h-0 flex-col overflow-hidden bg-[var(--surface-2)] text-[var(--fg)] ${
         props.framed === false ? "" : "rounded-xl border border-border"
       }`}

@@ -28,15 +28,11 @@ export default function RequestEditor(props: Props) {
     <button
       type="button"
       data-request-section={id}
-      class={`border-b-2 px-3 py-2 text-[11.5px] transition-colors ${
-        section() === id
-          ? "border-[var(--accent)] text-[var(--fg)]"
-          : "border-transparent text-muted hover:text-[var(--fg)]"
-      }`}
+      class={`tab h-9 px-3 text-[11.5px] font-medium ${section() === id ? "tab-active text-primary" : "text-base-content/55 hover:text-base-content"}`}
       onClick={() => setSection(id)}
     >
       {label}
-      {count > 0 ? <span class="ml-1 text-[10px] text-muted">{count}</span> : null}
+      {count > 0 ? <span class="ml-1 text-[10px] text-base-content/45">{count}</span> : null}
     </button>
   );
 
@@ -51,37 +47,39 @@ export default function RequestEditor(props: Props) {
         }
       }}
     >
-      <div class="flex h-11 shrink-0 items-center gap-2 border-b border-border px-3">
-        <select
-          data-testid="method"
-          aria-label="HTTP method"
-          value={props.draft.method}
-          onChange={(e) => props.onPatch({ method: e.currentTarget.value })}
-          class={`h-7 rounded border border-border px-2 font-mono text-[11px] font-semibold outline-none ${methodTone(props.draft.method)}`}
-        >
-          {METHODS.map((method) => (
-            <option value={method}>{method}</option>
-          ))}
-        </select>
-        <div class="flex h-7 min-w-0 flex-1 items-center overflow-hidden rounded border border-border bg-[var(--surface)] focus-within:border-[var(--accent)]">
-          <span class="hidden shrink-0 border-r border-border px-2 font-mono text-[10.5px] text-muted md:inline">
-            virtual:8787
-          </span>
-          <input
-            data-testid="url"
-            aria-label="Request path"
-            value={props.draft.path}
-            onInput={(e) => props.onPatch({ path: e.currentTarget.value })}
-            spellcheck={false}
-            class="min-w-0 flex-1 bg-transparent px-2 font-mono text-[12px] outline-none"
-          />
+      <div class="flex h-11 shrink-0 items-center gap-2 border-b border-base-content/10 px-3">
+        <div class="join flex min-w-0 flex-1 items-center">
+          <select
+            data-testid="method"
+            aria-label="HTTP method"
+            value={props.draft.method}
+            onChange={(e) => props.onPatch({ method: e.currentTarget.value })}
+            class={`select select-sm join-item h-8 min-h-8 w-[92px] rounded-l-md rounded-r-none border-base-content/15 bg-base-200 px-2 font-mono text-[11px] font-bold focus:border-primary ${methodTone(props.draft.method)}`}
+          >
+            {METHODS.map((method) => (
+              <option value={method}>{method}</option>
+            ))}
+          </select>
+          <div class="input input-bordered input-sm join-item flex h-8 min-h-8 min-w-0 flex-1 items-center overflow-hidden rounded-l-none rounded-r-md border-base-content/15 bg-base-200 p-0 focus-within:border-primary">
+            <span class="hidden h-full shrink-0 items-center border-r border-base-content/10 px-2 font-mono text-[10.5px] text-base-content/45 md:flex">
+              virtual:8787
+            </span>
+            <input
+              data-testid="url"
+              aria-label="Request path"
+              value={props.draft.path}
+              onInput={(e) => props.onPatch({ path: e.currentTarget.value })}
+              spellcheck={false}
+              class="min-w-0 flex-1 border-0 bg-transparent px-2 font-mono text-[12px] outline-none"
+            />
+          </div>
         </div>
         <button
           type="button"
           data-testid="send"
           disabled={props.disabled || props.sending}
           onClick={props.onSend}
-          class="h-7 rounded bg-[var(--accent)] px-4 text-[12px] font-semibold text-white transition-opacity disabled:opacity-45"
+          class="btn btn-primary btn-sm h-8 min-h-8 rounded-md px-4 text-[12px] font-semibold shadow-none"
         >
           {props.sending ? "Sending…" : "Send"}
         </button>
@@ -91,18 +89,20 @@ export default function RequestEditor(props: Props) {
             data-testid="edit-handler"
             title="Edit the route handler backing this request"
             onClick={() => props.onEditHandler?.()}
-            class="h-7 rounded border border-border px-2 text-[11px] text-muted transition-colors hover:text-[var(--fg)]"
+            class="btn btn-ghost btn-sm h-8 min-h-8 rounded-md px-2 text-[11px] text-base-content/60"
           >
             Handler
           </button>
         </Show>
       </div>
 
-      <div class="flex shrink-0 items-center border-b border-border px-2">
+      <div class="tabs tabs-border flex shrink-0 items-center border-b border-base-content/10 px-2">
         {tabButton("params", "Params", props.draft.params.filter((p) => p.key).length)}
         {tabButton("headers", "Headers", props.draft.headers.filter((h) => h.key).length)}
         {tabButton("body", "Body", props.draft.bodyType === "none" ? 0 : 1)}
-        <span class="ml-auto hidden pr-2 text-[10.5px] text-muted lg:inline">Ctrl+Enter sends</span>
+        <span class="ml-auto hidden pr-2 text-[10.5px] text-base-content/40 lg:inline">
+          Ctrl+Enter sends
+        </span>
       </div>
 
       <div class="min-h-0 flex-1 overflow-hidden">
@@ -128,16 +128,16 @@ export default function RequestEditor(props: Props) {
         </Show>
         <Show when={section() === "body"}>
           <div class="flex h-full min-h-0 flex-col">
-            <div class="flex h-9 shrink-0 items-center gap-1 border-b border-border px-2">
+            <div class="join flex h-9 shrink-0 items-center gap-1 border-b border-base-content/10 px-2">
               <For each={["none", "json", "text"] as const}>
                 {(type) => (
                   <button
                     type="button"
                     data-body-type={type}
-                    class={`rounded px-2 py-1 text-[11px] capitalize transition-colors ${
+                    class={`btn btn-xs join-item rounded-md border-0 text-[11px] capitalize shadow-none ${
                       props.draft.bodyType === type
-                        ? "bg-[var(--accent-dim)] text-[var(--fg)]"
-                        : "text-muted hover:text-[var(--fg)]"
+                        ? "btn-primary"
+                        : "btn-ghost text-base-content/55"
                     }`}
                     onClick={() => props.onPatch({ bodyType: type })}
                   >
@@ -149,7 +149,7 @@ export default function RequestEditor(props: Props) {
             <Show
               when={props.draft.bodyType !== "none"}
               fallback={
-                <div class="grid flex-1 place-items-center text-[12px] text-muted">
+                <div class="grid flex-1 place-items-center text-[12px] text-base-content/45">
                   This request does not have a body
                 </div>
               }
@@ -162,7 +162,7 @@ export default function RequestEditor(props: Props) {
                   props.draft.bodyType === "json" ? '{\n  "name": "example"\n}' : "Request body"
                 }
                 spellcheck={false}
-                class="min-h-0 flex-1 resize-none bg-transparent p-3 font-mono text-[12px] leading-5 outline-none placeholder:text-muted"
+                class="textarea textarea-bordered m-2 min-h-0 flex-1 resize-none rounded-md border-base-content/15 bg-base-200 p-3 font-mono text-[12px] leading-5 outline-none placeholder:text-base-content/35 focus:border-primary"
               />
             </Show>
           </div>

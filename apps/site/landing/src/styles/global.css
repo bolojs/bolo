@@ -1,4 +1,53 @@
 @import "../../../shared/tokens.css";
+@plugin "daisyui";
+
+/* API-workbench daisyUI theme. The palette is derived from Tetiva's
+   shadcn-style "Midnight Gopher" theme and voleeo's dense dark base16 shell:
+   violet is the primary action color; blue/green/orange/red remain semantic
+   method and status colors rather than VSCode syntax colors. */
+@plugin "daisyui/theme" {
+  name: "api-dark";
+  themecontroller: false;
+  color-scheme: dark;
+  --color-base-100: #0f1117;
+  --color-base-200: #161922;
+  --color-base-300: #1e2028;
+  --color-base-content: #e1e4e8;
+  --color-primary: #6c5ce7;
+  --color-primary-content: #ffffff;
+  --color-secondary: #262830;
+  --color-secondary-content: #e1e4e8;
+  --color-accent: #7c8cff;
+  --color-accent-content: #08090a;
+  --color-neutral: #1e2028;
+  --color-neutral-content: #8b949e;
+  --color-info: #36bffa;
+  --color-info-content: #071018;
+  --color-success: #2dd4a0;
+  --color-success-content: #07120e;
+  --color-warning: #f79009;
+  --color-warning-content: #171008;
+  --color-error: #f04438;
+  --color-error-content: #fff1f0;
+  --radius-selector: 0.375rem;
+  --radius-field: 0.375rem;
+  --radius-box: 0.5rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@theme {
+  --color-method-get: #61affe;
+  --color-method-post: #49cc90;
+  --color-method-put: #fca130;
+  --color-method-patch: #50e3c2;
+  --color-method-delete: #f93e3e;
+  --color-method-head: #a78bfa;
+  --color-method-options: #36bffa;
+}
 
 /* Demo-local tokens, light "digital paper" default. */
 :root {
@@ -169,4 +218,3 @@
     border: 0;
   }
 }
-

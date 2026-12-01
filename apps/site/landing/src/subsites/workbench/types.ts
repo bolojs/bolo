@@ -91,6 +91,8 @@ export interface WorkbenchShellProps {
   titlebar?: WorkbenchTitlebar;
   /** "ide" applies the dense dark workbench treatment without changing host-page themes. */
   chrome?: "default" | "ide";
+  /** Semicolon-separated custom properties overriding the shell's built-in IDE palette. */
+  styleVars?: string;
   /** Set false when the shell is embedded inside an already-framed product layout. */
   framed?: boolean;
   /** Defaults to visible; agent-centric layouts can start with it collapsed. */

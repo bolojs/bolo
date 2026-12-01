@@ -42,6 +42,7 @@
     "@xterm/xterm": "^6.0.0",
     "ai": "^7.0.31",
     "astro": "^7.1.0",
+    "daisyui": "^5.8.3",
     "fflate": "^0.8.2",
     "motion": "^12.42.2",
     "phosphor-icons-astro": "^2.1.1-17042025",

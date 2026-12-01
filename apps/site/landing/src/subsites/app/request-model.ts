@@ -77,15 +77,20 @@ export const paramsFromPath = (path: string): KeyValueRow[] => {
 export const methodTone = (method: string): string => {
   switch (method) {
     case "GET":
-      return "text-[#4ec9b0] bg-[rgba(78,201,176,0.12)]";
+      return "text-method-get bg-method-get/10";
     case "POST":
-      return "text-[#dcdcaa] bg-[rgba(220,220,170,0.12)]";
+      return "text-method-post bg-method-post/10";
     case "PUT":
+      return "text-method-put bg-method-put/10";
     case "PATCH":
-      return "text-[#569cd6] bg-[rgba(86,156,214,0.14)]";
+      return "text-method-patch bg-method-patch/10";
     case "DELETE":
-      return "text-[#f14c4c] bg-[rgba(241,76,76,0.12)]";
+      return "text-method-delete bg-method-delete/10";
+    case "HEAD":
+      return "text-method-head bg-method-head/10";
+    case "OPTIONS":
+      return "text-method-options bg-method-options/10";
     default:
-      return "text-muted bg-[color-mix(in_srgb,var(--fg)_8%,transparent)]";
+      return "text-base-content/60 bg-base-content/8";
   }
 };
