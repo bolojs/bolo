@@ -492,6 +492,8 @@ export default function VibeWorkbench() {
   return (
     <div
       data-vibe-root
+      data-subsite="vibe"
+      data-boot-state={bootState()}
       data-chrome="ide"
       style={VIBE_VARS}
       class="flex h-full min-h-0 overflow-hidden rounded-xl border border-border bg-[var(--surface-2)] text-[var(--fg)]"
