@@ -439,6 +439,25 @@ export default function AppWorkbench() {
 
   onMount(() => {
     installSwErrorTracking();
+    const samples: RequestDraft[] = [
+      newDraft({
+        id: "sample:httpbin-get",
+        name: "httpbin GET",
+        method: "GET",
+        path: "https://httpbin.org/get?source=bolo",
+      }),
+      newDraft({
+        id: "sample:httpbin-post",
+        name: "httpbin POST",
+        method: "POST",
+        path: "https://httpbin.org/post",
+        bodyType: "json",
+        body: JSON.stringify({ source: "bolo", runtime: "browser" }, null, 2),
+      }),
+    ];
+    for (const sample of samples) {
+      if (!drafts[sample.id]) setDrafts(sample.id, sample);
+    }
     appendTerm(
       "\x1b[2mBackend workspace terminal — node, npm, npx and git share the routes' VFS.\x1b[0m\r\n",
     );

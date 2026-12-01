@@ -1,6 +1,6 @@
 /** @jsxImportSource solid-js */
 import "../../../demo/client-globals";
-import { createSignal, getOwner, onCleanup, onMount, runWithOwner } from "solid-js";
+import { createSignal, getOwner, onCleanup, onMount, runWithOwner, Show } from "solid-js";
 import type { JSX } from "solid-js";
 import { getLogger } from "@bolojs/log/browser";
 import type { BrowserContainer, ReplResult } from "@bolojs/runtime";
@@ -26,6 +26,7 @@ import SearchPanel from "../../ide/SearchPanel";
 import { listProjectFiles } from "../../ide/project-files";
 import { vibeStarterTree } from "../scaffold";
 import VibeApp from "./VibeApp";
+import { CodeIcon } from "../../workbench/icons";
 
 declare global {
   var __preferLocalRolldown: boolean | undefined;
@@ -77,6 +78,7 @@ const codeTabId = (path: string) => `code:${path}`;
 export default function VibeWorkbench() {
   const [bootState, setBootState] = createSignal<BootState>("booting");
   const [bootError, setBootError] = createSignal<string | null>(null);
+  const [workspaceVisible, setWorkspaceVisible] = createSignal(false);
   const [previewUrl, setPreviewUrl] = createSignal<string | null>(null);
   const [documents, setDocuments] = createSignal<EditorDocument[]>([]);
   const [lines, setLines] = createSignal<string[]>([]);
@@ -490,6 +492,8 @@ export default function VibeWorkbench() {
   return (
     <div
       data-vibe-root
+      data-subsite="vibe"
+      data-boot-state={bootState()}
       data-chrome="ide"
       style={VIBE_VARS}
       class="flex h-full min-h-0 overflow-hidden rounded-xl border border-border bg-[var(--surface-2)] text-[var(--fg)]"
@@ -497,26 +501,50 @@ export default function VibeWorkbench() {
       <aside class="flex w-[350px] shrink-0 flex-col overflow-hidden border-r border-border bg-[var(--surface)] xl:w-[380px]">
         {chatPane()}
       </aside>
-      <div class="min-w-0 flex-1 overflow-hidden">
-        <WorkbenchShell
-          subsite="vibe"
-          chrome="ide"
-          framed={false}
-          sidebarInitiallyVisible={false}
-          panels={["chat", "file-tree", "editor", "preview", "terminal"]}
-          bootState={bootState()}
-          titlebar={{
-            title: "Vibe project",
-            subtitle: "agent + live workspace",
-            renderCenter: quickOpenButton,
-          }}
-          sidebar={[explorerView, searchView]}
-          tabs={tabs}
-          right={{ id: "preview", title: "Preview", render: () => <Preview url={previewUrl()} /> }}
-          bottom={bottomPanels}
-          status={statusItems}
-          placeholder={bootState() === "ready" ? null : bootPlaceholder()}
-        />
+      <div class="relative min-w-0 flex-1 overflow-hidden">
+        <Show
+          when={workspaceVisible()}
+          fallback={
+            <div data-preview-first class="h-full min-h-0 bg-[var(--surface-2)]">
+              <Preview url={previewUrl()} />
+            </div>
+          }
+        >
+          <WorkbenchShell
+            subsite="vibe"
+            chrome="ide"
+            framed={false}
+            sidebarInitiallyVisible={false}
+            panels={["chat", "file-tree", "editor", "preview", "terminal"]}
+            bootState={bootState()}
+            titlebar={{
+              title: "Vibe project",
+              subtitle: "agent + live workspace",
+              renderCenter: quickOpenButton,
+            }}
+            sidebar={[explorerView, searchView]}
+            tabs={tabs}
+            right={{
+              id: "preview",
+              title: "Preview",
+              render: () => <Preview url={previewUrl()} />,
+            }}
+            bottom={bottomPanels}
+            status={statusItems}
+            placeholder={bootState() === "ready" ? null : bootPlaceholder()}
+          />
+        </Show>
+        <button
+          type="button"
+          data-workspace-toggle
+          aria-pressed={workspaceVisible()}
+          title={workspaceVisible() ? "Back to preview" : "Show code workspace"}
+          class="absolute right-3 top-3 z-20 flex h-8 items-center gap-1.5 rounded-md border border-border bg-[var(--surface)] px-2.5 text-[11.5px] font-medium text-muted shadow-sm transition-colors hover:text-[var(--fg)]"
+          onClick={() => setWorkspaceVisible((visible) => !visible)}
+        >
+          <CodeIcon class="size-3.5" />
+          {workspaceVisible() ? "Preview" : "Code"}
+        </button>
       </div>
     </div>
   );

@@ -63,9 +63,7 @@ export default function TabStrip(props: Props) {
                 <button
                   type="button"
                   aria-label={`Close ${tab.title}`}
-                  class={`ml-1 flex size-5 shrink-0 items-center justify-center rounded text-muted transition-opacity hover:bg-[color-mix(in_srgb,var(--fg)_10%,transparent)] hover:text-[var(--fg)] ${
-                    isDirty(tab) ? "opacity-0 group-hover/tab:opacity-100" : "opacity-70"
-                  }`}
+                  class="ml-1 flex size-5 shrink-0 items-center justify-center rounded text-muted opacity-100 transition-colors hover:bg-[color-mix(in_srgb,var(--fg)_10%,transparent)] hover:text-[var(--fg)]"
                   onClick={() => props.onClose(tab.id)}
                 >
                   <CloseIcon class="size-3" />

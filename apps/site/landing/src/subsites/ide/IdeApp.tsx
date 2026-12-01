@@ -74,6 +74,7 @@ export default function IdeApp() {
   const [bootState, setBootState] = createSignal<BootState>("booting");
   const [projectState, setProjectState] = createSignal<ProjectState>("picking");
   const [bootError, setBootError] = createSignal<string | null>(null);
+  const [installStep, setInstallStep] = createSignal("writing project files");
   const [previewUrl, setPreviewUrl] = createSignal<string | null>(null);
   const [documents, setDocuments] = createSignal<EditorDocument[]>([]);
   const [lines, setLines] = createSignal<string[]>([]);
@@ -267,6 +268,7 @@ export default function IdeApp() {
       setBootError(null);
       setTemplateName(template.name);
       setProjectState("installing");
+      setInstallStep("writing project files");
       appendLine(`\x1b[2mCreating project from template: ${template.name}\x1b[0m\r\n`);
       await container.mount(templateToTree(template.files));
       stopProjectWatch ??= getBootedVfs().watch("**", () => {
@@ -275,11 +277,14 @@ export default function IdeApp() {
       }).close;
       await refreshProjectFiles();
       await openFile(`${container.workdir}/${template.entry}`).catch(() => {});
+      setInstallStep("installing npm dependencies");
       const installExit = await runCommand("npm", ["install"], true);
       if (installExit !== 0) throw new Error(`npm install exited with code ${installExit}`);
+      setInstallStep("starting the dev server");
       const previewServers = await startPreviewServers(getBootedVfs(), rootPath());
       if (template.kind === "vite") await runCommand("npm", ["run", "dev"], true);
       else appendLine("\x1b[2mNext dev server mounted at /__next/\x1b[0m\r\n");
+      setInstallStep("waiting for the first preview render");
       setPreviewUrl(await waitForPreview(previewServers, template.previewBase));
       appendLine(
         "\x1b[2mReady. Try editing the open file, Ctrl+P quick open, or `node src/App.tsx` in the terminal.\x1b[0m\r\n",
@@ -370,6 +375,54 @@ export default function IdeApp() {
       </div>
     </div>
   );
+
+  const installingPanel = () => {
+    const steps = [
+      "writing project files",
+      "installing npm dependencies",
+      "starting the dev server",
+      "waiting for the first preview render",
+    ];
+    const activeIndex = () => Math.max(0, steps.indexOf(installStep()));
+    return (
+      <div data-panel="ide-installing" class="grid h-full place-items-center overflow-auto p-8">
+        <div class="w-full max-w-md rounded-lg border border-border bg-[var(--surface)] p-5">
+          <div class="flex items-center gap-3">
+            <span class="size-4 animate-spin rounded-full border-2 border-[var(--accent)] border-t-transparent" />
+            <div>
+              <h2 class="text-[15px] font-semibold text-[var(--fg)]">
+                Preparing {templateName() ?? "the project"}
+              </h2>
+              <p class="mt-0.5 text-[12px] text-muted">
+                The first run installs packages and boots the dev server inside the browser.
+              </p>
+            </div>
+          </div>
+          <div class="mt-5 space-y-2.5">
+            {steps.map((step, index) => (
+              <div class="flex items-center gap-2.5 text-[12px]">
+                <span
+                  class={`size-2 rounded-full ${
+                    index < activeIndex()
+                      ? "bg-[var(--success)]"
+                      : index === activeIndex()
+                        ? "animate-pulse bg-[var(--accent)]"
+                        : "bg-muted opacity-35"
+                  }`}
+                />
+                <span class={index <= activeIndex() ? "text-[var(--fg)]" : "text-muted opacity-55"}>
+                  {step}
+                </span>
+              </div>
+            ))}
+          </div>
+          <p class="mt-5 rounded border border-border bg-[var(--surface-2)] px-3 py-2 font-mono text-[11px] text-muted">
+            {installStep()}…
+          </p>
+        </div>
+      </div>
+    );
+  };
 
   const errorPanel = () => (
     <div data-panel="ide-error" class="grid h-full place-items-center p-8">
@@ -559,7 +612,15 @@ export default function IdeApp() {
       right={{ id: "preview", title: "Preview", render: () => <Preview url={previewUrl()} /> }}
       bottom={bottomPanels}
       status={statusItems}
-      placeholder={picking() ? templatePicker() : errored() ? errorPanel() : null}
+      placeholder={
+        picking()
+          ? templatePicker()
+          : projectState() === "installing"
+            ? installingPanel()
+            : errored()
+              ? errorPanel()
+              : null
+      }
     />
   );
 }

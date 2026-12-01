@@ -25,6 +25,7 @@ import { joinShellArgs, splitShellArgs } from "./shell-words.js";
 import { superviseRun } from "./supervise-run.js";
 import { NodeProcess } from "./node-process.js";
 import { DEFAULT_SAB_BYTES } from "./sync-channel.js";
+import { snapshotEnv } from "./env-snapshot.js";
 import type { SyncServer } from "./sync-channel.js";
 
 declare global {
@@ -717,7 +718,7 @@ export class ShellService {
       code,
       filename,
       args: [...(spec.args ?? [])],
-      env: spec.env,
+      env: spec.env ? snapshotEnv(spec.env) : undefined,
       cwd: spec.cwd ?? this.cwd,
       thread: { workerData: spec.workerData, threadId: spec.threadId },
     });

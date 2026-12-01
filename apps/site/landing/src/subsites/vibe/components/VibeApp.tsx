@@ -15,6 +15,7 @@ import { deleteProjectSnapshot } from "../persist";
 import { exportProjectZip } from "../exportZip";
 import VibeChat from "./VibeChat";
 import ConfigDialog, { type VibeConfig } from "./ConfigDialog";
+import { DownloadIcon, ReloadIcon, SettingsIcon } from "../../workbench/icons";
 
 interface Props {
   getContainer: () => BrowserContainer | undefined;
@@ -99,7 +100,7 @@ export default function VibeApp(props: Props) {
           onClick={() => setConfigOpen(true)}
           data-testid="open-config"
         >
-          ⚙
+          <SettingsIcon class="size-4" />
         </button>
         <button
           type="button"
@@ -109,7 +110,7 @@ export default function VibeApp(props: Props) {
           disabled={!props.ready}
           onClick={() => void handleExport()}
         >
-          ⇩
+          <DownloadIcon class="size-4" />
         </button>
         <button
           type="button"
@@ -118,7 +119,7 @@ export default function VibeApp(props: Props) {
           class="grid size-7 place-items-center rounded text-muted transition-colors hover:bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] hover:text-[var(--danger)]"
           onClick={() => void handleReset()}
         >
-          ↺
+          <ReloadIcon class="size-4" />
         </button>
       </div>
       <div
