@@ -726,3 +726,143 @@
   align-items: center;
   gap: 14px;
 }
+
+/* ---------- examples ---------- */
+
+.ewrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 116px 44px 40px;
+}
+.ehead h1 {
+  font-family: var(--font-display);
+  font-weight: 560;
+  letter-spacing: -0.045em;
+  font-size: 56px;
+}
+.ehead p {
+  margin-top: 12px;
+  font-size: 16px;
+  max-width: 52ch;
+  line-height: 1.55;
+  color: var(--color-muted);
+}
+.filters {
+  margin-top: 28px;
+  display: flex;
+  gap: 8px;
+}
+.filter-chip {
+  height: 34px;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--color-line);
+  font-size: 13px;
+  color: var(--color-muted);
+  background: var(--color-surface);
+  cursor: pointer;
+  transition:
+    background 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease;
+}
+.filter-chip.is-on {
+  background: var(--color-ink);
+  color: var(--color-ground);
+  border-color: var(--color-ink);
+}
+.ecards {
+  margin-top: 26px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+.ecard {
+  border: 1px solid var(--color-line);
+  border-radius: 22px;
+  background: var(--color-surface);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition:
+    border-color 0.2s,
+    transform 0.25s cubic-bezier(0.19, 1, 0.22, 1),
+    box-shadow 0.25s;
+}
+.ecard:hover {
+  border-color: #d3ccbf;
+  transform: translateY(-2px);
+  box-shadow: 0 24px 50px -40px rgba(26, 26, 26, 0.35);
+}
+.ecard .snip {
+  height: 118px;
+  margin: 10px 10px 0;
+  border-radius: 14px;
+  background: var(--color-ground);
+  border: 1px solid var(--color-line);
+  padding: 12px 14px;
+  font: 11.5px/1.75 var(--font-code);
+  white-space: pre;
+  overflow: hidden;
+  color: var(--color-ink);
+}
+.ecard .eb {
+  padding: 16px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.ecard h3 {
+  font-size: 18px;
+  font-weight: 560;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ecard h3 svg {
+  width: 17px;
+  height: 17px;
+}
+.ecard p {
+  margin-top: 6px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--color-muted);
+}
+.ecard .row {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ecard .run {
+  font: 550 12.5px var(--font-code);
+  color: var(--color-ink);
+}
+.ecard .run::before {
+  content: "\203A  ";
+  color: var(--color-accent);
+}
+.ecard .open {
+  font-size: 13px;
+  font-weight: 560;
+  color: var(--color-accent-ink);
+}
+@media (max-width: 960px) {
+  .ecards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 720px) {
+  .ewrap {
+    padding: 130px 20px 40px;
+  }
+  .ehead h1 {
+    font-size: 42px;
+  }
+  .ecards {
+    grid-template-columns: 1fr;
+  }
+}
