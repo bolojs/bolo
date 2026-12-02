@@ -273,9 +273,32 @@ export const createModuleShim = (options: ModuleShimOptions) => {
    * `require`/`module`/`__filename`/`__dirname`, and the exports are cached
    * by path so a second require returns the same object.
    */
-  const compileCjsModule = (path: string): unknown => {
+  /**
+   * Node canonicalizes module paths through realpath before resolution —
+   * this is what makes pnpm-style symlinked stores work: a package linked at
+   * `node_modules/vue` whose real location is `.store/vue@x/node_modules/vue`
+   * resolves its own dependencies from the store's inner node_modules, not
+   * from the symlink's ancestors. preserve-symlinks is off by default in
+   * Node, and the browser runtime follows the default.
+   */
+  const canonicalize = (path: string): string => {
+    try {
+      return vfs.hot.realpathSync(path) as string;
+    } catch {
+      return path;
+    }
+  };
+
+  const compileCjsModule = (pathArg: string): unknown => {
+    const path = canonicalize(pathArg);
     const cached = moduleCache.get(path);
     if (cached) return cached.exports;
+    // JSON modules are data, not wrapped source — Node parses them directly.
+    if (path.endsWith(".json")) {
+      const json = JSON.parse(vfs.hot.readFileSync(path, "utf8") as string) as unknown;
+      moduleCache.set(path, { exports: json });
+      return json;
+    }
     const source = vfs.hot.readFileSync(path, "utf8") as string;
     const module = { id: path, filename: path, exports: {} as unknown, loaded: false };
     moduleCache.set(path, module);
@@ -409,7 +432,7 @@ export const createModuleShim = (options: ModuleShimOptions) => {
         // toolchain plugins (e.g. @vitejs/plugin-vue resolving
         // `vue/compiler-sfc`) probe dependency presence this way.
         const pkgEntry = resolveBarePackageEntry(specifier, filename);
-        if (pkgEntry !== undefined) return pkgEntry;
+        if (pkgEntry !== undefined) return canonicalize(pkgEntry);
         throw new Error(`Cannot find module "${specifier}" (resolved from "${filename}")`);
       },
       { paths: (_request: string): string[] | null => null },
