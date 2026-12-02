@@ -32,12 +32,13 @@ const requireFromApp = createRequire(import.meta.url);
 // Resolved from wasm-registry's scope (it owns the dependency); the pnpm
 // store path changes with the installed version, so resolve it at
 // config-load time rather than hardcoding it.
+// The external browser build must match the rolldown ABI expected by the
+// upstream Vite package executed inside the container (vite 8.x uses rolldown
+// 1.1.x). wasm-registry itself intentionally tracks a newer @rolldown/browser
+// for bolo's own bundler, so the harness carries an explicit versioned alias
+// rather than accidentally coupling the two independent runtime planes.
 const rolldownBrowserDist = path.join(
-  path.dirname(
-    createRequire(
-      fileURLToPath(new URL("../../packages/wasm-registry/package.json", import.meta.url)),
-    ).resolve("@rolldown/browser/package.json"),
-  ),
+  path.dirname(requireFromApp.resolve("@rolldown/browser-vite/package.json")),
   "dist",
 );
 
@@ -76,12 +77,16 @@ const browserChainRewrite = (): Plugin => ({
     if (!id.includes("@rolldown/browser/dist")) return null;
     let out = code;
     const bare = id.split("?")[0];
-    if (bare.endsWith("shared/parse-BOsKGaik.mjs")) {
+    if (id.includes("/dist/shared/") || /rolldown-binding\.wasi\.cjs/.test(out)) {
+      // Browser entrypoints reuse hash-shared chunks whose imports still point
+      // at the napi CJS binding. Rewrite every such relative import, regardless
+      // of the version-specific chunk hash, to the WASI browser binding.
       out = out.replace(
-        /from "\.\.\/rolldown-binding\.wasi\.cjs"/,
+        /from (["'])\.\.\/rolldown-binding\.wasi\.cjs\1/g,
         'from "../rolldown-binding.wasi-browser.js"',
       );
-    } else if (bare.endsWith("utils-index.browser.mjs")) {
+    }
+    if (bare.endsWith("utils-index.browser.mjs")) {
       // Watcher helpers import node builtins for feature-probed code paths
       // that never run in the browser — route to unenv so the static import
       // parses in the browser realm.
