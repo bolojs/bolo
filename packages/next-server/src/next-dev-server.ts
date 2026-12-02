@@ -70,6 +70,7 @@ export class NextDevServer {
   private readonly base: string;
   private readonly loader: ModuleLoader;
   private readonly hmr: NextHmr;
+  private readonly hmrChannelName: string;
   private manifestCache: { manifest: RouteManifest; at: number } | null = null;
   private importMapCache: { map: ImportMap | null; at: number } | null = null;
 
@@ -78,7 +79,8 @@ export class NextDevServer {
     this.root = options.root ?? "/project";
     this.base = options.base?.replace(/\/$/, "") ?? "/__next";
     this.loader = options.moduleLoader ?? defaultModuleLoader();
-    this.hmr = createNextHmr(options.hmrChannelName ?? "next-hmr");
+    this.hmrChannelName = options.hmrChannelName ?? "next-hmr";
+    this.hmr = createNextHmr(this.hmrChannelName);
   }
 
   async start(): Promise<void> {}
@@ -317,6 +319,7 @@ export class NextDevServer {
       pageProps,
       entryUrl,
       importMapJson,
+      hmrChannelName: this.hmrChannelName,
     });
     return new Response(html, {
       status: 200,

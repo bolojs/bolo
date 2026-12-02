@@ -155,4 +155,82 @@ describe("runtime-builder", () => {
       await fromBoot.teardown();
     }
   });
+  it("uses injected preview server registrations instead of defaults", async () => {
+    const fetchHandlers: Array<(req: Request) => Promise<Response>> = [];
+    const sandboxStub = {
+      scope: "/",
+      onFetch: vi.fn((handler: (req: Request) => Promise<Response>) => {
+        fetchHandlers.push(handler);
+      }),
+      onSyncRequest: vi.fn(),
+      setPolicyRegistry: vi.fn(),
+    };
+    const server = {
+      start: vi.fn().mockResolvedValue(undefined),
+      stop: vi.fn().mockResolvedValue(undefined),
+      onFetch: vi.fn().mockResolvedValue(new Response("ok")),
+    };
+    let factoryContext: unknown;
+
+    class PreviewBuilder extends RuntimeBuilder {
+      async createSandbox(): Promise<SWSandbox> {
+        return sandboxStub as unknown as SWSandbox;
+      }
+    }
+
+    const builder = new PreviewBuilder({
+      ...baseOptions,
+      previewServers: [
+        {
+          name: "custom",
+          port: 4321,
+          path: "__custom",
+          stripPrefix: true,
+          create: (context) => {
+            factoryContext = context;
+            return server;
+          },
+        },
+      ],
+    });
+    const container = await builder.build();
+    try {
+      expect(server.start).toHaveBeenCalled();
+      expect(factoryContext).toEqual(
+        expect.objectContaining({ root: "/home/web", base: "/__custom" }),
+      );
+      expect(fetchHandlers).toHaveLength(1);
+      const response = await fetchHandlers[0](new Request("http://localhost/__custom/src/main.ts"));
+      expect(await response.text()).toBe("ok");
+      expect(server.onFetch).toHaveBeenCalledWith(
+        "http://localhost/src/main.ts",
+        expect.any(Request),
+      );
+    } finally {
+      await container.teardown();
+    }
+    expect(server.stop).toHaveBeenCalled();
+  });
+
+  it("an empty previewServers array disables default framework adapters", async () => {
+    const sandboxStub = {
+      scope: "/",
+      onFetch: vi.fn(),
+      onSyncRequest: vi.fn(),
+      setPolicyRegistry: vi.fn(),
+    };
+
+    class NoPreviewBuilder extends RuntimeBuilder {
+      async createSandbox(): Promise<SWSandbox> {
+        return sandboxStub as unknown as SWSandbox;
+      }
+    }
+
+    const container = await new NoPreviewBuilder({ ...baseOptions, previewServers: [] }).build();
+    try {
+      expect(sandboxStub.onFetch).not.toHaveBeenCalled();
+    } finally {
+      await container.teardown();
+    }
+  });
 });
