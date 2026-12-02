@@ -33,9 +33,10 @@ const requireFromApp = createRequire(import.meta.url);
 // store path changes with the installed version, so resolve it at
 // config-load time rather than hardcoding it.
 // The external browser build must match the rolldown ABI expected by the
-// upstream Vite package executed inside the container (vite 8.x uses rolldown
-// 1.1.x). wasm-registry itself intentionally tracks a newer @rolldown/browser
-// for bolo's own bundler, so the harness carries an explicit versioned alias
+// upstream Vite package executed inside the container (the real-Vite probe
+// currently installs vite 8.4.x, whose dependency range is rolldown ~1.3.4).
+// wasm-registry independently tracks the @rolldown/browser version used by
+// bolo's own bundler, so the harness carries an explicit versioned alias
 // rather than accidentally coupling the two independent runtime planes.
 const rolldownBrowserDist = path.join(
   path.dirname(requireFromApp.resolve("@rolldown/browser-vite/package.json")),

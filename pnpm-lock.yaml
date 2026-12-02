@@ -78,8 +78,8 @@ importers:
         version: 1.61.1
     devDependencies:
       '@rolldown/browser-vite':
-        specifier: npm:@rolldown/browser@1.1.5
-        version: '@rolldown/browser@1.1.5'
+        specifier: npm:@rolldown/browser@1.3.4
+        version: '@rolldown/browser@1.3.4'
       '@stryker-mutator/core':
         specifier: ^10.1.1
         version: 10.1.1(@types/node@26.1.1)
@@ -3942,6 +3942,10 @@ packages:
 
   '@rolldown/browser@1.3.2':
     resolution: {integrity: sha512-FjVXM9xEuPIOfh390aEzSvz/2VffrMdWM2HXlGfxit1RYRnT0dfXn8Hrb0ObgCd0fbFYXuYY/LNJCwISOEEH+A==}
+    hasBin: true
+
+  '@rolldown/browser@1.3.4':
+    resolution: {integrity: sha512-iS34iAigxaAnGNUU6GBR9uDdcuglZEbjl4dN7NnpSJBTQdapxCr2ubvuIikg+Q0XouhvjkMpudPonjNUAeT2mg==}
     hasBin: true
 
   '@rolldown/plugin-babel@0.2.3':
@@ -11794,6 +11798,12 @@ snapshots:
       '@napi-rs/wasm-runtime': 1.2.7(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.1)
 
   '@rolldown/browser@1.3.2(patch_hash=5a53d0aa0cd8271bdfcd60b99cccbe2a5137665b57f88ab1e49fe84291b93037)':
+    dependencies:
+      '@emnapi/core': 2.0.0-beta.2
+      '@emnapi/runtime': 2.0.0-beta.2
+      '@napi-rs/wasm-runtime': 1.2.6(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)
+
+  '@rolldown/browser@1.3.4':
     dependencies:
       '@emnapi/core': 2.0.0-beta.2
       '@emnapi/runtime': 2.0.0-beta.2
