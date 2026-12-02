@@ -199,8 +199,11 @@ output is served/executed in-browser.
 - `vite.build()` react workflow: PASS (`VITE_REACT_BUILD_PASS`) — note the
   npm installer does not pull transitive deps (`scheduler` for react-dom);
   explicit specs work around it
-- `vite.build()` vue workflow: IN PROGRESS — plugin-vue cannot resolve
-  `vue/compiler-sfc` through the `.bolo` virtual-store layout
+- `vite.build()` vue workflow: PASS (`VITE_VUE_BUILD_PASS`) — needed three
+  runtime/installer fixes: exports-map resolution in createRequire,
+  realpath canonicalization of module paths, flat hoisting of transitive deps
+- `vite.build()` svelte workflow: FAIL — bundler scaling wall (probe bundling
+  exceeds 180s); not a compat issue, needs bundler performance work
 
 Known not-yet-done lanes after build passes: HMR/WebSocket behavior, file-edit
 synchronization into rolldown memfs for long-lived dev servers, dep

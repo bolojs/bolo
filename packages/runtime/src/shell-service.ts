@@ -149,9 +149,9 @@ export interface SpawnedThreadHandle {
  * below that exec budget so a wedged bundle fails fast. The ceiling must
  * still clear the legitimate worst case: bundling upstream vite plus a
  * framework plugin chain (vue/svelte compiler) inside the browser takes
- * well past 30s on first run before the module cache is warm.
+ * minutes on first run before the module cache is warm.
  */
-const BUNDLE_TIMEOUT_MS = 90_000;
+const BUNDLE_TIMEOUT_MS = 180_000;
 
 const NODE_USAGE = `Node ${BOLO_NODE_VERSION} (in-browser)
 Usage: node <file.js>      run a JS/TS file in the container

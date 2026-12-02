@@ -44,8 +44,21 @@ In-browser upstream-vite probe results (apps/compat-harness/probes/real-vite):
 |---|---|---|
 | TS+CSS build | PASS | — |
 | react build | PASS (with explicit transitive deps) | npm installer does not pull transitive deps (`scheduler`) |
-| vue build | FAIL | CJS resolution fidelity: `createRequire` does not follow package `exports` subpath maps (`vue/compiler-sfc`); documented gap in module-shim.ts |
-| svelte build | FAIL (exit 137) | resource ceiling: bundling the svelte compiler chain in-browser is killed, plausibly OOM |
+| vue build | PASS (2026-12-02 later) | fixed by exports-map resolution + realpath canonicalization + flat hoisting |
+| svelte build | FAIL | bundler scaling wall: bundling vite+svelte-compiler chain exceeds the 180s in-browser bundle budget even with warm module cache resets disabled; needs wasm-registry bundler performance work, not a compat fix |
+
+Resolved since first measurement:
+- exports-map resolution implemented in module-shim (require/node/default
+  conditions, sugar, exact subpaths, star patterns, encapsulation);
+  require.resolve resolves bare specifiers through the same walk.
+- module paths canonicalized through realpath before resolution (Node
+  default; makes symlinked stores work).
+- .json requires compile as data, matching Node.
+- npm installer hoists transitive deps flat into top-level node_modules so
+  bundler resolvers without realpath canonicalization (rolldown WASI)
+  resolve them; explicit transitive-dep specs are no longer needed.
+- harness exec ceiling is now per-page overridable; BUNDLE_TIMEOUT_MS is
+  180s for first-run toolchain bundling.
 
 New census candidates:
 - exports-map resolution in `createRequire`/`require.resolve` — modern
