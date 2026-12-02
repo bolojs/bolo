@@ -4,7 +4,7 @@ description: VfsBus, ShellService, SandboxBackend/IframeSandbox, RuntimeWorker, 
 ---
 
 For which `node:*` modules are shimmed and to what degree, see the
-[module status table](/docs/compat/#module-status) on the Compatibility page.
+[module status table](compat.md#module-status) on the Compatibility page.
 
 ## VfsBus (`@bolojs/fs`)
 

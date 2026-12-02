@@ -12,8 +12,8 @@ before you start.
 [bolojs.dev/docs/llms.txt](https://bolojs.dev/docs/llms.txt) for a machine-readable version of
 these docs.
 
-- [Getting Started](/docs/getting-started/): install, boot, and deploy checklist
-- [Compatibility](/docs/compat/): what Node.js surface bolo supports
-- [API Reference](/docs/api/): VfsBus, ShellService, SandboxBackend, RuntimeWorker, SWSandbox
-- [Migration Guide](/docs/migration/): coming from WebContainers or Nodebox
-- [Alternatives Comparison](/docs/alternatives/): bolo vs. Node.js, WebContainers, AlmostNode
+- [Getting Started](getting-started.md): install, boot, and deploy checklist
+- [Compatibility](compat.md): what Node.js surface bolo supports
+- [API Reference](api.md): VfsBus, ShellService, SandboxBackend, RuntimeWorker, SWSandbox
+- [Migration Guide](migration.md): coming from WebContainers or Nodebox
+- [Alternatives Comparison](alternatives.md): bolo vs. Node.js, WebContainers, AlmostNode
