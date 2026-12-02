@@ -1329,6 +1329,10 @@ const esmShFallbackPlugin = (vfs: VfsBus, warnings: string[]): Plugin => ({
  *   wasm URL — the default `new URL('...', import.meta.url)` cannot resolve
  *   inside the bundled data:/blob: module scope.
  */
+const LIGHTNINGCSS_INIT_VIRTUAL_ID = "\0bolo:lightningcss-wasm-init";
+const LIGHTNINGCSS_WASM_BINARY_URL =
+  "https://cdn.jsdelivr.net/npm/lightningcss-wasm@1.33.0/lightningcss_node.wasm";
+
 const nativeAddonVariantPlugin: Plugin = {
   name: "bolo-native-addon-variant",
   resolveId(id) {
@@ -1337,8 +1341,29 @@ const nativeAddonVariantPlugin: Plugin = {
     // so an `argon2/hash` subpath import would point at a file the variant
     // does not ship; leave those (and non-catalogued packages) untouched.
     if (name !== id || !NATIVE_ADDON_WASM_VARIANTS[name]) return null;
+    // lightningcss-wasm is a napi-wasm module whose transform/export table is
+    // uninitialized until its async init() runs with the wasm binary. Native
+    // lightningcss needs no such step, so consumers (including vite's css
+    // pipeline) never call it. Route through a self-initializing wrapper:
+    // the top-level await gates evaluation of this module, so any consumer
+    // that imports lightningcss only observes the initialized export table.
+    if (name === "lightningcss") return LIGHTNINGCSS_INIT_VIRTUAL_ID;
     const url = buildEsmShUrl(NATIVE_ADDON_WASM_VARIANTS[name]);
     return { id: url, external: true };
+  },
+  load(id) {
+    if (id !== LIGHTNINGCSS_INIT_VIRTUAL_ID) return null;
+    const url = buildEsmShUrl(NATIVE_ADDON_WASM_VARIANTS.lightningcss);
+    // `import init, * as api` — init is the default export; the namespace is
+    // needed to forward the default. Both re-export statements stay external,
+    // so the wrapper itself is tiny and the esm.sh module is shared with any
+    // other consumer of the same URL.
+    return [
+      `import init, * as __lcss_api from ${JSON.stringify(url)};`,
+      `await init(${JSON.stringify(LIGHTNINGCSS_WASM_BINARY_URL)});`,
+      `export * from ${JSON.stringify(url)};`,
+      `export default __lcss_api.default;`,
+    ].join("\n");
   },
 };
 
@@ -1467,6 +1492,45 @@ if (__bc_rolldownMemfs?.fs && __bc_hostFs && !__bc_rolldownMemfs.fs.__boloHostBr
       const result = __bc_original.apply(this, args);
       try { __bc_hostWrite.apply(__bc_hostFs, args); } catch {}
       return result;
+    };
+  }
+  // Output direction: files written inside the WASI sandbox (rolldown's
+  // bundle.write emits through fd-level operations that bypass the mirrored
+  // convenience methods above) exist only in the rolldown memfs. Mirror them
+  // to the host when the fd closes: openSync records write-fds, closeSync
+  // copies the finished file wholesale. This keeps every read path untouched
+  // — patching host reads to lazily merge memfs content re-entered the fs
+  // shim mid-RPC and wedged vite.build() (attempted and reverted).
+  const __bc_writeFds = new Map();
+  const __bc_origOpenSync = __bc_rfs.openSync;
+  if (typeof __bc_origOpenSync === "function") {
+    __bc_rfs.openSync = function (path, flags, ...rest) {
+      const fd = __bc_origOpenSync.call(this, path, flags, ...rest);
+      try {
+        const write = typeof flags === "string" ? /[wa+]/.test(flags) : typeof flags === "number" && (flags & 3) !== 0;
+        if (write && __bc_isAbs(path)) __bc_writeFds.set(fd, path);
+      } catch {}
+      return fd;
+    };
+  }
+  const __bc_mirrorToHost = (path) => {
+    try {
+      if (!__bc_rfs.existsSync(path)) return;
+      const stat = __bc_rfs.statSync(path);
+      if (!stat.isFile()) return;
+      __bc_hostFs.mkdirSync(__bc_parent(path), { recursive: true });
+      __bc_hostFs.writeFileSync(path, __bc_rfs.readFileSync(path));
+    } catch {}
+  };
+  const __bc_origCloseSync = __bc_rfs.closeSync;
+  if (typeof __bc_origCloseSync === "function") {
+    __bc_rfs.closeSync = function (fd) {
+      const path = __bc_writeFds.get(fd);
+      if (path) {
+        __bc_writeFds.delete(fd);
+        __bc_mirrorToHost(path);
+      }
+      return __bc_origCloseSync.apply(this, arguments);
     };
   }
   Object.defineProperty(__bc_rfs, "__boloHostBridge", { value: true });
