@@ -1,18 +1,16 @@
 ---
 import '../styles/global.css';
 import '../styles/compat.css';
-import Navbar from '../../../shared/components/Navbar.astro';
-import ThemeInit from '../../../shared/components/ThemeInit.astro';
+import { NavPill, type NavKey } from '../../../shared/components/site/NavPill';
+import { SiteFooter } from '../../../shared/components/site/SiteFooter';
 
 interface Props {
   title?: string;
+  /** Primary nav highlight. */
+  nav?: NavKey;
 }
 
-const { title = 'Compatibility' } = Astro.props;
-const links = [
-  { href: '/catalog', label: 'Catalog' },
-  { href: '/docs', label: 'Docs' },
-];
+const { title = 'Compatibility', nav = 'compat' } = Astro.props;
 ---
 
 <!doctype html>
@@ -27,13 +25,13 @@ const links = [
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <ThemeInit />
     <slot name="head" />
   </head>
   <body>
-    <Navbar links={links} />
+    <NavPill current={nav} />
     <main class="container compat-page">
       <slot />
     </main>
+    <SiteFooter />
   </body>
 </html>

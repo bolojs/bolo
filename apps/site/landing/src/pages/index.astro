@@ -1,6 +1,6 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-import { Button } from '../../../shared/components/ui/button.tsx';
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { Button } from '../../../shared/components/ui/Button';
 import Demo from '../demo/Demo.tsx';
 import DemoSkeleton from '../demo/DemoSkeleton.astro';
 
@@ -8,7 +8,7 @@ const title = 'bolo — Node.js in the browser';
 const description = 'A fully client-side Node.js runtime. Run Node.js applications in the browser with zero server dependency.';
 ---
 
-<BaseLayout title={title} description={description}>
+<SiteLayout title={title} description={description}>
   <section
     class="flex items-center bg-bg bg-[radial-gradient(var(--border)_1px,transparent_1px)] bg-[length:24px_24px] py-12 text-fg md:py-16"
     aria-label="Introduction"
@@ -47,7 +47,7 @@ const description = 'A fully client-side Node.js runtime. Run Node.js applicatio
             href="https://github.com/bolojs/bolo"
             target="_blank"
             rel="noopener noreferrer"
-            variant="secondary"
+            variant="ghost"
           >
             View on GitHub
           </Button>
@@ -63,7 +63,7 @@ const description = 'A fully client-side Node.js runtime. Run Node.js applicatio
       </section>
     </div>
   </section>
-</BaseLayout>
+</SiteLayout>
 
 <style>
   /* Above-the-fold hero, so entrance is a simple on-load stagger rather than

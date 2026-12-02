@@ -8,10 +8,11 @@ import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { tags } from "@lezer/highlight";
 
 const lightHighlightStyle = HighlightStyle.define([
-  { tag: tags.keyword, color: "#9333ea" },
-  { tag: [tags.string, tags.special(tags.string)], color: "#dc2626" },
-  { tag: [tags.variableName, tags.propertyName], color: "#2563eb" },
-  { tag: tags.comment, color: "#16a34a" },
+  { tag: tags.keyword, color: "var(--syntax-kw)" },
+  { tag: [tags.string, tags.special(tags.string)], color: "var(--syntax-str)" },
+  { tag: [tags.function(tags.variableName), tags.function(tags.propertyName)], color: "var(--syntax-fn)" },
+  { tag: [tags.number, tags.bool], color: "var(--syntax-num)" },
+  { tag: tags.comment, color: "var(--syntax-com)" },
 ]);
 
 interface Props {
@@ -28,9 +29,9 @@ const buildTheme = (host: HTMLElement) => {
 
   return EditorView.theme({
     "&": { height: "100%", fontSize: "13px", backgroundColor: "transparent", color: fg },
-    ".cm-scroller": { overflow: "auto", fontFamily: "var(--font-mono)" },
+    ".cm-scroller": { overflow: "auto", fontFamily: "var(--font-code)", lineHeight: "1.85" },
     ".cm-content": { padding: "14px" },
-    ".cm-gutters": { backgroundColor: "transparent", color: muted, border: "none" },
+    ".cm-gutters": { backgroundColor: "transparent", color: `color-mix(in srgb, ${muted} 55%, transparent)`, border: "none" },
     ".cm-activeLine": { backgroundColor: accentDim, opacity: 0.15 },
     ".cm-activeLineGutter": { backgroundColor: "transparent" },
     ".cm-cursor": { borderLeftColor: accent },

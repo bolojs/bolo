@@ -1,5 +1,5 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
+import SiteLayout from '../layouts/SiteLayout.astro';
 
 const title = 'Catalog | bolo';
 const description =
@@ -50,7 +50,7 @@ const useCases: UseCase[] = [
 ];
 ---
 
-<BaseLayout title={title} description={description}>
+<SiteLayout title={title} description={description}>
   <section class="catalog container" aria-labelledby="catalog-title">
     <header class="catalog-head">
       <h1 id="catalog-title">Catalog</h1>
@@ -221,7 +221,7 @@ const useCases: UseCase[] = [
       }
     </ul>
   </section>
-</BaseLayout>
+</SiteLayout>
 
 <style>
   .catalog {

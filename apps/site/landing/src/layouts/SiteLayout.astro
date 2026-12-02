@@ -1,21 +1,21 @@
 ---
 import '../styles/global.css';
-import Navbar from '../../../shared/components/Navbar.astro';
-import Footer from '../../../shared/components/Footer.astro';
-import ThemeInit from '../../../shared/components/ThemeInit.astro';
+import { NavPill } from '../../../shared/components/site/NavPill';
+import { SiteFooter } from '../../../shared/components/site/SiteFooter';
+import type { NavKey } from '../../../shared/components/site/NavPill';
 
 interface Props {
   title: string;
   description?: string;
+  /** Primary nav highlight. */
+  nav?: NavKey;
 }
 
-const { title, description = 'Browser-based Node.js runtime. Run Node.js in the browser with zero server dependency.' } = Astro.props;
-
-const links = [
-  { href: '/catalog', label: 'Catalog' },
-  { href: '/docs', label: 'Docs' },
-  { href: '/compat', label: 'Are We Web Yet?' },
-];
+const {
+  title,
+  description = 'Browser-based Node.js runtime. Run Node.js in the browser with zero server dependency.',
+  nav,
+} = Astro.props;
 ---
 
 <!doctype html>
@@ -31,11 +31,10 @@ const links = [
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <ThemeInit />
   </head>
   <body>
     <slot name="navbar">
-      <Navbar links={links} />
+      <NavPill current={nav} />
     </slot>
 
     <main>
@@ -43,7 +42,7 @@ const links = [
     </main>
 
     <slot name="footer">
-      <Footer />
+      <SiteFooter />
     </slot>
   </body>
 </html>
