@@ -190,19 +190,30 @@ describe("createModuleShim", () => {
         name: "vue",
         exports: {
           ".": { require: "./index.cjs.js", import: "./index.mjs" },
-          "./compiler-sfc": { require: "./compiler-sfc/compiler-sfc.cjs.js", default: "./compiler-sfc/index.mjs" },
+          "./compiler-sfc": {
+            require: "./compiler-sfc/compiler-sfc.cjs.js",
+            default: "./compiler-sfc/index.mjs",
+          },
           "./internal": null,
         },
       }),
     );
-    vfs.hot.writeFileSync("/app/node_modules/vue/index.cjs.js", "module.exports = { entry: 'main' };");
-    vfs.hot.writeFileSync("/app/node_modules/vue/compiler-sfc/compiler-sfc.cjs.js", "module.exports = { entry: 'sfc' };");
+    vfs.hot.writeFileSync(
+      "/app/node_modules/vue/index.cjs.js",
+      "module.exports = { entry: 'main' };",
+    );
+    vfs.hot.writeFileSync(
+      "/app/node_modules/vue/compiler-sfc/compiler-sfc.cjs.js",
+      "module.exports = { entry: 'sfc' };",
+    );
     const moduleShim = createModuleShim({ vfs, getShim: () => undefined });
     const require = moduleShim.createRequire("/app/src/entry.ts");
 
     expect(require("vue/compiler-sfc")).toEqual({ entry: "sfc" });
     expect(require("vue")).toEqual({ entry: "main" });
-    expect(require.resolve("vue/compiler-sfc")).toBe("/app/node_modules/vue/compiler-sfc/compiler-sfc.cjs.js");
+    expect(require.resolve("vue/compiler-sfc")).toBe(
+      "/app/node_modules/vue/compiler-sfc/compiler-sfc.cjs.js",
+    );
   });
 
   it("honors exports encapsulation and wildcard patterns", () => {
