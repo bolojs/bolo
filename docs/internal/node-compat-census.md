@@ -35,3 +35,22 @@ Add probes in this order; each lane needs an oracle fixture, a browser execution
 ## Current lesson
 
 The real-Vite spike exposed a module-evaluation event-loop deadlock. That class of bug belonged in lane 2, but the existing generator only produced CommonJS programs and therefore had no top-level-await coverage. The fix is tracked by `tests/differential/regressions/tla-timer.mjs`; expanding that lane is the immediate census spike.
+
+## 2026-12-02 real-Vite workflow census update
+
+In-browser upstream-vite probe results (apps/compat-harness/probes/real-vite):
+
+| workflow | status | blocker class |
+|---|---|---|
+| TS+CSS build | PASS | — |
+| react build | PASS (with explicit transitive deps) | npm installer does not pull transitive deps (`scheduler`) |
+| vue build | FAIL | CJS resolution fidelity: `createRequire` does not follow package `exports` subpath maps (`vue/compiler-sfc`); documented gap in module-shim.ts |
+| svelte build | FAIL (exit 137) | resource ceiling: bundling the svelte compiler chain in-browser is killed, plausibly OOM |
+
+New census candidates:
+- exports-map resolution in `createRequire`/`require.resolve` — modern
+  exports-only packages are unresolvable through the CJS shim even when
+  installed correctly.
+- npm installer transitive-dependency walking for explicit install specs.
+- memory/time budget for large toolchain bundles (90s BUNDLE_TIMEOUT_MS is
+  now the ceiling; svelte exceeds the memory budget before it).

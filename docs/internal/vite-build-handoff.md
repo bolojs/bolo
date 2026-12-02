@@ -193,8 +193,14 @@ output is served/executed in-browser.
 - `server.transformRequest('/src/main.ts')`: PASS — required the lazy
   host-VFS↔rolldown-memfs bridge injected by `rolldownFsBridgePrelude` in
   `packages/wasm-registry/src/bundle.ts`
-- `vite.build()`: IN PROGRESS — plugin conversion fixed here; next blocker is
-  lightningcss-wasm init (above)
+- `vite.build()`: PASS (branch `fix/vite-build-lightningcss`, PR #229) —
+  self-initializing lightningcss wrapper + close-mirrored output;
+  `REAL_VITE_WORKFLOW_PASS` markers through `build-ok`
+- `vite.build()` react workflow: PASS (`VITE_REACT_BUILD_PASS`) — note the
+  npm installer does not pull transitive deps (`scheduler` for react-dom);
+  explicit specs work around it
+- `vite.build()` vue workflow: IN PROGRESS — plugin-vue cannot resolve
+  `vue/compiler-sfc` through the `.bolo` virtual-store layout
 
 Known not-yet-done lanes after build passes: HMR/WebSocket behavior, file-edit
 synchronization into rolldown memfs for long-lived dev servers, dep
