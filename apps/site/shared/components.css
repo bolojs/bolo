@@ -291,6 +291,13 @@
     }
   }
 
+  /* React Cosmos stage */
+  .cosmos-stage {
+    min-height: 100vh;
+    padding: 2rem;
+    background: var(--color-ground);
+  }
+
   .display-1,
   .display-2 {
     font-family: var(--font-display);

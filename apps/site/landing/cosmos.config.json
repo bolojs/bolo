@@ -1,0 +1,9 @@
+{
+  "$schema": "./node_modules/react-cosmos/config.schema.json",
+  "rootDir": "..",
+  "plugins": ["react-cosmos-plugin-vite"],
+  "vite": {
+    "configPath": "landing/vite.cosmos.config.ts"
+  },
+  "ignore": ["**/node_modules/**", "**/dist/**", "**/.astro/**", "**/docs/**"]
+}
