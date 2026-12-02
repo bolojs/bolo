@@ -170,6 +170,27 @@ export const materializeVirtualStore = async (options: MaterializeOptions): Prom
     const pkg = graph.packages.get(depKey)!;
     linkPackage(vfs, `${rootNodeModules}/${depName}`, packageDirFor(cwd, pkg));
   }
+
+  // Hoisted fallback links for every materialized transitive dependency.
+  // Node's realpath canonicalization makes the pure store layout work for
+  // its own resolver, but bundler resolvers walking node_modules without
+  // full symlink canonicalization (rolldown's WASI resolver in the browser)
+  // never reach the store's inner node_modules — a flat npm-classic hoist is
+  // the layout every resolver understands. First link wins on version
+  // conflicts, mirroring npm's hoisting nondeterminism; the precise
+  // per-package edges above always take precedence inside the store.
+  for (const [depKey, pkg] of graph.packages) {
+    if (!materialized.has(depKey)) continue;
+    const linkPath = `${rootNodeModules}/${pkg.name}`;
+    if (vfs.hot.existsSync(linkPath)) continue;
+    try {
+      vfs.hot.lstatSync(linkPath);
+      continue;
+    } catch {
+      // No link or package at this path — free to hoist.
+    }
+    linkPackage(vfs, linkPath, packageDirFor(cwd, pkg));
+  }
   linkBins(
     vfs,
     rootNodeModules,
