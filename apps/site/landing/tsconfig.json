@@ -2,6 +2,7 @@
   "extends": "astro/tsconfigs/strictest",
   "compilerOptions": {
     "types": ["astro/client"],
+    "resolveJsonModule": true,
     "ignoreDeprecations": "6.0"
   },
   "exclude": ["dist", "src/demo/scenarios/*/index.ts"]
