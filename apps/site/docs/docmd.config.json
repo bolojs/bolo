@@ -32,7 +32,6 @@
   "plugins": {
     "ai": false,
     "analytics": false,
-    "git": false,
     "openapi": false,
     "playground": false,
     "mdx": false
