@@ -1,4 +1,11 @@
-import { boot, type BootOptions, type BrowserContainer } from "@bolojs/runtime";
+import {
+  boot,
+  type BootOptions,
+  type BrowserContainer,
+  type PreviewServerRegistration,
+} from "@bolojs/runtime";
+import { BrowserViteServer } from "@bolojs/vite-server";
+import { NextDevServer } from "@bolojs/next-server";
 import type { VfsBus } from "@bolojs/fs";
 
 /**
@@ -11,6 +18,27 @@ export const getBootedVfs = (): VfsBus => {
   if (!vfs) throw new Error("No booted container VFS on globalThis.__vfsBus");
   return vfs;
 };
+
+/** Catalog framework adapters. Runtime core deliberately has no static
+ * framework-server dependency, so product surfaces compose the adapters they
+ * want at boot time. */
+export const catalogPreviewServers = (): PreviewServerRegistration[] => [
+  {
+    name: "vite",
+    port: 3000,
+    path: "__preview",
+    stripPrefix: true,
+    ignoreHmr: (path) => path.endsWith("importmap.json"),
+    create: ({ vfs, root, base }) => new BrowserViteServer({ vfs, root, base }),
+  },
+  {
+    name: "next",
+    port: 3001,
+    path: "__next",
+    cors: true,
+    create: ({ vfs, root, base }) => new NextDevServer({ vfs, root, base }),
+  },
+];
 
 export interface SubsiteBootOptions {
   /** Extra boot options merged over the subsite defaults. */
@@ -30,6 +58,7 @@ export const bootSubsite = async (
   const container = await boot({
     workdirName: "/home/web",
     swPath: `/${subsite}/sw.js`,
+    previewServers: catalogPreviewServers(),
     ...options.boot,
   });
   installPagehideTeardown(container);

@@ -1,5 +1,11 @@
-import { boot as runtimeBoot, type BootOptions, type BrowserContainer, type Process } from "@bolojs/runtime";
+import {
+  boot as runtimeBoot,
+  type BootOptions,
+  type BrowserContainer,
+  type Process,
+} from "@bolojs/runtime";
 import { BrowserViteServer } from "@bolojs/vite-server";
+import { catalogPreviewServers } from "../subsites/shared/boot";
 
 type SpawnOptions = Parameters<BrowserContainer["spawn"]>[2];
 
@@ -31,6 +37,7 @@ export interface BrowserBoxBridge {
   install(packages: string[]): void;
   vite: {
     transform(path: string): Promise<string>;
+    npmModule(specifier: string): Promise<{ status: number; body: string }>;
   };
 }
 
@@ -94,7 +101,7 @@ export function createE2eBridge(): BrowserBoxBridge {
         await rawContainer.teardown();
       }
       viteServer = undefined;
-      const container = await runtimeBoot(opts);
+      const container = await runtimeBoot({ previewServers: catalogPreviewServers(), ...opts });
       bridge.setContainer(container);
       return container;
     },
@@ -134,10 +141,25 @@ export function createE2eBridge(): BrowserBoxBridge {
     },
 
     vite: {
+      async npmModule(specifier: string): Promise<{ status: number; body: string }> {
+        if (!rawContainer) throw new Error("No container booted");
+        if (!viteServer) {
+          const vfs = globalThis.__vfsBus;
+          if (!vfs) throw new Error("No VFS available");
+          viteServer = new BrowserViteServer({ vfs, root: rawContainer.workdir, base: "" });
+          await viteServer.start();
+        }
+        const response = await viteServer.onFetch(
+          `http://localhost/_npm/${specifier}`,
+          new Request(`http://localhost/_npm/${specifier}`),
+        );
+        return { status: response.status, body: await response.text() };
+      },
+
       async transform(path: string): Promise<string> {
         if (!rawContainer) throw new Error("No container booted");
         if (!viteServer) {
-          const vfs = (globalThis).__vfsBus;
+          const vfs = globalThis.__vfsBus;
           if (!vfs) throw new Error("No VFS available");
           viteServer = new BrowserViteServer({
             vfs,

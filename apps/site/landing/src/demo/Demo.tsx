@@ -2,6 +2,7 @@
 import "./client-globals";
 import { createSignal, onMount, Show } from "solid-js";
 import { Shimmer } from "@shimmer-from-structure/solid";
+import { catalogPreviewServers } from "../subsites/shared/boot";
 import { boot, type BrowserContainer, type ReplResult } from "@bolojs/runtime";
 import { getLogger } from "@bolojs/log/browser";
 import { createE2eBridge } from "./e2e-bridge";
@@ -123,6 +124,7 @@ export default function Demo(props: Props = {}) {
       container = await boot({
         workdirName: "/home/web",
         swPath: "/sw.js",
+        previewServers: catalogPreviewServers(),
       });
       container.on("server-ready", (_port, url) => setPreviewUrl(url));
 

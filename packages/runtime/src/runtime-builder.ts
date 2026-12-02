@@ -16,8 +16,6 @@ import { createEventEmitter } from "./events.js";
 import { createMount } from "./mount.js";
 import { createExport } from "./export.js";
 import { installNavigatorUserAgent } from "@bolojs/node-web-shims";
-import { BrowserViteServer } from "@bolojs/vite-server";
-import { NextDevServer } from "@bolojs/next-server";
 import { createSyncServer } from "./sync-channel.js";
 import { createCuratedWasmRegistry } from "@bolojs/registry/curated-tools";
 
@@ -69,51 +67,17 @@ export class RuntimeBuilder {
     return this.options.shellService ?? new ShellService(deps);
   }
 
-  protected createViteServer(vfs: VfsBus, scope = "/"): BrowserViteServer | undefined {
-    return new BrowserViteServer({
-      vfs,
-      root: this.options.workdirName ?? "/home/web",
-      base: `${scope}__preview/`,
-    });
+  protected createPreviewServerRegistrations(): PreviewServerRegistration[] {
+    return this.options.previewServers ?? [];
   }
 
-  protected createNextServer(vfs: VfsBus, scope = "/"): NextDevServer | undefined {
-    return new NextDevServer({
-      vfs,
-      root: this.options.workdirName ?? "/home/web",
-      base: `${scope}__next`,
-    });
-  }
-
-  protected createPreviewServerRegistrations(
-    vfs: VfsBus,
-    scope: string,
-  ): PreviewServerRegistration[] {
-    if (this.options.previewServers) return this.options.previewServers;
-
-    const registrations: PreviewServerRegistration[] = [];
-    const viteServer = this.createViteServer(vfs, scope);
-    if (viteServer) {
-      registrations.push({
-        name: "vite",
-        port: 3000,
-        path: "__preview",
-        stripPrefix: true,
-        ignoreHmr: (path) => path.endsWith("importmap.json"),
-        create: () => viteServer,
-      });
-    }
-    const nextServer = this.createNextServer(vfs, scope);
-    if (nextServer) {
-      registrations.push({
-        name: "next",
-        port: 3001,
-        path: "__next",
-        cors: true,
-        create: () => nextServer,
-      });
-    }
-    return registrations;
+  private previewUrlFor(name: string, scope: string): string | undefined {
+    const registration = this.createPreviewServerRegistrations().find(
+      (candidate) =>
+        candidate.name === name || candidate.path.replace(/^\/+|\/+$/g, "") === "__preview",
+    );
+    if (!registration) return undefined;
+    return `${scope}${registration.path.replace(/^\/+|\/+$/g, "")}/`;
   }
 
   protected createContainer(deps: BrowserContainerDeps): BrowserContainer {
@@ -200,6 +164,7 @@ export class RuntimeBuilder {
         workdir,
         syncServer,
         wasmRegistry,
+        vitePreviewUrl: this.previewUrlFor("vite", sandbox.scope),
       });
 
       const fs = createFileSystem(vfs);
@@ -247,7 +212,7 @@ export class RuntimeBuilder {
       installNavigatorUserAgent();
 
       const runningPreviewServers: PreviewDevServer[] = [];
-      const previewRegistrations = this.createPreviewServerRegistrations(vfs, sandbox.scope);
+      const previewRegistrations = this.createPreviewServerRegistrations();
       for (const registration of previewRegistrations) {
         const cleanPath = registration.path.replace(/^\/+|\/+$/g, "");
         const base = `${sandbox.scope}${cleanPath}`;

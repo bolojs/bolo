@@ -703,9 +703,6 @@ importers:
       '@bolojs/log':
         specifier: workspace:*
         version: link:../log
-      '@bolojs/next-server':
-        specifier: workspace:*
-        version: link:../next-server
       '@bolojs/node-runtime-shims':
         specifier: workspace:*
         version: link:../node-runtime-shims
@@ -721,9 +718,6 @@ importers:
       '@bolojs/sandbox':
         specifier: workspace:*
         version: link:../sw-sandbox
-      '@bolojs/vite-server':
-        specifier: workspace:*
-        version: link:../vite-server
       isomorphic-git:
         specifier: ^1.38.7
         version: 1.38.7

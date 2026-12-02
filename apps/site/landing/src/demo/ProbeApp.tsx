@@ -1,5 +1,6 @@
 /** @jsxImportSource solid-js */
 import { createSignal, onMount } from "solid-js";
+import { catalogPreviewServers } from "../subsites/shared/boot";
 import { boot, type BrowserContainer } from "@bolojs/runtime";
 
 /**
@@ -91,7 +92,11 @@ export default function ProbeApp() {
     const t0 = performance.now();
     let container: BrowserContainer | undefined;
     try {
-      container = await boot({ workdirName: "/home/web", swPath: "/sw.js" });
+      container = await boot({
+        workdirName: "/home/web",
+        swPath: "/sw.js",
+        previewServers: catalogPreviewServers(),
+      });
       const runtimeInfo = { version: RUNTIME_VERSION, node: "in-container" };
       setState("ready");
 

@@ -7,6 +7,7 @@ import { runApiRoute } from "./api.js";
 import { runGetStaticProps } from "./data.js";
 import { createNextHmr, type NextHmr } from "./hmr.js";
 import { NEXT_SHIMS } from "./shims.js";
+import { resolveAppRoute, resolveAppRouteHandler, type AppRoute } from "./app-route-resolver.js";
 
 export interface ModuleLoader {
   /** Import a compiled module. `servedPath` is the URL the module is (or will
@@ -121,6 +122,12 @@ export class NextDevServer {
       if (subPath.startsWith("/_bolo/entry")) {
         return this.serveEntry(parsed.searchParams);
       }
+      if (subPath.startsWith("/_bolo/app-entry")) {
+        return this.serveAppEntry(parsed.searchParams);
+      }
+      if (subPath.startsWith("/_bolo/module")) {
+        return this.serveModule(parsed.searchParams);
+      }
       if (subPath.startsWith("/_pages/")) {
         return this.serveCompiledPage(
           subPath.slice("/_pages/".length),
@@ -228,6 +235,14 @@ export class NextDevServer {
     if (apiMatch) {
       return this.serveApiRoute(apiMatch.route.filePath, pathname, apiMatch.params, request);
     }
+    const appHandler = await resolveAppRouteHandler(this.vfs, this.root, pathname);
+    if (appHandler) {
+      return this.serveAppRouteHandler(appHandler.filePath, pathname, appHandler.params, request);
+    }
+    const appMatch = await resolveAppRoute(this.vfs, this.root, pathname);
+    if (appMatch) {
+      return this.serveAppRoute(appMatch, pathname);
+    }
     const pageMatch = matchRoute(manifest, pathname, "page");
     if (pageMatch) {
       return this.servePage(pageMatch.route.filePath, pathname, pageMatch.params);
@@ -236,6 +251,41 @@ export class NextDevServer {
       status: 404,
       headers: { "Content-Type": "text/plain" },
     });
+  }
+
+  private async serveAppRouteHandler(
+    filePath: string,
+    pathname: string,
+    params: Record<string, string | string[]>,
+    request: Request,
+  ): Promise<Response> {
+    const code = await this.compilePage(filePath);
+    const mod = await this.loader.load(
+      `${this.moduleUrl(filePath)}&exec=1`,
+      await this.executableCode(code),
+    );
+    const handler = mod[request.method] ?? mod.default;
+    if (typeof handler !== "function") {
+      return new Response(`Method ${request.method} is not exported by ${pathname}`, {
+        status: 405,
+        headers: { "Content-Type": "text/plain", Allow: "GET" },
+      });
+    }
+    try {
+      const result = await handler(request, { params });
+      if (result instanceof Response) return result;
+      if (result !== undefined) {
+        return Response.json(result);
+      }
+      return new Response(null, { status: 204 });
+    } catch (err) {
+      return new Response(
+        enrichMessage(
+          `App route handler failed for ${pathname}: ${err instanceof Error ? err.message : String(err)}`,
+        ),
+        { status: 500, headers: { "Content-Type": "text/plain" } },
+      );
+    }
   }
 
   private async serveApiRoute(
@@ -325,6 +375,92 @@ export class NextDevServer {
       status: 200,
       headers: { "Content-Type": "text/html", "Cache-Control": "no-cache" },
     });
+  }
+
+  private moduleUrl(filePath: string): string {
+    return `${this.base}/_bolo/module?file=${encodeURIComponent(filePath)}`;
+  }
+
+  private async serveModule(searchParams: URLSearchParams): Promise<Response> {
+    const filePath = searchParams.get("file");
+    if (!filePath || !filePath.startsWith(`${this.root}/`)) {
+      return new Response("module requires a root-contained ?file=", { status: 400 });
+    }
+    if (!(await this.vfs.exists(filePath))) {
+      return new Response(`No module: ${filePath}`, { status: 404 });
+    }
+    const code = await this.compilePage(filePath);
+    return jsResponse(await this.executableCode(code));
+  }
+
+  private async serveAppRoute(route: AppRoute, pathname: string): Promise<Response> {
+    const entryParams = new URLSearchParams({
+      page: this.moduleUrl(route.page),
+      params: JSON.stringify(route.params),
+    });
+    for (const layout of route.layouts) {
+      entryParams.append("layout", this.moduleUrl(layout));
+    }
+    const entryUrl = `${this.base}/_bolo/app-entry?${entryParams.toString()}`;
+
+    let importMapJson: string | null = null;
+    try {
+      if (await this.vfs.exists(`${this.root}/importmap.json`)) {
+        importMapJson = (await this.vfs.readFile(`${this.root}/importmap.json`)) as string;
+      }
+    } catch {
+      importMapJson = null;
+    }
+
+    const html = assembleDocument({
+      pathname,
+      pageProps: {},
+      entryUrl,
+      importMapJson,
+      hmrChannelName: this.hmrChannelName,
+    });
+    return new Response(html, {
+      status: 200,
+      headers: { "Content-Type": "text/html", "Cache-Control": "no-cache" },
+    });
+  }
+
+  /** Serve the generated browser entry that nests App Router layouts around a page.
+   * This is client-rendered React compatibility, not server-component rendering:
+   * async server components, streaming, metadata, parallel/intercepting routes,
+   * and server actions remain outside the current lane. */
+  private async serveAppEntry(searchParams: URLSearchParams): Promise<Response> {
+    const pageUrl = searchParams.get("page");
+    if (!pageUrl) return new Response("app entry requires ?page=", { status: 400 });
+    let params: unknown = {};
+    try {
+      params = JSON.parse(searchParams.get("params") ?? "{}");
+    } catch {
+      params = {};
+    }
+    const layoutUrls = searchParams.getAll("layout");
+    const layoutImports = layoutUrls
+      .map((url, index) => `import Layout${index} from ${JSON.stringify(url)};`)
+      .join("\n");
+    const layoutNames = layoutUrls.map((_, index) => `Layout${index}`).join(", ");
+    const source = `import { createElement as __createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { setBoloRouterState } from ${JSON.stringify(`${this.base}/_bolo/shims/router.js`)};
+${layoutImports}
+import Page from ${JSON.stringify(pageUrl)};
+
+export async function boot(pathname) {
+  setBoloRouterState({ pathname, asPath: pathname, query: {}, params: ${JSON.stringify(params)} });
+  const params = ${JSON.stringify(params)};
+  let element = __createElement(Page, { params });
+  for (const Layout of [${layoutNames}].reverse()) {
+    element = __createElement(Layout, { params, children: element });
+  }
+  createRoot(document.getElementById("__next")).render(element);
+}
+`;
+    const importMap = await this.importMap();
+    return jsResponse(importMap ? rewriteBareImports(source, importMap) : source);
   }
 
   /** Serve the generated browser entry that mounts `_app` + the page. */

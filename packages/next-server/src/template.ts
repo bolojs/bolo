@@ -153,3 +153,84 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
     },
   },
 };
+
+/** Minimal App Router fixture used by adapter E2E tests. This intentionally
+ * covers the supported lane only: client-rendered pages/layouts, route groups,
+ * dynamic params, and route handlers — not server components or streaming. */
+export const nextAppTemplate: Record<string, TreeNode> = {
+  "package.json": file(
+    JSON.stringify(
+      {
+        name: "bolo-next-app-router",
+        private: true,
+        type: "module",
+        scripts: { dev: "next dev" },
+        dependencies: { react: "^19.2.0", "react-dom": "^19.2.0" },
+      },
+      null,
+      2,
+    ),
+  ),
+  app: {
+    directory: {
+      "layout.tsx": file(
+        `export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return <main data-layout="root">{children}</main>;
+}
+`,
+      ),
+      "page.tsx": file(
+        `export default function Home() {
+  return <h1>App Router home</h1>;
+}
+`,
+      ),
+      "(marketing)": {
+        directory: {
+          about: {
+            directory: {
+              "page.tsx": file(
+                `export default function About() {
+  return <h1>App Router grouped about</h1>;
+}
+`,
+              ),
+            },
+          },
+        },
+      },
+      blog: {
+        directory: {
+          "[id]": {
+            directory: {
+              "page.tsx": file(
+                `export default function Post({ params }: { params: { id: string } }) {
+  return <h1>App Router post {params.id}</h1>;
+}
+`,
+              ),
+            },
+          },
+        },
+      },
+      api: {
+        directory: {
+          echo: {
+            directory: {
+              "[id]": {
+                directory: {
+                  "route.ts": file(
+                    `export async function GET(_request: Request, context: { params: { id: string } }) {
+  return Response.json({ id: context.params.id });
+}
+`,
+                  ),
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+};

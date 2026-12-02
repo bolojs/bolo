@@ -76,8 +76,12 @@ It is not published to npm and has no `node:*` compatibility layer yet.
 - **Webpack**: still out of scope
 - **Next.js**: partially supported. `@bolojs/next-server` emulates the Pages
   Router dev server client-side (filesystem routes, `_app`/`_document`, API
-  routes, `getStaticProps`, full-reload HMR); pages are client-rendered, there
-  is no SSR, App Router, or Turbopack, and the stock `next` CLI does not run
+  routes, `getStaticProps`, full-reload HMR). It also has a narrow
+  client-rendered App Router lane for page/layout resolution, route groups,
+  dynamic/catch-all segments, and `route.ts` handlers. There is no SSR,
+  React Server Components, streaming, server actions, metadata,
+  parallel/intercepting routes, or Turbopack, and the stock `next` CLI does
+  not run
 - **ServiceWorker required for preview**: HTTPS or localhost only
 
 The full scope and non-goals are documented in the project.
