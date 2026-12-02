@@ -1,6 +1,6 @@
 {
   "meta": {
-    "generatedAt": "2026-12-02T23:02:35.557Z",
+    "generatedAt": "2026-11-14T19:25:27.160Z",
     "source": "apps/site/landing/public/results",
     "validated": true
   },
@@ -116,7 +116,7 @@
         "links": [
           "https://www.npmjs.com/package/fetch"
         ],
-        "raw": "{\n  \"name\": \"fetch\",\n  \"class\": \"HTTP client\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 432.91999999999825\n}"
+        "raw": "{\n  \"name\": \"fetch\",\n  \"class\": \"HTTP client\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 395.1000000000058\n}"
       }
     },
     {
@@ -160,7 +160,7 @@
         "links": [
           "https://www.npmjs.com/package/axios"
         ],
-        "raw": "{\n  \"name\": \"axios\",\n  \"class\": \"HTTP client\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 4292.595000000001\n}"
+        "raw": "{\n  \"name\": \"axios\",\n  \"class\": \"HTTP client\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 3044.7850000000035\n}"
       }
     },
     {
@@ -204,7 +204,7 @@
         "links": [
           "https://www.npmjs.com/package/node-fetch"
         ],
-        "raw": "{\n  \"name\": \"node-fetch\",\n  \"class\": \"HTTP client\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 1708.520000000004\n}"
+        "raw": "{\n  \"name\": \"node-fetch\",\n  \"class\": \"HTTP client\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 1319.625\n}"
       }
     },
     {
@@ -248,7 +248,7 @@
         "links": [
           "https://www.npmjs.com/package/undici"
         ],
-        "raw": "{\n  \"name\": \"undici\",\n  \"class\": \"HTTP client\",\n  \"status\": \"pass\",\n  \"output\": \"[bundle warning] \\\"node:sqlite\\\" required by \\\"/home/harness/node_modules/.bolo/undici@8.14.0/node_modules/undici/lib/cache/sqlite-cache-store.js\\\" is not installed — deferring to a require-time MODULE_NOT_FOUND\\n[bundle warning] \\\"node:sqlite\\\" required by \\\"/home/harness/node_modules/.bolo/undici@8.14.0/node_modules/undici/lib/util/runtime-features.js\\\" is not installed — deferring to a require-time MODULE_NOT_FOUND\\nPASS\\n\",\n  \"duration\": 1258.3999999999942\n}"
+        "raw": "{\n  \"name\": \"undici\",\n  \"class\": \"HTTP client\",\n  \"status\": \"pass\",\n  \"output\": \"[bundle warning] \\\"node:sqlite\\\" required by \\\"/home/harness/node_modules/.bolo/undici@8.12.4/node_modules/undici/lib/cache/sqlite-cache-store.js\\\" is not installed — deferring to a require-time MODULE_NOT_FOUND\\n[bundle warning] \\\"node:sqlite\\\" required by \\\"/home/harness/node_modules/.bolo/undici@8.12.4/node_modules/undici/lib/util/runtime-features.js\\\" is not installed — deferring to a require-time MODULE_NOT_FOUND\\nPASS\\n\",\n  \"duration\": 831.4750000000058\n}"
       }
     },
     {
@@ -276,8 +276,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -288,13 +288,11 @@
         "features": [
           "Class: HTTP client"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/got"
         ],
-        "raw": "{\n  \"name\": \"got\",\n  \"class\": \"HTTP client\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 33065.54000000004,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"got\",\n  \"class\": \"HTTP client\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 2427.9650000000256\n}"
       }
     },
     {
@@ -322,8 +320,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -334,13 +332,11 @@
         "features": [
           "Class: HTTP client"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/ky"
         ],
-        "raw": "{\n  \"name\": \"ky\",\n  \"class\": \"HTTP client\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30502.52000000002,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"ky\",\n  \"class\": \"HTTP client\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 512.6049999999814\n}"
       }
     },
     {
@@ -368,8 +364,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -380,13 +376,11 @@
         "features": [
           "Class: HTTP client"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/http-proxy-agent"
         ],
-        "raw": "{\n  \"name\": \"http-proxy-agent\",\n  \"class\": \"HTTP client\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30590.5,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"http-proxy-agent\",\n  \"class\": \"HTTP client\",\n  \"status\": \"pass\",\n  \"output\": \"[bundle warning] \\\"kerberos\\\" required by \\\"/home/harness/node_modules/.bolo/proxy-agent-negotiate@1.1.0/node_modules/proxy-agent-negotiate/dist/index.js\\\" is not installed — deferring to a require-time MODULE_NOT_FOUND\\nPASS\\n\",\n  \"duration\": 775.4050000000279\n}"
       }
     },
     {
@@ -414,8 +408,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -426,13 +420,11 @@
         "features": [
           "Class: HTTP client"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/form-data"
         ],
-        "raw": "{\n  \"name\": \"form-data\",\n  \"class\": \"HTTP client\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30657.435000000056,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"form-data\",\n  \"class\": \"HTTP client\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 639.484999999986\n}"
       }
     },
     {
@@ -476,7 +468,7 @@
         "links": [
           "https://www.npmjs.com/package/fs-extra"
         ],
-        "raw": "{\n  \"name\": \"fs-extra\",\n  \"class\": \"File system\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 1171.9749999999913\n}"
+        "raw": "{\n  \"name\": \"fs-extra\",\n  \"class\": \"File system\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 842.3099999999977\n}"
       }
     },
     {
@@ -520,7 +512,7 @@
         "links": [
           "https://www.npmjs.com/package/globby"
         ],
-        "raw": "{\n  \"name\": \"globby\",\n  \"class\": \"File system\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 3944.354999999996\n}"
+        "raw": "{\n  \"name\": \"globby\",\n  \"class\": \"File system\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 3028.804999999993\n}"
       }
     },
     {
@@ -564,7 +556,7 @@
         "links": [
           "https://www.npmjs.com/package/chokidar"
         ],
-        "raw": "{\n  \"name\": \"chokidar\",\n  \"class\": \"File system\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 914.7649999999994\n}"
+        "raw": "{\n  \"name\": \"chokidar\",\n  \"class\": \"File system\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 684.4499999999825\n}"
       }
     },
     {
@@ -592,8 +584,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -604,13 +596,11 @@
         "features": [
           "Class: File system"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/rimraf"
         ],
-        "raw": "{\n  \"name\": \"rimraf\",\n  \"class\": \"File system\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 31327.825000000186,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"rimraf\",\n  \"class\": \"File system\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 1174.5950000000303\n}"
       }
     },
     {
@@ -638,8 +628,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -650,13 +640,11 @@
         "features": [
           "Class: File system"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/glob"
         ],
-        "raw": "{\n  \"name\": \"glob\",\n  \"class\": \"File system\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30489.60999999987,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"glob\",\n  \"class\": \"File system\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 520.140000000014\n}"
       }
     },
     {
@@ -684,8 +672,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -696,13 +684,11 @@
         "features": [
           "Class: File system"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/mkdirp"
         ],
-        "raw": "{\n  \"name\": \"mkdirp\",\n  \"class\": \"File system\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30272.459999999963,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"mkdirp\",\n  \"class\": \"File system\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 526.359999999986\n}"
       }
     },
     {
@@ -730,8 +716,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -742,13 +728,11 @@
         "features": [
           "Class: File system"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/del"
         ],
-        "raw": "{\n  \"name\": \"del\",\n  \"class\": \"File system\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 32041.419999999925,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"del\",\n  \"class\": \"File system\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 1731.8699999999953\n}"
       }
     },
     {
@@ -776,8 +760,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -788,13 +772,11 @@
         "features": [
           "Class: File system"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/memfs"
         ],
-        "raw": "{\n  \"name\": \"memfs\",\n  \"class\": \"File system\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 33921.47499999986,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"memfs\",\n  \"class\": \"File system\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 2993.9099999999744\n}"
       }
     },
     {
@@ -1058,8 +1040,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -1070,13 +1052,11 @@
         "features": [
           "Class: Build tool"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/postcss"
         ],
-        "raw": "{\n  \"name\": \"postcss\",\n  \"class\": \"Build tool\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30433.21999999974,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"postcss\",\n  \"class\": \"Build tool\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 754.5599999999977\n}"
       }
     },
     {
@@ -1084,144 +1064,6 @@
       "name": "babel",
       "category": "build-tools",
       "categoryLabel": "Build tools",
-      "description": "",
-      "wasmOnly": false,
-      "cells": {
-        "node24": {
-          "status": "unknown",
-          "note": "Not measured"
-        },
-        "node22": {
-          "status": "unknown",
-          "note": "Not measured"
-        },
-        "deno": {
-          "status": "unknown",
-          "note": "Not measured"
-        },
-        "bun": {
-          "status": "unknown",
-          "note": "Not measured"
-        },
-        "browser": {
-          "status": "fail",
-          "note": "Not supported"
-        },
-        "safari": {
-          "status": "unknown",
-          "note": "Not measured"
-        }
-      },
-      "details": {
-        "features": [
-          "Class: Build tool"
-        ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
-        "links": [
-          "https://www.npmjs.com/package/babel"
-        ],
-        "raw": "{\n  \"name\": \"babel\",\n  \"class\": \"Build tool\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 34279.04000000004,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
-      }
-    },
-    {
-      "id": "sucrase",
-      "name": "sucrase",
-      "category": "build-tools",
-      "categoryLabel": "Build tools",
-      "description": "",
-      "wasmOnly": false,
-      "cells": {
-        "node24": {
-          "status": "unknown",
-          "note": "Not measured"
-        },
-        "node22": {
-          "status": "unknown",
-          "note": "Not measured"
-        },
-        "deno": {
-          "status": "unknown",
-          "note": "Not measured"
-        },
-        "bun": {
-          "status": "unknown",
-          "note": "Not measured"
-        },
-        "browser": {
-          "status": "fail",
-          "note": "Not supported"
-        },
-        "safari": {
-          "status": "unknown",
-          "note": "Not measured"
-        }
-      },
-      "details": {
-        "features": [
-          "Class: Build tool"
-        ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
-        "links": [
-          "https://www.npmjs.com/package/sucrase"
-        ],
-        "raw": "{\n  \"name\": \"sucrase\",\n  \"class\": \"Build tool\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 31442.950000000186,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
-      }
-    },
-    {
-      "id": "acorn",
-      "name": "acorn",
-      "category": "build-tools",
-      "categoryLabel": "Build tools",
-      "description": "",
-      "wasmOnly": false,
-      "cells": {
-        "node24": {
-          "status": "unknown",
-          "note": "Not measured"
-        },
-        "node22": {
-          "status": "unknown",
-          "note": "Not measured"
-        },
-        "deno": {
-          "status": "unknown",
-          "note": "Not measured"
-        },
-        "bun": {
-          "status": "unknown",
-          "note": "Not measured"
-        },
-        "browser": {
-          "status": "fail",
-          "note": "Not supported"
-        },
-        "safari": {
-          "status": "unknown",
-          "note": "Not measured"
-        }
-      },
-      "details": {
-        "features": [
-          "Class: Build tool"
-        ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
-        "links": [
-          "https://www.npmjs.com/package/acorn"
-        ],
-        "raw": "{\n  \"name\": \"acorn\",\n  \"class\": \"Build tool\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30277.74500000011,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
-      }
-    },
-    {
-      "id": "rollup",
-      "name": "rollup",
-      "category": "bundlers",
-      "categoryLabel": "Bundlers",
       "description": "",
       "wasmOnly": false,
       "cells": {
@@ -1252,13 +1094,147 @@
       },
       "details": {
         "features": [
-          "Class: Bundler"
+          "Class: Build tool"
         ],
         "knownIssues": [],
         "links": [
+          "https://www.npmjs.com/package/babel"
+        ],
+        "raw": "{\n  \"name\": \"babel\",\n  \"class\": \"Build tool\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 3382.2850000000326\n}"
+      }
+    },
+    {
+      "id": "sucrase",
+      "name": "sucrase",
+      "category": "build-tools",
+      "categoryLabel": "Build tools",
+      "description": "",
+      "wasmOnly": false,
+      "cells": {
+        "node24": {
+          "status": "unknown",
+          "note": "Not measured"
+        },
+        "node22": {
+          "status": "unknown",
+          "note": "Not measured"
+        },
+        "deno": {
+          "status": "unknown",
+          "note": "Not measured"
+        },
+        "bun": {
+          "status": "unknown",
+          "note": "Not measured"
+        },
+        "browser": {
+          "status": "pass",
+          "note": "Supported"
+        },
+        "safari": {
+          "status": "unknown",
+          "note": "Not measured"
+        }
+      },
+      "details": {
+        "features": [
+          "Class: Build tool"
+        ],
+        "knownIssues": [],
+        "links": [
+          "https://www.npmjs.com/package/sucrase"
+        ],
+        "raw": "{\n  \"name\": \"sucrase\",\n  \"class\": \"Build tool\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 1197.7849999999744\n}"
+      }
+    },
+    {
+      "id": "acorn",
+      "name": "acorn",
+      "category": "build-tools",
+      "categoryLabel": "Build tools",
+      "description": "",
+      "wasmOnly": false,
+      "cells": {
+        "node24": {
+          "status": "unknown",
+          "note": "Not measured"
+        },
+        "node22": {
+          "status": "unknown",
+          "note": "Not measured"
+        },
+        "deno": {
+          "status": "unknown",
+          "note": "Not measured"
+        },
+        "bun": {
+          "status": "unknown",
+          "note": "Not measured"
+        },
+        "browser": {
+          "status": "pass",
+          "note": "Supported"
+        },
+        "safari": {
+          "status": "unknown",
+          "note": "Not measured"
+        }
+      },
+      "details": {
+        "features": [
+          "Class: Build tool"
+        ],
+        "knownIssues": [],
+        "links": [
+          "https://www.npmjs.com/package/acorn"
+        ],
+        "raw": "{\n  \"name\": \"acorn\",\n  \"class\": \"Build tool\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 503.6149999999907\n}"
+      }
+    },
+    {
+      "id": "rollup",
+      "name": "rollup",
+      "category": "bundlers",
+      "categoryLabel": "Bundlers",
+      "description": "",
+      "wasmOnly": false,
+      "cells": {
+        "node24": {
+          "status": "unknown",
+          "note": "Not measured"
+        },
+        "node22": {
+          "status": "unknown",
+          "note": "Not measured"
+        },
+        "deno": {
+          "status": "unknown",
+          "note": "Not measured"
+        },
+        "bun": {
+          "status": "unknown",
+          "note": "Not measured"
+        },
+        "browser": {
+          "status": "fail",
+          "note": "Not supported"
+        },
+        "safari": {
+          "status": "unknown",
+          "note": "Not measured"
+        }
+      },
+      "details": {
+        "features": [
+          "Class: Bundler"
+        ],
+        "knownIssues": [
+          "[bundle warning] \"/home/harness/node_modules/.bolo/fsevents@2.3.3/node_modules/fsevents/fsevents.node\" is a native addon — stubbed as an empty module (no browser build)\nUncaught Error: Your current platform \"browser\" and architecture \"x64\" \n…\n:http://localhost:5173/b173b4b0-74b8-4f96-81cc-7ea53eef9e62:266:23\n    at blob:http://localhost:5173/b173b4b0-74b8-4f96-81cc-7ea53eef9e62:9266:2\n    at blob:http://localhost:5173/b173b4b0-74b8-4f96-81cc-7ea53eef9e62:266:23\n\nNode.js v22.12.0\n(bolo diagnostics: .logs/latest.jsonl)"
+        ],
+        "links": [
           "https://www.npmjs.com/package/rollup"
         ],
-        "raw": "{\n  \"name\": \"rollup\",\n  \"class\": \"Bundler\",\n  \"status\": \"pass\",\n  \"output\": \"[bundle warning] \\\"/home/harness/node_modules/.bolo/fsevents@2.3.3/node_modules/fsevents/fsevents.node\\\" is a native addon — stubbed as an empty module (no browser build)\\nPASS\\n\",\n  \"duration\": 1634.854999999996\n}"
+        "raw": "{\n  \"name\": \"rollup\",\n  \"class\": \"Bundler\",\n  \"status\": \"fail\",\n  \"output\": \"[bundle warning] \\\"/home/harness/node_modules/.bolo/fsevents@2.3.3/node_modules/fsevents/fsevents.node\\\" is a native addon — stubbed as an empty module (no browser build)\\nUncaught Error: Your current platform \\\"browser\\\" and architecture \\\"x64\\\" combination is not yet supported by the native Rollup build. Please use the WASM build \\\"@rollup/wasm-node\\\" instead.\\n\\nThe following platform-architecture combinations are supported:\\nandroid-arm\\nandroid-arm64\\nandroid-x64\\ndarwin-arm64\\ndarwin-x64\\nfreebsd-arm64\\nfreebsd-x64\\nlinux-arm\\nlinux-arm (musl)\\nlinux-arm64\\nlinux-arm64 (musl)\\nlinux-loong64\\nlinux-loong64 (musl)\\nlinux-ppc64\\nlinux-ppc64 (musl)\\nlinux-riscv64\\nlinux-riscv64 (musl)\\nlinux-s390x\\nlinux-x64\\nlinux-x64 (musl)\\nopenbsd-x64\\nopenharmony-arm64\\nwin32-arm64\\nwin32-ia32\\nwin32-x64\\n\\nIf this is important to you, please consider supporting Rollup to make a native build for your platform and architecture available.\\n    at throwUnsupportedError (blob:http://localhost:5173/b173b4b0-74b8-4f96-81cc-7ea53eef9e62:821:9)\\n    at getPackageBase (blob:http://localhost:5173/b173b4b0-74b8-4f96-81cc-7ea53eef9e62:816:18)\\n    at blob:http://localhost:5173/b173b4b0-74b8-4f96-81cc-7ea53eef9e62:798:22\\n    at blob:http://localhost:5173/b173b4b0-74b8-4f96-81cc-7ea53eef9e62:271:49\\n    at blob:http://localhost:5173/b173b4b0-74b8-4f96-81cc-7ea53eef9e62:1769:20\\n    at blob:http://localhost:5173/b173b4b0-74b8-4f96-81cc-7ea53eef9e62:266:23\\n    at blob:http://localhost:5173/b173b4b0-74b8-4f96-81cc-7ea53eef9e62:2946:2\\n    at blob:http://localhost:5173/b173b4b0-74b8-4f96-81cc-7ea53eef9e62:266:23\\n    at blob:http://localhost:5173/b173b4b0-74b8-4f96-81cc-7ea53eef9e62:9266:2\\n    at blob:http://localhost:5173/b173b4b0-74b8-4f96-81cc-7ea53eef9e62:266:23\\n\\nNode.js v22.12.0\\n\",\n  \"duration\": 4705.100000000006,\n  \"error\": \"[bundle warning] \\\"/home/harness/node_modules/.bolo/fsevents@2.3.3/node_modules/fsevents/fsevents.node\\\" is a native addon — stubbed as an empty module (no browser build)\\nUncaught Error: Your current platform \\\"browser\\\" and architecture \\\"x64\\\" \\n…\\n:http://localhost:5173/b173b4b0-74b8-4f96-81cc-7ea53eef9e62:266:23\\n    at blob:http://localhost:5173/b173b4b0-74b8-4f96-81cc-7ea53eef9e62:9266:2\\n    at blob:http://localhost:5173/b173b4b0-74b8-4f96-81cc-7ea53eef9e62:266:23\\n\\nNode.js v22.12.0\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
       }
     },
     {
@@ -1345,12 +1321,12 @@
           "Class: Bundler"
         ],
         "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
+          "[bundle warning] \"@vitejs/devtools/integration\" required by \"/home/harness/node_modules/.bolo/vite@8.3.8/node_modules/vite/dist/node/chunks/node.js\" is not installed — deferring to a require-time MODULE_NOT_FOUND\n[bundle warning] \"yaml\" req\n…\n:http://localhost:5173/b83d951b-62db-4298-8e0b-a2d664aee16f:292:23\n    at blob:http://localhost:5173/b83d951b-62db-4298-8e0b-a2d664aee16f:1402:2\n    at blob:http://localhost:5173/b83d951b-62db-4298-8e0b-a2d664aee16f:292:23\n\nNode.js v22.12.0\n(bolo diagnostics: .logs/latest.jsonl)"
         ],
         "links": [
           "https://www.npmjs.com/package/vite"
         ],
-        "raw": "{\n  \"name\": \"vite\",\n  \"class\": \"Bundler\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 43014.149999999994,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"vite\",\n  \"class\": \"Bundler\",\n  \"status\": \"fail\",\n  \"output\": \"[bundle warning] \\\"@vitejs/devtools/integration\\\" required by \\\"/home/harness/node_modules/.bolo/vite@8.3.8/node_modules/vite/dist/node/chunks/node.js\\\" is not installed — deferring to a require-time MODULE_NOT_FOUND\\n[bundle warning] \\\"yaml\\\" required by \\\"/home/harness/node_modules/.bolo/vite@8.3.8/node_modules/vite/dist/node/chunks/node.js\\\" is not installed — deferring to a require-time MODULE_NOT_FOUND\\n[bundle warning] \\\"esbuild\\\" required by \\\"/home/harness/node_modules/.bolo/vite@8.3.8/node_modules/vite/dist/node/chunks/node.js\\\" is not installed — deferring to a require-time MODULE_NOT_FOUND\\n[bundle warning] \\\"tsx/cjs/api\\\" required by \\\"/home/harness/node_modules/.bolo/vite@8.3.8/node_modules/vite/dist/node/chunks/node.js\\\" is not installed — deferring to a require-time MODULE_NOT_FOUND\\n[bundle warning] \\\"jiti\\\" required by \\\"/home/harness/node_modules/.bolo/vite@8.3.8/node_modules/vite/dist/node/chunks/node.js\\\" is not installed — deferring to a require-time MODULE_NOT_FOUND\\n[bundle warning] \\\"@vitejs/devtools/config\\\" required by \\\"/home/harness/node_modules/.bolo/vite@8.3.8/node_modules/vite/dist/node/chunks/node.js\\\" is not installed — deferring to a require-time MODULE_NOT_FOUND\\nUncaught Error: Cannot find native binding. npm has a bug related to optional dependencies (https://github.com/npm/cli/issues/4828). Please try `npm i` again after removing both package-lock.json and node_modules directory.\\n    at blob:http://localhost:5173/b83d951b-62db-4298-8e0b-a2d664aee16f:1159:35\\n    at blob:http://localhost:5173/b83d951b-62db-4298-8e0b-a2d664aee16f:542:48\\n    at blob:http://localhost:5173/b83d951b-62db-4298-8e0b-a2d664aee16f:1335:47\\n    at blob:http://localhost:5173/b83d951b-62db-4298-8e0b-a2d664aee16f:292:23\\n    at blob:http://localhost:5173/b83d951b-62db-4298-8e0b-a2d664aee16f:1338:2\\n    at blob:http://localhost:5173/b83d951b-62db-4298-8e0b-a2d664aee16f:292:23\\n    at blob:http://localhost:5173/b83d951b-62db-4298-8e0b-a2d664aee16f:1395:2\\n    at blob:http://localhost:5173/b83d951b-62db-4298-8e0b-a2d664aee16f:292:23\\n    at blob:http://localhost:5173/b83d951b-62db-4298-8e0b-a2d664aee16f:1402:2\\n    at blob:http://localhost:5173/b83d951b-62db-4298-8e0b-a2d664aee16f:292:23\\n\\nNode.js v22.12.0\\n\",\n  \"duration\": 11997.404999999999,\n  \"error\": \"[bundle warning] \\\"@vitejs/devtools/integration\\\" required by \\\"/home/harness/node_modules/.bolo/vite@8.3.8/node_modules/vite/dist/node/chunks/node.js\\\" is not installed — deferring to a require-time MODULE_NOT_FOUND\\n[bundle warning] \\\"yaml\\\" req\\n…\\n:http://localhost:5173/b83d951b-62db-4298-8e0b-a2d664aee16f:292:23\\n    at blob:http://localhost:5173/b83d951b-62db-4298-8e0b-a2d664aee16f:1402:2\\n    at blob:http://localhost:5173/b83d951b-62db-4298-8e0b-a2d664aee16f:292:23\\n\\nNode.js v22.12.0\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
       }
     },
     {
@@ -1378,8 +1354,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "unsupported",
-          "note": "Won't work in the browser"
+          "status": "fail",
+          "note": "Not browser ready"
         },
         "safari": {
           "status": "unknown",
@@ -1483,13 +1459,11 @@
         "features": [
           "Class: Bundler"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/turbo"
         ],
-        "raw": "{\n  \"name\": \"turbo\",\n  \"class\": \"Bundler\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30026.110000000335,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\",\n  \"expectation\": {\n    \"lane\": \"C\",\n    \"reason\": \"turbo is a wrapper around a native Rust binary; there is no browser-compatible build\",\n    \"remediation\": \"none; keep turbo on Node, no WASM or browser story exists\"\n  }\n}"
+        "raw": "{\n  \"name\": \"turbo\",\n  \"class\": \"Bundler\",\n  \"status\": \"skip\",\n  \"output\": \"SKIP: turbo is a native Rust binary wrapper — no browser-compatible build exists\\n\",\n  \"duration\": 433.6700000000419,\n  \"expectation\": {\n    \"lane\": \"C\",\n    \"reason\": \"turbo is a wrapper around a native Rust binary; there is no browser-compatible build\",\n    \"remediation\": \"none; keep turbo on Node, no WASM or browser story exists\"\n  }\n}"
       }
     },
     {
@@ -1517,8 +1491,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -1529,13 +1503,11 @@
         "features": [
           "Class: Testing"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/vitest"
         ],
-        "raw": "{\n  \"name\": \"vitest\",\n  \"class\": \"Testing\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 32771.905,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"vitest\",\n  \"class\": \"Testing\",\n  \"status\": \"pass\",\n  \"output\": \"[bundle warning] \\\"vite/module-runner\\\" could not be resolved off the installed node_modules — falling back to https://esm.sh/vite/module-runner\\n[bundle warning] \\\"vite/module-runner\\\" could not be resolved off the installed node_modules — falling back to https://esm.sh/vite/module-runner\\nPASS\\n\",\n  \"duration\": 2473.220000000001\n}"
       }
     },
     {
@@ -1581,7 +1553,7 @@
         "links": [
           "https://www.npmjs.com/package/jest"
         ],
-        "raw": "{\n  \"name\": \"jest\",\n  \"class\": \"Testing\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 69418.07500000001,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"jest\",\n  \"class\": \"Testing\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 59672.15999999999,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
       }
     },
     {
@@ -1609,8 +1581,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -1621,13 +1593,11 @@
         "features": [
           "Class: Testing"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/chai"
         ],
-        "raw": "{\n  \"name\": \"chai\",\n  \"class\": \"Testing\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30195.19000000041,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"chai\",\n  \"class\": \"Testing\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 399.1900000000023\n}"
       }
     },
     {
@@ -1655,8 +1625,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -1667,13 +1637,11 @@
         "features": [
           "Class: Testing"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/sinon"
         ],
-        "raw": "{\n  \"name\": \"sinon\",\n  \"class\": \"Testing\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 31101.784999999683,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"sinon\",\n  \"class\": \"Testing\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 1059.8099999999977\n}"
       }
     },
     {
@@ -1719,7 +1687,7 @@
         "links": [
           "https://www.npmjs.com/package/dompurify"
         ],
-        "raw": "{\n  \"name\": \"dompurify\",\n  \"class\": \"Testing\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 31926.47999999998,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"dompurify\",\n  \"class\": \"Testing\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 31631.284999999974,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
       }
     },
     {
@@ -1765,7 +1733,7 @@
         "links": [
           "https://www.npmjs.com/package/linkedom"
         ],
-        "raw": "{\n  \"name\": \"linkedom\",\n  \"class\": \"Testing\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 32590.71499999985,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"linkedom\",\n  \"class\": \"Testing\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 31879.95000000001,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
       }
     },
     {
@@ -1793,8 +1761,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -1805,13 +1773,11 @@
         "features": [
           "Class: HTTP server"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/express"
         ],
-        "raw": "{\n  \"name\": \"express\",\n  \"class\": \"HTTP server\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 37143.92499999999,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"express\",\n  \"class\": \"HTTP server\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 5544.789999999979\n}"
       }
     },
     {
@@ -1839,8 +1805,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -1851,13 +1817,11 @@
         "features": [
           "Class: HTTP server"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/fastify"
         ],
-        "raw": "{\n  \"name\": \"fastify\",\n  \"class\": \"HTTP server\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 35843.14499999996,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"fastify\",\n  \"class\": \"HTTP server\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 4692.650000000023\n}"
       }
     },
     {
@@ -1885,8 +1849,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -1897,13 +1861,11 @@
         "features": [
           "Class: HTTP server"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/h3"
         ],
-        "raw": "{\n  \"name\": \"h3\",\n  \"class\": \"HTTP server\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30625.55500000005,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"h3\",\n  \"class\": \"HTTP server\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 795.0900000000256\n}"
       }
     },
     {
@@ -1931,8 +1893,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -1943,13 +1905,11 @@
         "features": [
           "Class: HTTP server"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/polka"
         ],
-        "raw": "{\n  \"name\": \"polka\",\n  \"class\": \"HTTP server\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 31153.320000000007,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"polka\",\n  \"class\": \"HTTP server\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 1135.570000000007\n}"
       }
     },
     {
@@ -1977,8 +1937,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -1989,13 +1949,11 @@
         "features": [
           "Class: HTTP server"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/hono"
         ],
-        "raw": "{\n  \"name\": \"hono\",\n  \"class\": \"HTTP server\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30387.76000000001,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"hono\",\n  \"class\": \"HTTP server\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 621.0500000000466\n}"
       }
     },
     {
@@ -2023,8 +1981,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -2035,13 +1993,11 @@
         "features": [
           "Class: HTTP server"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/elysia"
         ],
-        "raw": "{\n  \"name\": \"elysia\",\n  \"class\": \"HTTP server\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30775.835000000196,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"elysia\",\n  \"class\": \"HTTP server\",\n  \"status\": \"pass\",\n  \"output\": \"[bundle warning] \\\"@sinclair/typebox\\\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox\\n[bundle warning] \\\"@sinclair/typebox/system\\\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox/system\\n[bundle warning] \\\"file-type\\\" required by \\\"/home/harness/node_modules/.bolo/elysia@1.4.32/node_modules/elysia/dist/type-system/utils.mjs\\\" is not installed — deferring to a require-time MODULE_NOT_FOUND\\n[bundle warning] \\\"@sinclair/typebox\\\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox\\n[bundle warning] \\\"@sinclair/typebox/system\\\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox/system\\n[bundle warning] \\\"@sinclair/typebox/compiler\\\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox/compiler\\n[bundle warning] \\\"@sinclair/typebox\\\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox\\n[bundle warning] \\\"@sinclair/typebox/compiler\\\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox/compiler\\n[bundle warning] \\\"@sinclair/typebox/value\\\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox/value\\n[bundle warning] \\\"@sinclair/typebox/value\\\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox/value\\n[bundle warning] \\\"@sinclair/typebox\\\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox\\n[bundle warning] \\\"@sinclair/typebox/value\\\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox/value\\n[bundle warning] \\\"@sinclair/typebox/value\\\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox/value\\n[bundle warning] \\\"@sinclair/typebox\\\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox\\n[bundle warning] \\\"@sinclair/typebox\\\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox\\n[bundle warning] \\\"@sinclair/typebox/value\\\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox/value\\n[bundle warning] \\\"@sinclair/typebox/compiler\\\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox/compiler\\n[bundle warning] \\\"@sinclair/typebox/compiler\\\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox/compiler\\n[bundle warning] \\\"@sinclair/typebox\\\" could not be resolved off the installed node_modules — falling back to https://esm.sh/@sinclair/typebox\\nPASS\\n\",\n  \"duration\": 1669.515000000014\n}"
       }
     },
     {
@@ -2069,8 +2025,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -2081,13 +2037,11 @@
         "features": [
           "Class: HTTP server"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/itty-router"
         ],
-        "raw": "{\n  \"name\": \"itty-router\",\n  \"class\": \"HTTP server\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30281.209999999963,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"itty-router\",\n  \"class\": \"HTTP server\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 521.0050000000047\n}"
       }
     },
     {
@@ -2115,8 +2069,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -2127,13 +2081,11 @@
         "features": [
           "Class: HTTP server"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/koa"
         ],
-        "raw": "{\n  \"name\": \"koa\",\n  \"class\": \"HTTP server\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 32829.46999999997,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"koa\",\n  \"class\": \"HTTP server\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 2001.100000000035\n}"
       }
     },
     {
@@ -2161,8 +2113,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -2173,13 +2125,11 @@
         "features": [
           "Class: HTTP server"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/cors"
         ],
-        "raw": "{\n  \"name\": \"cors\",\n  \"class\": \"HTTP server\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30401.25500000012,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"cors\",\n  \"class\": \"HTTP server\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 594.8500000000349\n}"
       }
     },
     {
@@ -2207,8 +2157,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -2219,13 +2169,11 @@
         "features": [
           "Class: HTTP server"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/helmet"
         ],
-        "raw": "{\n  \"name\": \"helmet\",\n  \"class\": \"HTTP server\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30265.730000000214,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"helmet\",\n  \"class\": \"HTTP server\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 647.2250000000349\n}"
       }
     },
     {
@@ -2253,8 +2201,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -2265,13 +2213,11 @@
         "features": [
           "Class: HTTP server"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/morgan"
         ],
-        "raw": "{\n  \"name\": \"morgan\",\n  \"class\": \"HTTP server\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 31017.025000000373,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"morgan\",\n  \"class\": \"HTTP server\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 979.3699999999953\n}"
       }
     },
     {
@@ -2299,8 +2245,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -2311,13 +2257,11 @@
         "features": [
           "Class: HTTP server"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/compression"
         ],
-        "raw": "{\n  \"name\": \"compression\",\n  \"class\": \"HTTP server\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30852.444999999832,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"compression\",\n  \"class\": \"HTTP server\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 838.835000000021\n}"
       }
     },
     {
@@ -2345,8 +2289,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -2357,13 +2301,11 @@
         "features": [
           "Class: HTTP server"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/serve-static"
         ],
-        "raw": "{\n  \"name\": \"serve-static\",\n  \"class\": \"HTTP server\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30782.470000000205,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"serve-static\",\n  \"class\": \"HTTP server\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 490.4750000000349\n}"
       }
     },
     {
@@ -2391,8 +2333,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -2403,13 +2345,11 @@
         "features": [
           "Class: HTTP server"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/cookie-parser"
         ],
-        "raw": "{\n  \"name\": \"cookie-parser\",\n  \"class\": \"HTTP server\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30645.339999999618,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"cookie-parser\",\n  \"class\": \"HTTP server\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 549.5050000000047\n}"
       }
     },
     {
@@ -2437,8 +2377,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -2449,13 +2389,11 @@
         "features": [
           "Class: HTTP server"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/body-parser"
         ],
-        "raw": "{\n  \"name\": \"body-parser\",\n  \"class\": \"HTTP server\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 31471.37000000011,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"body-parser\",\n  \"class\": \"HTTP server\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 659.5449999999837\n}"
       }
     },
     {
@@ -2483,8 +2421,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -2495,13 +2433,11 @@
         "features": [
           "Class: HTTP server"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/pino"
         ],
-        "raw": "{\n  \"name\": \"pino\",\n  \"class\": \"HTTP server\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30664.885000000242,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"pino\",\n  \"class\": \"HTTP server\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 406.08500000002095\n}"
       }
     },
     {
@@ -2529,8 +2465,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -2541,13 +2477,11 @@
         "features": [
           "Class: HTTP server"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/winston"
         ],
-        "raw": "{\n  \"name\": \"winston\",\n  \"class\": \"HTTP server\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 34086.53999999957,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"winston\",\n  \"class\": \"HTTP server\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 2787.7850000000326\n}"
       }
     },
     {
@@ -2575,8 +2509,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "unknown",
+          "note": "No data"
         },
         "safari": {
           "status": "unknown",
@@ -2587,13 +2521,11 @@
         "features": [
           "Class: HTTP server"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/ws"
         ],
-        "raw": "{\n  \"name\": \"ws\",\n  \"class\": \"HTTP server\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30040.509999999776,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"ws\",\n  \"class\": \"HTTP server\",\n  \"status\": \"skip\",\n  \"output\": \"SKIP: ws browser field ships a throwing stub by design — native WebSocket is the browser path\\n\",\n  \"duration\": 494.2249999999767\n}"
       }
     },
     {
@@ -2621,8 +2553,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -2633,13 +2565,11 @@
         "features": [
           "Class: Crypto"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/crypto-js"
         ],
-        "raw": "{\n  \"name\": \"crypto-js\",\n  \"class\": \"Crypto\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30295.96000000002,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"crypto-js\",\n  \"class\": \"Crypto\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 533.6749999999884\n}"
       }
     },
     {
@@ -2667,8 +2597,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "unknown",
+          "note": "No data"
         },
         "safari": {
           "status": "unknown",
@@ -2679,13 +2609,11 @@
         "features": [
           "Class: Crypto"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/bcrypt"
         ],
-        "raw": "{\n  \"name\": \"bcrypt\",\n  \"class\": \"Crypto\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30916.285000000033,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\",\n  \"expectation\": {\n    \"lane\": \"A\",\n    \"reason\": \"native .node addon via node-pre-gyp; bcrypt ships no WASM or browser build\",\n    \"remediation\": \"the bundle-time native-addon variant alias maps 'bcrypt' to bcryptjs@3.0.2 (pure JS, API-compatible) before node-pre-gyp can run\"\n  }\n}"
+        "raw": "{\n  \"name\": \"bcrypt\",\n  \"class\": \"Crypto\",\n  \"status\": \"skip\",\n  \"output\": \"SKIP: bcrypt needs a native addon — use bcryptjs (pure JS, API-compatible)\\n\",\n  \"duration\": 313.125,\n  \"expectation\": {\n    \"lane\": \"B\",\n    \"reason\": \"native .node addon via node-pre-gyp; bcrypt ships no WASM or browser build\",\n    \"remediation\": \"the default nativeAddonLoader maps bcrypt's .node require to bcryptjs (pure JS, API-compatible) (#149); packages should prefer bcryptjs directly\"\n  }\n}"
       }
     },
     {
@@ -2713,8 +2641,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "unknown",
+          "note": "No data"
         },
         "safari": {
           "status": "unknown",
@@ -2725,13 +2653,11 @@
         "features": [
           "Class: Crypto"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/argon2"
         ],
-        "raw": "{\n  \"name\": \"argon2\",\n  \"class\": \"Crypto\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30912.23999999999,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\",\n  \"expectation\": {\n    \"lane\": \"A\",\n    \"reason\": \"native .node addon built with node-gyp; argon2 itself ships no browser or WASM build\",\n    \"remediation\": \"the bundle-time native-addon variant alias (packages/wasm-registry/src/bundle.ts) maps 'argon2' to argon2-wasm@0.9.0 before node-gyp-build can run; note the WASM API differs (hash() -> { hash, hashHex, encoded }, no verify())\"\n  }\n}"
+        "raw": "{\n  \"name\": \"argon2\",\n  \"class\": \"Crypto\",\n  \"status\": \"skip\",\n  \"output\": \"SKIP: argon2 needs a native addon — use @node-rs/argon2-wasm (lane B)\\n\",\n  \"duration\": 345.9400000000023,\n  \"expectation\": {\n    \"lane\": \"B\",\n    \"reason\": \"native .node addon built with node-gyp; argon2 itself ships no browser or WASM build\",\n    \"remediation\": \"the default nativeAddonLoader maps argon2's .node require to argon2-wasm@0.9.0 (#149); packages should prefer argon2-wasm directly for full API coverage\"\n  }\n}"
       }
     },
     {
@@ -2759,8 +2685,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -2771,13 +2697,11 @@
         "features": [
           "Class: Crypto"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/sha.js"
         ],
-        "raw": "{\n  \"name\": \"sha.js\",\n  \"class\": \"Crypto\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 32687.709999999963,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"sha.js\",\n  \"class\": \"Crypto\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 2172.2150000000256\n}"
       }
     },
     {
@@ -2805,8 +2729,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -2817,13 +2741,11 @@
         "features": [
           "Class: Crypto"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/hash.js"
         ],
-        "raw": "{\n  \"name\": \"hash.js\",\n  \"class\": \"Crypto\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30527.189999999944,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"hash.js\",\n  \"class\": \"Crypto\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 686.7850000000326\n}"
       }
     },
     {
@@ -2851,8 +2773,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -2863,13 +2785,11 @@
         "features": [
           "Class: Crypto"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/md5"
         ],
-        "raw": "{\n  \"name\": \"md5\",\n  \"class\": \"Crypto\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30712.79500000039,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"md5\",\n  \"class\": \"Crypto\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 807.5449999999837\n}"
       }
     },
     {
@@ -2897,8 +2817,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -2909,13 +2829,11 @@
         "features": [
           "Class: Crypto"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/create-hash"
         ],
-        "raw": "{\n  \"name\": \"create-hash\",\n  \"class\": \"Crypto\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 32316.860000000335,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"create-hash\",\n  \"class\": \"Crypto\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 1825.204999999958\n}"
       }
     },
     {
@@ -2943,8 +2861,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -2955,13 +2873,11 @@
         "features": [
           "Class: Crypto"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/jose"
         ],
-        "raw": "{\n  \"name\": \"jose\",\n  \"class\": \"Crypto\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30392.235000000335,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"jose\",\n  \"class\": \"Crypto\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 578.3299999999581\n}"
       }
     },
     {
@@ -2989,8 +2905,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -3001,13 +2917,11 @@
         "features": [
           "Class: Crypto"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/jsonwebtoken"
         ],
-        "raw": "{\n  \"name\": \"jsonwebtoken\",\n  \"class\": \"Crypto\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 31852.444999999832,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"jsonwebtoken\",\n  \"class\": \"Crypto\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 1674.594999999972\n}"
       }
     },
     {
@@ -3035,8 +2949,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -3047,13 +2961,11 @@
         "features": [
           "Class: Crypto"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/pbkdf2"
         ],
-        "raw": "{\n  \"name\": \"pbkdf2\",\n  \"class\": \"Crypto\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30884.740000000224,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"pbkdf2\",\n  \"class\": \"Crypto\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 857.6300000000047\n}"
       }
     },
     {
@@ -3081,8 +2993,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -3093,13 +3005,11 @@
         "features": [
           "Class: Template"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/handlebars"
         ],
-        "raw": "{\n  \"name\": \"handlebars\",\n  \"class\": \"Template\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 31010.814999999944,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"handlebars\",\n  \"class\": \"Template\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 1259.7149999999674\n}"
       }
     },
     {
@@ -3127,8 +3037,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -3139,13 +3049,11 @@
         "features": [
           "Class: Template"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/ejs"
         ],
-        "raw": "{\n  \"name\": \"ejs\",\n  \"class\": \"Template\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30285.52999999997,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"ejs\",\n  \"class\": \"Template\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 602.1049999999814\n}"
       }
     },
     {
@@ -3173,8 +3081,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -3185,13 +3093,11 @@
         "features": [
           "Class: Template"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/pug"
         ],
-        "raw": "{\n  \"name\": \"pug\",\n  \"class\": \"Template\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 35233.71999999997,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"pug\",\n  \"class\": \"Template\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 3797.3300000000163\n}"
       }
     },
     {
@@ -3219,8 +3125,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -3231,13 +3137,11 @@
         "features": [
           "Class: Template"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/marked"
         ],
-        "raw": "{\n  \"name\": \"marked\",\n  \"class\": \"Template\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30395.534999999683,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"marked\",\n  \"class\": \"Template\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 487.4099999999744\n}"
       }
     },
     {
@@ -3265,8 +3169,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -3277,13 +3181,11 @@
         "features": [
           "Class: Template"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/markdown-it"
         ],
-        "raw": "{\n  \"name\": \"markdown-it\",\n  \"class\": \"Template\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30907.569999999832,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"markdown-it\",\n  \"class\": \"Template\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 1049.0250000000233\n}"
       }
     },
     {
@@ -3311,8 +3213,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -3323,13 +3225,11 @@
         "features": [
           "Class: Template"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/micromark"
         ],
-        "raw": "{\n  \"name\": \"micromark\",\n  \"class\": \"Template\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 33649.689999999944,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"micromark\",\n  \"class\": \"Template\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 2950.234999999986\n}"
       }
     },
     {
@@ -3357,8 +3257,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -3369,13 +3269,11 @@
         "features": [
           "Class: Template"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/nunjucks"
         ],
-        "raw": "{\n  \"name\": \"nunjucks\",\n  \"class\": \"Template\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30701.180000000168,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"nunjucks\",\n  \"class\": \"Template\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 789.1699999999837\n}"
       }
     },
     {
@@ -3403,8 +3301,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -3415,13 +3313,11 @@
         "features": [
           "Class: Template"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/liquidjs"
         ],
-        "raw": "{\n  \"name\": \"liquidjs\",\n  \"class\": \"Template\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30476.239999999758,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"liquidjs\",\n  \"class\": \"Template\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 691.6100000000442\n}"
       }
     },
     {
@@ -3449,8 +3345,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -3461,13 +3357,11 @@
         "features": [
           "Class: Template"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/mustache"
         ],
-        "raw": "{\n  \"name\": \"mustache\",\n  \"class\": \"Template\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30280.92500000028,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"mustache\",\n  \"class\": \"Template\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 549.7000000000116\n}"
       }
     },
     {
@@ -3495,8 +3389,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -3507,13 +3401,11 @@
         "features": [
           "Class: Template"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/twig"
         ],
-        "raw": "{\n  \"name\": \"twig\",\n  \"class\": \"Template\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 31349.34499999974,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"twig\",\n  \"class\": \"Template\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 1409.8850000000093\n}"
       }
     },
     {
@@ -3541,8 +3433,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -3553,13 +3445,11 @@
         "features": [
           "Class: Validation"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/zod"
         ],
-        "raw": "{\n  \"name\": \"zod\",\n  \"class\": \"Validation\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30547.824999999953,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"zod\",\n  \"class\": \"Validation\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 780.609999999986\n}"
       }
     },
     {
@@ -3587,8 +3477,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -3599,13 +3489,11 @@
         "features": [
           "Class: Validation"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/ajv"
         ],
-        "raw": "{\n  \"name\": \"ajv\",\n  \"class\": \"Validation\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30361.850000000093,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"ajv\",\n  \"class\": \"Validation\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 481.23499999998603\n}"
       }
     },
     {
@@ -3633,8 +3521,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -3645,13 +3533,11 @@
         "features": [
           "Class: Validation"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/joi"
         ],
-        "raw": "{\n  \"name\": \"joi\",\n  \"class\": \"Validation\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 31197.08999999985,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"joi\",\n  \"class\": \"Validation\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 1192.469999999972\n}"
       }
     },
     {
@@ -3679,8 +3565,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -3691,13 +3577,11 @@
         "features": [
           "Class: Validation"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/valibot"
         ],
-        "raw": "{\n  \"name\": \"valibot\",\n  \"class\": \"Validation\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30354.76500000013,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"valibot\",\n  \"class\": \"Validation\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 632.3850000000093\n}"
       }
     },
     {
@@ -3725,8 +3609,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -3737,13 +3621,11 @@
         "features": [
           "Class: Validation"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/yup"
         ],
-        "raw": "{\n  \"name\": \"yup\",\n  \"class\": \"Validation\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30797.48999999999,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"yup\",\n  \"class\": \"Validation\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 1028.8349999999627\n}"
       }
     },
     {
@@ -3771,8 +3653,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -3783,13 +3665,11 @@
         "features": [
           "Class: Validation"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/fast-json-stringify"
         ],
-        "raw": "{\n  \"name\": \"fast-json-stringify\",\n  \"class\": \"Validation\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30525.10999999987,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"fast-json-stringify\",\n  \"class\": \"Validation\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 536.6699999999837\n}"
       }
     },
     {
@@ -3817,8 +3697,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -3829,13 +3709,11 @@
         "features": [
           "Class: Validation"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/superstruct"
         ],
-        "raw": "{\n  \"name\": \"superstruct\",\n  \"class\": \"Validation\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30285.769999999786,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"superstruct\",\n  \"class\": \"Validation\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 595.7750000000233\n}"
       }
     },
     {
@@ -3863,8 +3741,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -3875,13 +3753,11 @@
         "features": [
           "Class: Validation"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/io-ts"
         ],
-        "raw": "{\n  \"name\": \"io-ts\",\n  \"class\": \"Validation\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30282.695000000065,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"io-ts\",\n  \"class\": \"Validation\",\n  \"status\": \"pass\",\n  \"output\": \"[bundle warning] \\\"fp-ts/es6/Either\\\" could not be resolved off the installed node_modules — falling back to https://esm.sh/fp-ts/es6/Either\\nPASS\\n\",\n  \"duration\": 816.7950000000419\n}"
       }
     },
     {
@@ -3909,8 +3785,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -3921,13 +3797,11 @@
         "features": [
           "Class: Utility"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/uuid"
         ],
-        "raw": "{\n  \"name\": \"uuid\",\n  \"class\": \"Utility\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30255.065000000177,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"uuid\",\n  \"class\": \"Utility\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 508.15499999996973\n}"
       }
     },
     {
@@ -3955,8 +3829,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -3967,13 +3841,11 @@
         "features": [
           "Class: Utility"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/lodash"
         ],
-        "raw": "{\n  \"name\": \"lodash\",\n  \"class\": \"Utility\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30318.60499999998,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"lodash\",\n  \"class\": \"Utility\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 700.2999999999884\n}"
       }
     },
     {
@@ -4001,8 +3873,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -4013,13 +3885,11 @@
         "features": [
           "Class: Utility"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/chalk"
         ],
-        "raw": "{\n  \"name\": \"chalk\",\n  \"class\": \"Utility\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30264.97999999998,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"chalk\",\n  \"class\": \"Utility\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 411.3500000000349\n}"
       }
     },
     {
@@ -4047,8 +3917,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -4059,13 +3929,11 @@
         "features": [
           "Class: Utility"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/nanoid"
         ],
-        "raw": "{\n  \"name\": \"nanoid\",\n  \"class\": \"Utility\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30279.26000000001,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"nanoid\",\n  \"class\": \"Utility\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 477.91499999997905\n}"
       }
     },
     {
@@ -4093,8 +3961,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -4105,13 +3973,11 @@
         "features": [
           "Class: Utility"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/dotenv"
         ],
-        "raw": "{\n  \"name\": \"dotenv\",\n  \"class\": \"Utility\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30270.810000000056,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"dotenv\",\n  \"class\": \"Utility\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 422.13000000000466\n}"
       }
     },
     {
@@ -4139,8 +4005,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -4151,13 +4017,11 @@
         "features": [
           "Class: Utility"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/js-yaml"
         ],
-        "raw": "{\n  \"name\": \"js-yaml\",\n  \"class\": \"Utility\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30513.544999999925,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"js-yaml\",\n  \"class\": \"Utility\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 600.1549999999697\n}"
       }
     },
     {
@@ -4185,8 +4049,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -4197,13 +4061,11 @@
         "features": [
           "Class: Utility"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/json5"
         ],
-        "raw": "{\n  \"name\": \"json5\",\n  \"class\": \"Utility\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30169.01000000001,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"json5\",\n  \"class\": \"Utility\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 390.945000000007\n}"
       }
     },
     {
@@ -4231,8 +4093,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -4243,13 +4105,11 @@
         "features": [
           "Class: Utility"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/semver"
         ],
-        "raw": "{\n  \"name\": \"semver\",\n  \"class\": \"Utility\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30144.22999999998,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"semver\",\n  \"class\": \"Utility\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 369.2150000000256\n}"
       }
     },
     {
@@ -4277,8 +4137,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -4289,13 +4149,11 @@
         "features": [
           "Class: Utility"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/ms"
         ],
-        "raw": "{\n  \"name\": \"ms\",\n  \"class\": \"Utility\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30174.13500000001,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"ms\",\n  \"class\": \"Utility\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 403.8499999999767\n}"
       }
     },
     {
@@ -4323,8 +4181,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -4335,13 +4193,11 @@
         "features": [
           "Class: Utility"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/debug"
         ],
-        "raw": "{\n  \"name\": \"debug\",\n  \"class\": \"Utility\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30184.600000000093,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"debug\",\n  \"class\": \"Utility\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 346.8649999999907\n}"
       }
     },
     {
@@ -4369,8 +4225,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -4381,13 +4237,11 @@
         "features": [
           "Class: Utility"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/deepmerge"
         ],
-        "raw": "{\n  \"name\": \"deepmerge\",\n  \"class\": \"Utility\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30169.524999999907,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"deepmerge\",\n  \"class\": \"Utility\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 385.9749999999767\n}"
       }
     },
     {
@@ -4415,8 +4269,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -4427,13 +4281,11 @@
         "features": [
           "Class: Utility"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/query-string"
         ],
-        "raw": "{\n  \"name\": \"query-string\",\n  \"class\": \"Utility\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30592.149999999907,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"query-string\",\n  \"class\": \"Utility\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 738.1100000000442\n}"
       }
     },
     {
@@ -4461,8 +4313,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -4473,13 +4325,11 @@
         "features": [
           "Class: Utility"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/fast-deep-equal"
         ],
-        "raw": "{\n  \"name\": \"fast-deep-equal\",\n  \"class\": \"Utility\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30172.77000000002,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"fast-deep-equal\",\n  \"class\": \"Utility\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 344.92499999998836\n}"
       }
     },
     {
@@ -4507,8 +4357,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -4519,13 +4369,11 @@
         "features": [
           "Class: Utility"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/change-case"
         ],
-        "raw": "{\n  \"name\": \"change-case\",\n  \"class\": \"Utility\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30249.530000000028,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"change-case\",\n  \"class\": \"Utility\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 493.6900000000023\n}"
       }
     },
     {
@@ -4553,8 +4401,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -4565,13 +4413,11 @@
         "features": [
           "Class: Utility"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/p-limit"
         ],
-        "raw": "{\n  \"name\": \"p-limit\",\n  \"class\": \"Utility\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30447.21499999985,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"p-limit\",\n  \"class\": \"Utility\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 516.9800000000396\n}"
       }
     },
     {
@@ -4599,8 +4445,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -4611,13 +4457,11 @@
         "features": [
           "Class: Utility"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/lru-cache"
         ],
-        "raw": "{\n  \"name\": \"lru-cache\",\n  \"class\": \"Utility\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30214.294999999925,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"lru-cache\",\n  \"class\": \"Utility\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 462.07500000001164\n}"
       }
     },
     {
@@ -4645,8 +4489,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -4657,13 +4501,11 @@
         "features": [
           "Class: Utility"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/date-fns"
         ],
-        "raw": "{\n  \"name\": \"date-fns\",\n  \"class\": \"Utility\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30650.5,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"date-fns\",\n  \"class\": \"Utility\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 835.804999999993\n}"
       }
     },
     {
@@ -4691,8 +4533,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -4703,13 +4545,11 @@
         "features": [
           "Class: Utility"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/dayjs"
         ],
-        "raw": "{\n  \"name\": \"dayjs\",\n  \"class\": \"Utility\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30339.27000000002,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"dayjs\",\n  \"class\": \"Utility\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 519.539999999979\n}"
       }
     },
     {
@@ -4737,8 +4577,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -4749,13 +4589,11 @@
         "features": [
           "Class: Utility"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/luxon"
         ],
-        "raw": "{\n  \"name\": \"luxon\",\n  \"class\": \"Utility\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30328.149999999907,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"luxon\",\n  \"class\": \"Utility\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 621.9199999999837\n}"
       }
     },
     {
@@ -4783,8 +4621,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -4795,13 +4633,11 @@
         "features": [
           "Class: Utility"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/throttle-debounce"
         ],
-        "raw": "{\n  \"name\": \"throttle-debounce\",\n  \"class\": \"Utility\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30268.50499999989,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"throttle-debounce\",\n  \"class\": \"Utility\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 513.8500000000349\n}"
       }
     },
     {
@@ -4829,8 +4665,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -4841,13 +4677,11 @@
         "features": [
           "Class: Node core API"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/events"
         ],
-        "raw": "{\n  \"name\": \"events\",\n  \"class\": \"Node core API\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30024.280000000028,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"events\",\n  \"class\": \"Node core API\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 319.4400000000023\n}"
       }
     },
     {
@@ -4875,8 +4709,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -4887,13 +4721,11 @@
         "features": [
           "Class: Node core API"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/stream"
         ],
-        "raw": "{\n  \"name\": \"stream\",\n  \"class\": \"Node core API\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30023.689999999944,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"stream\",\n  \"class\": \"Node core API\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 388.17500000004657\n}"
       }
     },
     {
@@ -4921,8 +4753,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -4933,13 +4765,11 @@
         "features": [
           "Class: Node core API"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/buffer"
         ],
-        "raw": "{\n  \"name\": \"buffer\",\n  \"class\": \"Node core API\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30024.340000000084,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"buffer\",\n  \"class\": \"Node core API\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 3381.4599999999627\n}"
       }
     },
     {
@@ -4967,8 +4797,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -4979,13 +4809,11 @@
         "features": [
           "Class: Node core API"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/crypto"
         ],
-        "raw": "{\n  \"name\": \"crypto\",\n  \"class\": \"Node core API\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30024.544999999925,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"crypto\",\n  \"class\": \"Node core API\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 353.8150000000023\n}"
       }
     },
     {
@@ -5013,8 +4841,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -5025,13 +4853,11 @@
         "features": [
           "Class: Node core API"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/path"
         ],
-        "raw": "{\n  \"name\": \"path\",\n  \"class\": \"Node core API\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30023.719999999972,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"path\",\n  \"class\": \"Node core API\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 388.3649999999907\n}"
       }
     },
     {
@@ -5059,8 +4885,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -5071,13 +4897,11 @@
         "features": [
           "Class: Node core API"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/url"
         ],
-        "raw": "{\n  \"name\": \"url\",\n  \"class\": \"Node core API\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30022.404999999795,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"url\",\n  \"class\": \"Node core API\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 342.8499999999767\n}"
       }
     },
     {
@@ -5105,8 +4929,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "fail",
-          "note": "Not supported"
+          "status": "pass",
+          "note": "Supported"
         },
         "safari": {
           "status": "unknown",
@@ -5117,13 +4941,11 @@
         "features": [
           "Class: Node core API"
         ],
-        "knownIssues": [
-          "bundleEntry timed out after 30000ms — bundler wedged, module cache reset\n(bolo diagnostics: .logs/latest.jsonl)"
-        ],
+        "knownIssues": [],
         "links": [
           "https://www.npmjs.com/package/querystring"
         ],
-        "raw": "{\n  \"name\": \"querystring\",\n  \"class\": \"Node core API\",\n  \"status\": \"fail\",\n  \"output\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\",\n  \"duration\": 30026.64000000013,\n  \"error\": \"bundleEntry timed out after 30000ms — bundler wedged, module cache reset\\n(bolo diagnostics: .logs/latest.jsonl)\"\n}"
+        "raw": "{\n  \"name\": \"querystring\",\n  \"class\": \"Node core API\",\n  \"status\": \"pass\",\n  \"output\": \"PASS\\n\",\n  \"duration\": 340.6949999999488\n}"
       }
     },
     {
@@ -5242,8 +5064,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "pass",
-          "note": "Supported"
+          "status": "partial",
+          "note": "Partial support"
         },
         "safari": {
           "status": "unknown",
@@ -5252,13 +5074,13 @@
       },
       "details": {
         "features": [
-          "3/3 tests passed"
+          "2/3 tests passed"
         ],
         "knownIssues": [
-          "No known issues"
+          "test-assert.js: ok 1 some basics"
         ],
         "links": [],
-        "raw": "[\n  {\n    \"file\": \"test-assert.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-assert-fail.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-assert-async.js\",\n    \"status\": \"pass\"\n  }\n]"
+        "raw": "[\n  {\n    \"file\": \"test-assert.js\",\n    \"status\": \"fail\",\n    \"error\": \"ok 1 some basics\"\n  },\n  {\n    \"file\": \"test-assert-fail.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-assert-async.js\",\n    \"status\": \"pass\"\n  }\n]"
       }
     },
     {
@@ -5330,8 +5152,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "pass",
-          "note": "Supported"
+          "status": "partial",
+          "note": "Partial support"
         },
         "safari": {
           "status": "unknown",
@@ -5340,13 +5162,14 @@
       },
       "details": {
         "features": [
-          "3/3 tests passed"
+          "1/3 tests passed"
         ],
         "knownIssues": [
-          "No known issues"
+          "test-http-status-code.js: TIMEOUT after 30000ms",
+          "test-http-write-head.js: Uncaught AssertionError: Missing expected exception."
         ],
         "links": [],
-        "raw": "[\n  {\n    \"file\": \"test-http-status-code.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-http-methods.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-http-write-head.js\",\n    \"status\": \"pass\"\n  }\n]"
+        "raw": "[\n  {\n    \"file\": \"test-http-status-code.js\",\n    \"status\": \"fail\",\n    \"error\": \"TIMEOUT after 30000ms\"\n  },\n  {\n    \"file\": \"test-http-methods.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-http-write-head.js\",\n    \"status\": \"fail\",\n    \"error\": \"Uncaught AssertionError: Missing expected exception.\"\n  }\n]"
       }
     },
     {
@@ -5418,8 +5241,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "pass",
-          "note": "Supported"
+          "status": "partial",
+          "note": "Partial support"
         },
         "safari": {
           "status": "unknown",
@@ -5428,13 +5251,16 @@
       },
       "details": {
         "features": [
-          "54/54 tests passed"
+          "50/54 tests passed"
         ],
         "knownIssues": [
-          "No known issues"
+          "[lane A] test-timers-interval-promisified.js: Uncaught AssertionError: iterations was 2 < 3",
+          "test-timers-promises-scheduler.js: Uncaught AssertionError: Missing expected exception.",
+          "[lane B] test-timers-socket-timeout-removes-other-socket-unref-timer.js: TIMEOUT after 30000ms",
+          "test-timers-timeout-promisified.js: Uncaught AssertionError: Missing expected rejection."
         ],
         "links": [],
-        "raw": "[\n  {\n    \"file\": \"test-timers-reset-process-domain-on-throw.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-active.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-api-refs.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-args.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-clear-null-does-not-throw-error.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-clear-object-does-not-throw-error.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-clear-timeout-interval-equivalent.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-clearImmediate-als.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-clearImmediate.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-destroyed.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-dispose.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-enroll-invalid-msecs.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-enroll-second-time.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-immediate-promisified.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-immediate-queue-throw.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-immediate-queue.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-immediate-unref-nested-once.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-immediate-unref-simple.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-immediate-unref.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-immediate.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-interval-promisified.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-interval-throw.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-linked-list.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-max-duration-warning.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-nested.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-next-tick.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-non-integer-delay.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-now.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-ordering.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-promises-scheduler.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-promises.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-refresh-in-callback.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-refresh.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-same-timeout-wrong-list-deleted.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-setimmediate-infinite-loop.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-socket-timeout-removes-other-socket-unref-timer.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-this.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-throw-when-cb-not-function.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-timeout-promisified.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-timeout-to-interval.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-timeout-with-non-integer.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-to-primitive.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-uncaught-exception.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-unenroll-unref-interval.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-unref-active.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-unref-remove-other-unref-timers-only-one-fires.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-unref-remove-other-unref-timers.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-unref-throw-then-ref.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-unref.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-unrefd-interval-still-fires.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-unrefed-in-beforeexit.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-unrefed-in-callback.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-user-call.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-zero-timeout.js\",\n    \"status\": \"pass\"\n  }\n]"
+        "raw": "[\n  {\n    \"file\": \"test-timers-reset-process-domain-on-throw.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-active.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-api-refs.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-args.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-clear-null-does-not-throw-error.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-clear-object-does-not-throw-error.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-clear-timeout-interval-equivalent.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-clearImmediate-als.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-clearImmediate.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-destroyed.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-dispose.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-enroll-invalid-msecs.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-enroll-second-time.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-immediate-promisified.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-immediate-queue-throw.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-immediate-queue.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-immediate-unref-nested-once.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-immediate-unref-simple.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-immediate-unref.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-immediate.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-interval-promisified.js\",\n    \"status\": \"fail\",\n    \"expectedFail\": {\n      \"lane\": \"A\",\n      \"reason\": \"timers/promises signal handling needs NodeEventTarget internals plus a loop-wired scheduler (unenv timers race the worker event loop)\",\n      \"location\": \"packages/node-web-shims/src/timers_promises.ts\",\n      \"remediation\": \"wire timers/promises onto the worker event loop scheduler with signal support\"\n    },\n    \"error\": \"Uncaught AssertionError: iterations was 2 < 3\"\n  },\n  {\n    \"file\": \"test-timers-interval-throw.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-linked-list.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-max-duration-warning.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-nested.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-next-tick.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-non-integer-delay.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-now.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-ordering.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-promises-scheduler.js\",\n    \"status\": \"fail\",\n    \"error\": \"Uncaught AssertionError: Missing expected exception.\"\n  },\n  {\n    \"file\": \"test-timers-promises.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-refresh-in-callback.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-refresh.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-same-timeout-wrong-list-deleted.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-setimmediate-infinite-loop.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-socket-timeout-removes-other-socket-unref-timer.js\",\n    \"status\": \"fail\",\n    \"expectedFail\": {\n      \"lane\": \"B\",\n      \"reason\": \"needs a listening TCP socket (net.Server.listen requires a TCP relay / netBackend)\",\n      \"location\": \"packages/node-runtime-shims/src/net-shim.ts\",\n      \"remediation\": \"configure tcpRelay or register a netBackend via createLiveShimRegistry\"\n    },\n    \"error\": \"TIMEOUT after 30000ms\"\n  },\n  {\n    \"file\": \"test-timers-this.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-throw-when-cb-not-function.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-timeout-promisified.js\",\n    \"status\": \"fail\",\n    \"error\": \"Uncaught AssertionError: Missing expected rejection.\"\n  },\n  {\n    \"file\": \"test-timers-timeout-to-interval.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-timeout-with-non-integer.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-to-primitive.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-uncaught-exception.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-unenroll-unref-interval.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-unref-active.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-unref-remove-other-unref-timers-only-one-fires.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-unref-remove-other-unref-timers.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-unref-throw-then-ref.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-unref.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-unrefd-interval-still-fires.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-unrefed-in-beforeexit.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-unrefed-in-callback.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-user-call.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-timers-zero-timeout.js\",\n    \"status\": \"pass\"\n  }\n]"
       }
     },
     {
@@ -5506,8 +5332,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "pass",
-          "note": "Supported"
+          "status": "partial",
+          "note": "Partial support"
         },
         "safari": {
           "status": "unknown",
@@ -5516,13 +5342,13 @@
       },
       "details": {
         "features": [
-          "2/2 tests passed"
+          "1/2 tests passed"
         ],
         "knownIssues": [
-          "No known issues"
+          "test-child-process-execsync-maxbuf.js: Uncaught TypeError: escapePOSIXShell is not a function or its return value is not iterable"
         ],
         "links": [],
-        "raw": "[\n  {\n    \"file\": \"test-child-process-spawnsync.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-child-process-execsync-maxbuf.js\",\n    \"status\": \"pass\"\n  }\n]"
+        "raw": "[\n  {\n    \"file\": \"test-child-process-spawnsync.js\",\n    \"status\": \"pass\"\n  },\n  {\n    \"file\": \"test-child-process-execsync-maxbuf.js\",\n    \"status\": \"fail\",\n    \"error\": \"Uncaught TypeError: escapePOSIXShell is not a function or its return value is not iterable\"\n  }\n]"
       }
     },
     {
@@ -5638,8 +5464,8 @@
           "note": "Not measured"
         },
         "browser": {
-          "status": "pass",
-          "note": "Supported"
+          "status": "fail",
+          "note": "Not supported"
         },
         "safari": {
           "status": "unknown",
@@ -5648,13 +5474,13 @@
       },
       "details": {
         "features": [
-          "1/1 tests passed"
+          "0/1 tests passed"
         ],
         "knownIssues": [
-          "No known issues"
+          "[lane B] test-net-connect-buffer.js: TIMEOUT after 30000ms"
         ],
         "links": [],
-        "raw": "[\n  {\n    \"file\": \"test-net-connect-buffer.js\",\n    \"status\": \"pass\"\n  }\n]"
+        "raw": "[\n  {\n    \"file\": \"test-net-connect-buffer.js\",\n    \"status\": \"fail\",\n    \"expectedFail\": {\n      \"lane\": \"B\",\n      \"reason\": \"needs a listening TCP socket (net.Server.listen requires a TCP relay / netBackend); in-process loopback connect times out in-container\",\n      \"location\": \"packages/node-runtime-shims/src/net-shim.ts\",\n      \"remediation\": \"configure tcpRelay or register a netBackend via createLiveShimRegistry\"\n    },\n    \"error\": \"TIMEOUT after 30000ms\"\n  }\n]"
       }
     },
     {
