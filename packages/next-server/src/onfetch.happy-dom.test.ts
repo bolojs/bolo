@@ -86,6 +86,57 @@ describe("NextDevServer onFetch (happy-dom)", () => {
     expect(await res!.text()).toContain('{"title":"Post #7"}');
   });
 
+  it("resolves an App Router page through app-entry with layouts and params", async () => {
+    await vfs.mkdir("/project/app/(marketing)/about", { recursive: true });
+    await vfs.writeFile(
+      "/project/app/layout.tsx",
+      "export default function RootLayout({ children }) { return <section>{children}</section>; }",
+    );
+    await vfs.writeFile(
+      "/project/app/(marketing)/about/page.tsx",
+      "export default function About({ params }) { return <h1>About</h1>; }",
+    );
+    const server = await createServer();
+    const res = await server.onFetch(
+      "https://app.test/__next/about",
+      new Request("https://app.test/__next/about"),
+    );
+    expect(res?.status).toBe(200);
+    const html = await res!.text();
+    expect(html).toContain("/__next/_bolo/app-entry");
+    expect(html).toContain("layout=");
+    expect(html).toContain("hmr");
+  });
+
+  it("serves compiled App Router modules from root-contained file paths", async () => {
+    await vfs.mkdir("/project/app", { recursive: true });
+    await vfs.writeFile(
+      "/project/app/page.tsx",
+      "export default function Home() { return <h1>Home</h1>; }",
+    );
+    const server = await createServer();
+    const moduleUrl = `https://app.test/__next/_bolo/module?file=${encodeURIComponent("/project/app/page.tsx")}`;
+    const res = await server.onFetch(moduleUrl, new Request(moduleUrl));
+    expect(res?.status).toBe(200);
+    expect(res?.headers.get("Content-Type")).toBe("application/javascript");
+    expect(await res!.text()).toContain("export default");
+  });
+
+  it("executes App Router route handlers with params", async () => {
+    await vfs.mkdir("/project/app/api/echo/[id]", { recursive: true });
+    await vfs.writeFile(
+      "/project/app/api/echo/[id]/route.ts",
+      "export async function GET(_request, context) { return Response.json({ id: context.params.id }); }",
+    );
+    const server = await createServer();
+    const res = await server.onFetch(
+      "https://app.test/__next/api/echo/42",
+      new Request("https://app.test/__next/api/echo/42"),
+    );
+    expect(res?.status).toBe(200);
+    expect(await res!.text()).toBe('{"id":"42"}');
+  });
+
   it("executes api routes through the DOM Request/Response classes", async () => {
     const server = await createServer();
     const res = await server.onFetch(

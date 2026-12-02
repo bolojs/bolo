@@ -257,6 +257,101 @@ describe("BrowserViteServer", () => {
     expect(res.headers.get("Cache-Control")).toBe("no-cache");
   });
 
+  it("rewrites locally installed non-React npm imports to the npm module endpoint", async () => {
+    await vfs.mkdir("/project/node_modules/answer", { recursive: true });
+    await vfs.writeFile(
+      "/project/node_modules/answer/package.json",
+      JSON.stringify({ name: "answer", type: "module", main: "./index.js" }),
+    );
+    await vfs.writeFile("/project/node_modules/answer/index.js", "export const value = 42;");
+    await vfs.writeFile("/project/main.ts", 'import { value } from "answer";\nconsole.log(value);');
+    const server = await createServer();
+    const res = await server.transformRequest("http://localhost/main.ts");
+
+    expect(await res.text()).toContain('from "/_npm/answer"');
+  });
+
+  it("serves a locally installed npm package as browser ESM", async () => {
+    await vfs.mkdir("/project/node_modules/answer", { recursive: true });
+    await vfs.writeFile(
+      "/project/node_modules/answer/package.json",
+      JSON.stringify({ name: "answer", type: "module", main: "./index.js" }),
+    );
+    await vfs.writeFile("/project/node_modules/answer/index.js", "export const value = 42;");
+    const server = await createServer();
+    const res = await server.onFetch(
+      "http://localhost/_npm/answer",
+      new Request("http://localhost/_npm/answer"),
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toBe("application/javascript");
+    expect(await res.text()).toContain("value");
+  });
+
+  it("preserves named exports from simple CJS npm packages", async () => {
+    await vfs.mkdir("/project/node_modules/cjs-answer", { recursive: true });
+    await vfs.writeFile(
+      "/project/node_modules/cjs-answer/package.json",
+      JSON.stringify({ name: "cjs-answer", main: "./index.js" }),
+    );
+    await vfs.writeFile(
+      "/project/node_modules/cjs-answer/index.js",
+      'exports.value = 42; module.exports.extra = "yes";',
+    );
+    const server = await createServer();
+    const res = await server.onFetch(
+      "http://localhost/_npm/cjs-answer",
+      new Request("http://localhost/_npm/cjs-answer"),
+    );
+
+    expect(res.status).toBe(200);
+    const body = await res.text();
+    expect(body).toMatch(/export\s*\{[^}]*value/);
+  });
+
+  it("bundles packages linked through the virtual store layout", async () => {
+    const target = "/project/node_modules/.bolo/answer@1.0.0/node_modules/answer";
+    await vfs.mkdir(target, { recursive: true });
+    await vfs.writeFile(
+      `${target}/package.json`,
+      JSON.stringify({ name: "answer", type: "module", main: "./index.js" }),
+    );
+    await vfs.writeFile(`${target}/index.js`, "export const value = 42;");
+    vfs.hot.mkdirSync("/project/node_modules", { recursive: true });
+    vfs.hot.symlinkSync(target, "/project/node_modules/answer", "dir");
+    const server = await createServer();
+    const res = await server.onFetch(
+      "http://localhost/_npm/answer",
+      new Request("http://localhost/_npm/answer"),
+    );
+
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain("value");
+  });
+
+  it("keeps React-dependent packages on CDN resolution", async () => {
+    await vfs.mkdir("/project/node_modules/reactish", { recursive: true });
+    await vfs.writeFile(
+      "/project/node_modules/reactish/package.json",
+      JSON.stringify({
+        name: "reactish",
+        main: "./index.js",
+        peerDependencies: { react: "^19" },
+      }),
+    );
+    await vfs.writeFile("/project/node_modules/reactish/index.js", "export const x = 1;");
+    await vfs.writeFile(
+      "/project/importmap.json",
+      JSON.stringify({ imports: { reactish: "https://esm.sh/reactish@1" } }),
+    );
+    await vfs.writeFile("/project/main.ts", 'import { x } from "reactish";\nexport { x };');
+    const server = await createServer();
+    const res = await server.transformRequest("http://localhost/main.ts");
+
+    expect(await res.text()).toContain('from "https://esm.sh/reactish@1"');
+  });
+
   it("marks CSS imports in transformed modules with ?import", async () => {
     await vfs.writeFile("/project/main.ts", 'import "./style.css";\nexport const x: number = 1;');
     const server = await createServer();

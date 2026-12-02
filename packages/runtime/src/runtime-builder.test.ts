@@ -73,33 +73,6 @@ describe("runtime-builder", () => {
     }
   });
 
-  it("subclass can skip vite-server creation", async () => {
-    const sandboxStub = { onFetch: vi.fn(), setPolicyRegistry: vi.fn() };
-
-    class NoViteBuilder extends RuntimeBuilder {
-      async createSandbox(): Promise<SWSandbox> {
-        return sandboxStub as unknown as SWSandbox;
-      }
-
-      createViteServer(_vfs: VfsBus): undefined {
-        return undefined;
-      }
-
-      createNextServer(_vfs: VfsBus): undefined {
-        return undefined;
-      }
-    }
-
-    const builder = new NoViteBuilder(baseOptions);
-    const container = await builder.build();
-    try {
-      expect(container).toBeInstanceOf(BrowserContainer);
-      expect(sandboxStub.onFetch).not.toHaveBeenCalled();
-    } finally {
-      await container.teardown();
-    }
-  });
-
   it("boot: uses injected shellService when provided", async () => {
     const shellServiceStub = {
       execute: vi.fn().mockResolvedValue({ stdout: "", stderr: "", exitCode: 0 }),
@@ -155,7 +128,7 @@ describe("runtime-builder", () => {
       await fromBoot.teardown();
     }
   });
-  it("uses injected preview server registrations instead of defaults", async () => {
+  it("uses injected preview server registrations", async () => {
     const fetchHandlers: Array<(req: Request) => Promise<Response>> = [];
     const sandboxStub = {
       scope: "/",
@@ -212,7 +185,7 @@ describe("runtime-builder", () => {
     expect(server.stop).toHaveBeenCalled();
   });
 
-  it("an empty previewServers array disables default framework adapters", async () => {
+  it("omitting previewServers mounts no framework adapters", async () => {
     const sandboxStub = {
       scope: "/",
       onFetch: vi.fn(),
@@ -226,7 +199,7 @@ describe("runtime-builder", () => {
       }
     }
 
-    const container = await new NoPreviewBuilder({ ...baseOptions, previewServers: [] }).build();
+    const container = await new NoPreviewBuilder(baseOptions).build();
     try {
       expect(sandboxStub.onFetch).not.toHaveBeenCalled();
     } finally {

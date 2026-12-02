@@ -47,13 +47,14 @@ describe("boot()", () => {
     await c2.teardown();
   });
 
-  it("wires BrowserViteServer + sandbox.onFetch at boot for /__preview/", async () => {
-    // 2ac6bb9b moved vite wiring out of `npm run dev` and into boot(); this
-    // pins the new contract so the move can't silently regress.
+  it("mounts no framework preview servers by default", async () => {
     const container = await boot({ dangerouslyAllowSameOrigin: true });
-    const sandbox = await vi.mocked(SWSandbox.create).mock.results[0].value;
-    expect(sandbox.onFetch).toHaveBeenCalledWith(expect.any(Function));
-    await container.teardown();
+    try {
+      const sandbox = await vi.mocked(SWSandbox.create).mock.results[0].value;
+      expect(sandbox.onFetch).not.toHaveBeenCalled();
+    } finally {
+      await container.teardown();
+    }
   });
 
   it("mount and export round-trip", async () => {

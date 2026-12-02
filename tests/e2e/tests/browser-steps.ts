@@ -279,6 +279,36 @@ app.listen(3000);`;
     }
   }
 
+
+  @Step('The vite server bundles <specifier> for the browser')
+  async viteBundlesNpm(specifier: string) {
+    const result = await currentPage.evaluate(async (spec) => {
+      const transformed = await (window as any).__browserbox.vite.transform('/src/main.ts');
+      const served = await (window as any).__browserbox.vite.npmModule(spec);
+      let exports: string[] = [];
+      let importError: string | null = null;
+      if (served.status === 200) {
+        try {
+          const url = URL.createObjectURL(new Blob([served.body], { type: 'text/javascript' }));
+          const mod = await import(url);
+          URL.revokeObjectURL(url);
+          exports = Object.keys(mod);
+        } catch (error) {
+          importError = error instanceof Error ? error.message : String(error);
+        }
+      }
+      return { transformed, served, exports, importError };
+    }, specifier);
+    if (!result.transformed.includes(`/_npm/${specifier}`)) {
+      throw new Error(`Transform did not use the local npm endpoint: ${result.transformed}`);
+    }
+    if (result.served.status !== 200) {
+      throw new Error(`npm endpoint returned ${result.served.status}: ${result.served.body.slice(0, 300)}`);
+    }
+    if (result.importError) throw new Error(`npm bundle did not execute: ${result.importError}`);
+    if (result.exports.length === 0) throw new Error('npm bundle executed but exported nothing');
+  }
+
   /**
    * Step: Wait for the server to be ready by polling the sandbox origin until it responds.
    *        runtime run / node / bun are fire-and-forget; this bridges the race against server startup.

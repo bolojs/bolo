@@ -59,14 +59,18 @@ describe("ShellService", () => {
     expect(result.exitCode).toBe(0);
   });
 
-  // BrowserViteServer + sandbox.onFetch wiring moved to boot() in 2ac6bb9b.
-  // `npm run dev` is now a status print; the preview is live from page load.
-  it("npm run dev → prints preview status (wired at boot, not here)", async () => {
+  it("npm run dev → prints preview status when a Vite adapter is configured", async () => {
+    deps.vitePreviewUrl = "/ide/__preview/";
     const result = await shell.execute("npm run dev");
     expect(result.exitCode).toBe(0);
-    expect(result.stdout).toContain("/__preview/");
-    // shell-service must not touch the sandbox from this path anymore.
+    expect(result.stdout).toContain("/ide/__preview/");
     expect(deps.swSandbox?.onFetch).not.toHaveBeenCalled();
+  });
+
+  it("npm run dev → reports a missing preview adapter honestly", async () => {
+    const result = await shell.execute("npm run dev");
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toContain("no preview adapter is configured");
   });
 
   it("npm run <other> → reads package.json and routes the script command", async () => {

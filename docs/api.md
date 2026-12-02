@@ -98,8 +98,9 @@ Unknown commands return exit code `127`.
 ## Preview framework servers (`@bolojs/runtime`)
 
 Framework dev servers are optional adapters behind `PreviewDevServer`; they are
-not part of the core execution contract. `boot()` keeps the built-in Vite and
-Next adapters by default, but `previewServers` can replace them:
+not part of the core execution contract and runtime core does not depend on a
+framework implementation. Product surfaces compose adapters explicitly through
+`previewServers`:
 
 ```ts
 import { boot, type PreviewServerRegistration } from '@bolojs/runtime';
@@ -117,7 +118,7 @@ const container = await boot({ previewServers: [custom] });
 
 A registration controls mounting, prefix stripping, CORS, and HMR ignores; the
 adapter only needs `start`, `stop`, `onFetch`, and optionally `broadcastHmr`.
-Pass `previewServers: []` to disable framework preview servers entirely.
+When omitted, no framework preview servers are mounted.
 
 ---
 

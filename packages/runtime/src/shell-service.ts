@@ -58,6 +58,8 @@ export interface ShellServiceDeps {
   runtimeWorker: RuntimeWorker;
   sandbox?: SandboxBackend;
   workdir?: string;
+  /** URL of the mounted Vite-compatible preview adapter, when configured. */
+  vitePreviewUrl?: string;
   /** Max ms to wait for pending timers before reporting a node app's exit. Default 5000. */
   quiescenceCapMs?: number;
   /** Sync-channel server for process workers. When present (and `Worker`
@@ -551,15 +553,17 @@ export class ShellService {
     const scriptName = args[0];
 
     if (scriptName === "dev") {
-      // BrowserViteServer is wired at boot, so the in-browser preview is
-      // already live at /__preview/. Vite itself never spawns — running a real
-      // vite inside the in-browser sandbox would just thrash on missing
-      // node_modules + native APIs. Print a status so the model's mental
-      // model of "npm run dev started a dev server" stays satisfied.
-      output.stdout(
-        `Vite dev server: in-browser preview is live at ${this.deps.swSandbox?.scope ?? "/"}__preview/\n`,
-      );
-      return 0;
+      // Vite itself never spawns in the browser sandbox. Product surfaces can
+      // mount a compatible preview adapter explicitly; without one, say so
+      // rather than presenting a facade dev-server state.
+      if (this.deps.vitePreviewUrl) {
+        output.stdout(
+          `Vite dev server: in-browser preview is live at ${this.deps.vitePreviewUrl}\n`,
+        );
+        return 0;
+      }
+      output.stderr("Vite dev server: no preview adapter is configured for this container\n");
+      return 1;
     }
 
     try {

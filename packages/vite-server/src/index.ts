@@ -7,3 +7,9 @@ export {
   hmrClientScript,
   reactRefreshPreamble,
 } from "./hmr.js";
+export {
+  bundleNpmModule,
+  canBundleNpmPackage,
+  resolveNpmPackageEntry,
+  type NpmPackageResolution,
+} from "./npm-module.js";
