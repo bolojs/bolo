@@ -866,3 +866,53 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- playground (/sandbox) ---------- */
+
+.sandbox-cmds {
+  flex: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  gap: 10px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--color-line);
+  overflow-x: auto;
+}
+.sandbox-cmd {
+  display: block;
+  text-align: left;
+  padding: 9px 14px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 200ms var(--ease-out-soft);
+}
+.sandbox-cmd span {
+  display: block;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.sandbox-cmd code {
+  display: block;
+  margin-top: 3px;
+  font: 550 12.5px var(--font-code);
+  color: var(--color-ink);
+}
+.sandbox-cmd code::before {
+  content: "\203A  ";
+  color: var(--color-accent);
+}
+.sandbox-cmd:hover:not(:disabled) {
+  border-color: #cfc8bb;
+  transform: translateY(-1px);
+}
+.sandbox-cmd:disabled {
+  cursor: default;
+  opacity: 0.55;
+}

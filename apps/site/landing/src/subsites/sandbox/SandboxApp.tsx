@@ -28,12 +28,6 @@ const statusLabels: Record<BootState, string> = {
   error: "error",
 };
 
-const statusDotStyles: Record<BootState, string> = {
-  booting: "bg-muted animate-pulse",
-  ready: "bg-[var(--success)]",
-  error: "bg-[var(--danger)]",
-};
-
 const EDITOR_PATH = "/home/web/index.js";
 
 const STARTER_FILES: Record<string, string> = {
@@ -249,7 +243,7 @@ export default function SandboxApp() {
           type="button"
           data-run-editor
           disabled={bootState() !== "ready"}
-          class="ml-auto rounded-md bg-[var(--accent)] px-2.5 py-1 text-[11.5px] font-medium leading-none text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+          class="ml-auto rounded-md bg-[var(--accent)] px-2.5 py-1 text-[11.5px] font-medium leading-none text-[var(--color-ink)] transition-opacity hover:opacity-90 disabled:opacity-40"
           onClick={runEditorFile}
         >
           Run
@@ -299,11 +293,8 @@ export default function SandboxApp() {
           <span class="ml-auto hidden items-center font-mono text-[11px] leading-none text-muted sm:flex">
             ~/project
           </span>
-          <span class="ml-auto flex items-center gap-1.5 text-[11px] leading-none text-muted sm:ml-0">
-            <span
-              class={`size-1.5 rounded-full transition-colors duration-500 ${statusDotStyles[bootState()]}`}
-            />
-            <span>{statusLabels[bootState()]}</span>
+          <span class="ml-auto flex items-center text-[11px] leading-none text-muted sm:ml-0">
+            {statusLabels[bootState()]}
           </span>
           {previewUrl() && (
             <button
@@ -341,20 +332,18 @@ export default function SandboxApp() {
           />
         </div>
 
-        {/* Example strip, attached to the card's bottom edge. */}
-        <footer class="flex h-9 shrink-0 items-center gap-0.5 overflow-x-auto border-t border-border bg-[color-mix(in_srgb,var(--fg)_3%,transparent)] px-2">
+        {/* Example command cards, styled like the hero. */}
+        <footer class="sandbox-cmds" aria-label="Example commands">
           {CHIPS.map((chip) => (
             <button
               type="button"
-              class="flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-[11.5px] leading-none text-muted transition-colors hover:bg-[color-mix(in_srgb,var(--fg)_6%,transparent)] hover:text-[var(--fg)] disabled:opacity-40"
+              class="sandbox-cmd"
               disabled={bootState() !== "ready"}
               title={chip.note}
               onClick={() => runChip(chip)}
             >
-              <span aria-hidden="true" class="text-[8px]">
-                ▸
-              </span>
-              {chip.label}
+              <span>{chip.label}</span>
+              <code>{chip.command}</code>
             </button>
           ))}
         </footer>
