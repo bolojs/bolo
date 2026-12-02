@@ -1379,7 +1379,7 @@ const ROLLDOWN_BROWSER_SUBPATHS: Record<string, string> = {
  * keep today's behavior (the native package resolves from node_modules and
  * dies at init, or the esm.sh fallback catches the unresolved bare import).
  */
-const rolldownBrowserAliasPlugin: Plugin = {
+const createRolldownBrowserAliasPlugin = (onUse: () => void): Plugin => ({
   name: "bolo-rolldown-browser-alias",
   resolveId(id) {
     const base = globalThis.__rolldownBrowserUrl;
@@ -1389,9 +1389,89 @@ const rolldownBrowserAliasPlugin: Plugin = {
     const file = ROLLDOWN_BROWSER_SUBPATHS[subpath];
     if (!file) return null;
     const sep = base.endsWith("/") ? "" : "/";
+    onUse();
     return { id: `${base}${sep}${file}`, external: true };
   },
-};
+});
+
+/**
+ * Prelude injected into bundles that execute rolldown/browser. Rolldown's
+ * WASI binding performs filesystem resolution against its own memfs volume,
+ * not against the host `node:fs` shim Vite uses. Bridge the two lazily: reads
+ * copy the requested host path into rolldown's memfs on demand, while writes
+ * are mirrored back to the host filesystem. This keeps the common dev-server
+ * flow live without eagerly duplicating node_modules, and makes build output
+ * visible to the container filesystem.
+ */
+const rolldownFsBridgePrelude = (base: string): string => `
+const __bc_rolldownBase = ${JSON.stringify(base)};
+const __bc_rolldownExperimental = await import(__bc_rolldownBase + (__bc_rolldownBase.endsWith("/") ? "" : "/") + "experimental-index.browser.mjs");
+const __bc_rolldownMemfs = __bc_rolldownExperimental.memfs;
+const __bc_hostFs = globalThis.__browserContainers?.shims?.fs;
+if (__bc_rolldownMemfs?.fs && __bc_hostFs && !__bc_rolldownMemfs.fs.__boloHostBridge) {
+  const __bc_rfs = __bc_rolldownMemfs.fs;
+  const __bc_isAbs = (value) => typeof value === "string" && value.startsWith("/");
+  const __bc_parent = (path) => path.slice(0, path.lastIndexOf("/")) || "/";
+  const __bc_copyPath = (path) => {
+    let stat;
+    try { stat = __bc_hostFs.statSync(path); } catch { return; }
+    if (stat.isDirectory()) {
+      __bc_rfs.mkdirSync(path, { recursive: true });
+      let entries = [];
+      try { entries = __bc_hostFs.readdirSync(path); } catch { return; }
+      for (const entry of entries) {
+        const child = path === "/" ? "/" + entry : path + "/" + entry;
+        try {
+          const childStat = __bc_hostFs.statSync(child);
+          if (childStat.isDirectory()) __bc_rfs.mkdirSync(child, { recursive: true });
+          else if (childStat.isFile() && !__bc_rfs.existsSync(child)) __bc_rfs.writeFileSync(child, new Uint8Array(0));
+        } catch {}
+      }
+      return;
+    }
+    if (stat.isFile()) {
+      __bc_rfs.mkdirSync(__bc_parent(path), { recursive: true });
+      __bc_rfs.writeFileSync(path, __bc_hostFs.readFileSync(path));
+      return;
+    }
+    if (stat.isSymbolicLink?.()) {
+      try {
+        if (!__bc_rfs.existsSync(path)) __bc_rfs.symlinkSync(__bc_hostFs.readlinkSync(path), path);
+      } catch {}
+    }
+  };
+  const __bc_readThrough = (path) => {
+    if (!__bc_isAbs(path)) return;
+    try { if (__bc_hostFs.existsSync(path)) __bc_copyPath(path); } catch {}
+  };
+  for (const __bc_name of ["existsSync", "statSync", "lstatSync", "readFileSync", "readdirSync", "realpathSync"]) {
+    const __bc_original = __bc_rfs[__bc_name];
+    if (typeof __bc_original !== "function") continue;
+    __bc_rfs[__bc_name] = function (...args) {
+      __bc_readThrough(args[0]);
+      return __bc_original.apply(this, args);
+    };
+  }
+  const __bc_nativeRealpath = __bc_rfs.realpathSync?.native;
+  if (typeof __bc_nativeRealpath === "function") {
+    __bc_rfs.realpathSync.native = function (...args) {
+      __bc_readThrough(args[0]);
+      return __bc_nativeRealpath.apply(this, args);
+    };
+  }
+  for (const __bc_name of ["writeFileSync", "mkdirSync", "rmSync", "rmdirSync", "unlinkSync", "renameSync", "symlinkSync", "copyFileSync", "appendFileSync"]) {
+    const __bc_original = __bc_rfs[__bc_name];
+    const __bc_hostWrite = __bc_hostFs[__bc_name];
+    if (typeof __bc_original !== "function" || typeof __bc_hostWrite !== "function") continue;
+    __bc_rfs[__bc_name] = function (...args) {
+      const result = __bc_original.apply(this, args);
+      try { __bc_hostWrite.apply(__bc_hostFs, args); } catch {}
+      return result;
+    };
+  }
+  Object.defineProperty(__bc_rfs, "__boloHostBridge", { value: true });
+}
+`;
 
 const registryShimExpr = (name: string): string =>
   `globalThis.__browserContainers.shims[${JSON.stringify(name)}]`;
@@ -1587,6 +1667,7 @@ export const bundleEntry = async (
   const rolldown = rolldownMod.rolldown;
 
   const warnings: string[] = [];
+  let usesRolldownBrowser = false;
 
   // One memoized VFS view for the whole build — see memoizeVfsHot.
   const vfs = memoizeVfsHot(options.vfs);
@@ -1595,7 +1676,9 @@ export const bundleEntry = async (
     cwd: options.cwd ?? "/",
     treeshake: false,
     plugins: [
-      rolldownBrowserAliasPlugin,
+      createRolldownBrowserAliasPlugin(() => {
+        usesRolldownBrowser = true;
+      }),
       nativeAddonVariantPlugin,
       jsrAliasPlugin(),
       vfsPlugin(vfs, warnings),
@@ -1649,14 +1732,20 @@ export const bundleEntry = async (
   const chunk = result.output.find((o) => o.type === "chunk");
   if (!chunk) throw new Error(`rolldown produced no output for entry "${entry}"`);
 
-  const { code, prependedLines } = routeCjsThroughWrapper(chunk.code, options.cwd ?? "/");
+  const rolldownBase = usesRolldownBrowser ? globalThis.__rolldownBrowserUrl : undefined;
+  const rolldownPrelude = rolldownBase ? rolldownFsBridgePrelude(rolldownBase) : "";
+  const rolldownPreludeLines = rolldownPrelude ? rolldownPrelude.split("\n").length - 1 : 0;
+  const { code, prependedLines } = routeCjsThroughWrapper(
+    `${rolldownPrelude}${chunk.code}`,
+    options.cwd ?? "/",
+  );
   const rawMap = toRawSourceMap(chunk.map);
   return {
     code,
     warnings,
     // The CJS helper is prepended after the map was rendered — shift the map
     // so its generated lines match the shipped code.
-    map: rawMap ? shiftSourceMapLines(rawMap, prependedLines) : undefined,
+    map: rawMap ? shiftSourceMapLines(rawMap, prependedLines + rolldownPreludeLines) : undefined,
   };
 };
 

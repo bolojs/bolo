@@ -19,18 +19,26 @@ const url = arg("url", "http://localhost:5173");
 const dir = join(dirname(fileURLToPath(import.meta.url)), "regressions");
 
 const main = async () => {
-  const names = readdirSync(dir)
-    .filter((f) => f.endsWith(".js"))
-    .map((f) => f.slice(0, -3))
-    .sort();
-  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME || undefined });
+  const files = readdirSync(dir);
+  const names = [
+    ...new Set(
+      files
+        .filter((f) => f.endsWith(".js") || f.endsWith(".mjs"))
+        .map((f) => f.replace(/\.m?js$/, "")),
+    ),
+  ].sort();
+  const browser = await chromium.launch({
+    headless: true,
+    executablePath: process.env.CHROME || undefined,
+  });
   const page = await (await browser.newContext()).newPage();
   await page.goto(url, { timeout: 120_000 });
   await page.waitForFunction(() => typeof (window as any).__compatHarness !== "undefined");
   await page.evaluate(() => (window as any).__compatHarness.boot());
   const failures: string[] = [];
   for (const name of names) {
-    const source = readFileSync(join(dir, `${name}.js`), "utf8");
+    const extension = files.includes(`${name}.mjs`) ? "mjs" : "js";
+    const source = readFileSync(join(dir, `${name}.${extension}`), "utf8");
     const expected = JSON.parse(readFileSync(join(dir, `${name}.expected.json`), "utf8")) as {
       code: number;
       markers: string[];
@@ -47,10 +55,12 @@ const main = async () => {
             new Promise((r) => setTimeout(() => r({ exitCode: -999, output: "" }), 15_000)),
           ])) as { exitCode: number; output: string };
         },
-        { path: `/regress/${name}-${attempt}.js`, source },
+        { path: `/regress/${name}-${attempt}.${extension}`, source },
       );
       const markers = markerLines(got.output);
-      ok = got.exitCode === expected.code && JSON.stringify(markers) === JSON.stringify(expected.markers);
+      ok =
+        got.exitCode === expected.code &&
+        JSON.stringify(markers) === JSON.stringify(expected.markers);
       last = `code ${got.exitCode} (want ${expected.code})\n  want ${expected.markers.join(",")}\n  got  ${markers.join(",")}`;
     }
     if (!ok) {

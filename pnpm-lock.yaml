@@ -77,6 +77,9 @@ importers:
         specifier: ^1.61.1
         version: 1.61.1
     devDependencies:
+      '@rolldown/browser-vite':
+        specifier: npm:@rolldown/browser@1.3.4
+        version: '@rolldown/browser@1.3.4'
       '@stryker-mutator/core':
         specifier: ^10.1.1
         version: 10.1.1(@types/node@26.1.1)
@@ -85,7 +88,7 @@ importers:
         version: 10.1.1(@stryker-mutator/core@10.1.1(@types/node@26.1.1))(vitest@4.1.10(@opentelemetry/api@1.10.0)(@types/node@26.1.1)(happy-dom@20.10.6)(vite@8.1.5(@types/node@26.1.1)(esbuild@0.28.1)(jiti@2.7.0)(sass@1.99.0)(tsx@4.23.1)(yaml@2.9.0)))
       portless:
         specifier: latest
-        version: 0.18.1
+        version: 0.19.0
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -122,7 +125,7 @@ importers:
     devDependencies:
       portless:
         specifier: latest
-        version: 0.18.1
+        version: 0.19.0
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -177,7 +180,7 @@ importers:
         version: 19.2.3(@types/react@19.2.17)
       portless:
         specifier: latest
-        version: 0.18.1
+        version: 0.19.0
       tailwindcss:
         specifier: ^4.3.2
         version: 4.3.2
@@ -368,7 +371,7 @@ importers:
         version: 3.0.1(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)(@typescript-eslint/parser@8.63.0(eslint@10.7.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.7.0(jiti@2.7.0))
       portless:
         specifier: latest
-        version: 0.18.1
+        version: 0.19.0
       tailwindcss:
         specifier: ^4.3.2
         version: 4.3.2
@@ -510,7 +513,7 @@ importers:
         version: 0.140.0
       portless:
         specifier: latest
-        version: 0.18.1
+        version: 0.19.0
       tailwindcss:
         specifier: ^4.3.2
         version: 4.3.2
@@ -2594,12 +2597,6 @@ packages:
     resolution: {integrity: sha512-mQ2s0pYYiav+tzCDR05Zptem8Ey2v8s11lri5RKGhTtL4COVCvVCk5vtyRYNT+9L8qSfyOqqefF9UtnW8mC5jA==}
     engines: {node: '>= 20.19.0'}
 
-  '@napi-rs/wasm-runtime@1.1.6':
-    resolution: {integrity: sha512-ZLv/JdUfkvOy9eCnnBaGfiO+XimbjebAeO+MRQqD/B+FR1tnRN0tpKSJHRbE8sFfS6aqsXZ67TQjfwfsxULVbg==}
-    peerDependencies:
-      '@emnapi/core': ^1.7.1
-      '@emnapi/runtime': ^1.7.1
-
   '@napi-rs/wasm-runtime@1.2.6':
     resolution: {integrity: sha512-mRyDmEw9/fCDXCGfL1sbgIw/GUK0PVxRW4YwgPN61F3LQ+fSyoBFarJVzgGyhF6kRzEQZ0FejDqm4WLXSeqQmw==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=23.5.0}
@@ -3945,6 +3942,10 @@ packages:
 
   '@rolldown/browser@1.3.2':
     resolution: {integrity: sha512-FjVXM9xEuPIOfh390aEzSvz/2VffrMdWM2HXlGfxit1RYRnT0dfXn8Hrb0ObgCd0fbFYXuYY/LNJCwISOEEH+A==}
+    hasBin: true
+
+  '@rolldown/browser@1.3.4':
+    resolution: {integrity: sha512-iS34iAigxaAnGNUU6GBR9uDdcuglZEbjl4dN7NnpSJBTQdapxCr2ubvuIikg+Q0XouhvjkMpudPonjNUAeT2mg==}
     hasBin: true
 
   '@rolldown/plugin-babel@0.2.3':
@@ -7275,8 +7276,8 @@ packages:
   points-on-path@0.2.1:
     resolution: {integrity: sha512-25ClnWWuw7JbWZcgqY/gJ4FQWadKxGWk+3kR/7kD0tCaDtPPMj7oHu2ToLaVhfpnHrZzYby2w6tUA0eOIuUg8g==}
 
-  portless@0.18.1:
-    resolution: {integrity: sha512-3gfeicAvS5kwFUbZrsZpt1oU1MUBvfiy2S0MT/n8mwWEp/ZjQsWI0mC353GEi/q8JUVgdx7lBGDzCcMI9O1MXg==}
+  portless@0.19.0:
+    resolution: {integrity: sha512-jZA0QywbnspCb6oer17k1HGKUfzT35eWnSSWvBD7bpO9d4UQkJZ6rnjzHrmocFGC/pdi5rn4rdzPjXeDoT9Jig==}
     engines: {node: '>=24'}
     os: [darwin, linux, win32]
     hasBin: true
@@ -10638,12 +10639,6 @@ snapshots:
       prebuild-install: 7.1.3
     optional: true
 
-  '@napi-rs/wasm-runtime@1.1.6(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.1)':
-    dependencies:
-      '@emnapi/core': 1.11.1
-      '@emnapi/runtime': 1.11.1
-      '@tybys/wasm-util': 0.10.3
-
   '@napi-rs/wasm-runtime@1.2.6(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)':
     dependencies:
       '@emnapi/core': 2.0.0-beta.2
@@ -10655,7 +10650,6 @@ snapshots:
       '@emnapi/core': 1.11.1
       '@emnapi/runtime': 1.11.1
       '@tybys/wasm-util': 0.10.3
-    optional: true
 
   '@napi-rs/wasm-runtime@1.2.7(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.2)':
     dependencies:
@@ -11801,9 +11795,15 @@ snapshots:
     dependencies:
       '@emnapi/core': 1.11.1
       '@emnapi/runtime': 1.11.1
-      '@napi-rs/wasm-runtime': 1.1.6(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.1)
+      '@napi-rs/wasm-runtime': 1.2.7(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.1)
 
   '@rolldown/browser@1.3.2(patch_hash=5a53d0aa0cd8271bdfcd60b99cccbe2a5137665b57f88ab1e49fe84291b93037)':
+    dependencies:
+      '@emnapi/core': 2.0.0-beta.2
+      '@emnapi/runtime': 2.0.0-beta.2
+      '@napi-rs/wasm-runtime': 1.2.6(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)
+
+  '@rolldown/browser@1.3.4':
     dependencies:
       '@emnapi/core': 2.0.0-beta.2
       '@emnapi/runtime': 2.0.0-beta.2
@@ -15776,7 +15776,7 @@ snapshots:
       path-data-parser: 0.1.0
       points-on-curve: 0.2.0
 
-  portless@0.18.1: {}
+  portless@0.19.0: {}
 
   possible-typed-array-names@1.1.0: {}
 

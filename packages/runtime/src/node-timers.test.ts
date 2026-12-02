@@ -25,6 +25,33 @@ const setup = (warn?: (name: string, message: string) => void) => {
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 describe("createNodeTimers", () => {
+  it("runContinuously drives timers before module evaluation completes", async () => {
+    let exited = false;
+    const loop = createEventLoop({
+      drainTicks: () => {},
+      onUncaught: (error) => {
+        throw error;
+      },
+      isExited: () => exited,
+    });
+    const { timers } = createNodeTimers({
+      setTimer: (fn, ms) => loop.setTimeout(fn, ms),
+      clearTimer: (h) => loop.clearTimeout(h),
+      setImmediate: (fn) => loop.setImmediate(fn),
+      clearImmediate: (h) => loop.clearImmediate(h),
+    });
+    const pump = loop.runContinuously();
+    const fn = vi.fn();
+    timers.setTimeout(fn, 1);
+
+    await wait(20);
+
+    expect(fn).toHaveBeenCalledOnce();
+    exited = true;
+    loop.poke();
+    await pump;
+  });
+
   it("does not resurrect cleared timers on refresh", async () => {
     const { timers, run, hasRefed } = setup();
     const fn = vi.fn();

@@ -222,7 +222,12 @@ export const createEventLoop = (deps: EventLoopDeps) => {
 
   const nextExpiry = () => {
     let min = Infinity;
-    for (const e of timers) if (!e.running && e.expiry < min) min = e.expiry;
+    // Unref'd timers may fire while other ref'd work keeps the process alive,
+    // but they must not fire on their own after liveness has drained.
+    const refedWorkExists = hasRefed();
+    for (const e of timers) {
+      if (!e.running && (e.refed || refedWorkExists) && e.expiry < min) min = e.expiry;
+    }
     return min;
   };
 
@@ -279,17 +284,38 @@ export const createEventLoop = (deps: EventLoopDeps) => {
       wake = done;
     });
 
+  const pumpOnce = async (): Promise<boolean> => {
+    await runTimersPhase();
+    await runImmediatesPhase();
+    if (deps.isExited()) return false;
+    if (immediates.some((r) => r.active)) return true;
+    await sleepUntilNext();
+    return !deps.isExited();
+  };
+
   /** Runs until no ref'd handle remains (or the process exits). */
   const run = async () => {
     // Entering the loop takes ~1ms after the main script (bootstrap -> first
     // iteration): timers made in the first check phase start after main-script timers.
     setClock(clock() + 1);
     while (!deps.isExited() && hasRefed()) {
-      await runTimersPhase();
-      await runImmediatesPhase();
-      if (deps.isExited() || !hasRefed()) return;
-      if (immediates.some((r) => r.active)) continue;
-      await sleepUntilNext();
+      if (!(await pumpOnce())) return;
+      if (!hasRefed()) return;
+    }
+  };
+
+  /**
+   * Runs the timer/check phases for the lifetime of the process, including
+   * while the bundle's top-level module evaluation is still pending. Node's
+   * loop is already active during top-level await; starting it only after
+   * module evaluation deadlocks any library whose initialization awaits a
+   * Node timer or immediate. Liveness is still tracked through ref'd handles
+   * by the caller — this pump only provides the execution phases.
+   */
+  const runContinuously = async () => {
+    setClock(clock() + 1);
+    while (!deps.isExited()) {
+      if (!(await pumpOnce())) return;
     }
   };
 
@@ -303,6 +329,7 @@ export const createEventLoop = (deps: EventLoopDeps) => {
     hasRefed,
     yieldTask,
     run,
+    runContinuously,
     poke,
     /** True while a timer/immediate callback (or its uncaught handler) runs. */
     inCallback: () => callbackDepth > 0,

@@ -492,6 +492,14 @@ const runProcess = async (msg: ProcRunMessage) => {
   const hasRefedTimers = () => loop.hasRefed();
   const origSet = globalThis.setTimeout.bind(globalThis);
 
+  // Node's event loop is already active while the entry module is being
+  // evaluated. Start the pump before importing the bundle: otherwise a
+  // top-level await on a timer/immediate can never resolve because the loop
+  // only began after module evaluation completed. The pump does not decide
+  // liveness; the drain logic below still uses refed handles, live threads,
+  // and registered servers before emitting beforeExit/exit.
+  void loop.runContinuously();
+
   const sleep = (ms: number) => new Promise<void>((r) => origSet(r, ms));
   // A registered fetch handler means a server is listening — a live handle
   // that keeps the process alive past top-level completion.
@@ -561,7 +569,11 @@ const runProcess = async (msg: ProcRunMessage) => {
   // itself schedule work, so it re-enters the drain loop.
   await loop.yieldTask();
   for (;;) {
-    await loop.run();
+    // The continuously running pump started before module evaluation already
+    // drives timers and immediates. Poll liveness here instead of invoking
+    // loop.run() a second time; concurrent pumps would reorder phases and a
+    // bounded pump cannot represent a loop that must already exist during
+    // top-level await.
     // Grace period: unhandledrejection events and just-posted messages are
     // delivered as tasks after the last timer; quiescence must not race them.
     await sleep(10);
