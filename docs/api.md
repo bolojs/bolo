@@ -95,6 +95,32 @@ Unknown commands return exit code `127`.
 
 ---
 
+## Preview framework servers (`@bolojs/runtime`)
+
+Framework dev servers are optional adapters behind `PreviewDevServer`; they are
+not part of the core execution contract. `boot()` keeps the built-in Vite and
+Next adapters by default, but `previewServers` can replace them:
+
+```ts
+import { boot, type PreviewServerRegistration } from '@bolojs/runtime';
+
+const custom: PreviewServerRegistration = {
+  port: 4321,
+  path: '__custom',
+  stripPrefix: true,
+  create: ({ vfs, root, base }) => new MyPreviewServer({ vfs, root, base }),
+};
+
+const container = await boot({ previewServers: [custom] });
+// serves /<sw-scope>/__custom/ and emits server-ready for port 4321
+```
+
+A registration controls mounting, prefix stripping, CORS, and HMR ignores; the
+adapter only needs `start`, `stop`, `onFetch`, and optionally `broadcastHmr`.
+Pass `previewServers: []` to disable framework preview servers entirely.
+
+---
+
 ## SandboxBackend / IframeSandbox (`@bolojs/runtime`)
 
 Untrusted-code execution is pluggable behind a small interface:

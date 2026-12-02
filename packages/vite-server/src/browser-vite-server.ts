@@ -1,6 +1,8 @@
 import type { VfsBus } from "@bolojs/fs";
 import { transformScript } from "@bolojs/registry";
 import { enrichMessage } from "@bolojs/log/error-hints";
+import { cssModuleModule, plainCssModule } from "./css-modules.js";
+import { addReactRefresh, hmrClientScript, reactRefreshPreamble } from "./hmr.js";
 
 const TRANSFORMABLE_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx"]);
 // ponytail: Vite's default extension try-order for extensionless imports.
@@ -14,6 +16,8 @@ export interface BrowserViteServerOptions {
    * root-relative `src`/`href` attributes in served HTML so they stay under
    * the prefix a proxy (service worker) is matching on. Empty by default. */
   readonly base?: string;
+  /** React Refresh runtime module URL. Override to self-host or pin differently. */
+  readonly reactRefreshUrl?: string;
 }
 
 interface TranspileResult {
@@ -27,6 +31,11 @@ interface TranspileResult {
 interface ImportMap {
   readonly imports?: Record<string, string>;
 }
+
+const withEsmShDevCondition = (url: string): string => {
+  if (!url.startsWith("https://esm.sh/") || /[?&]dev(?:=|&|$)/.test(url)) return url;
+  return `${url}${url.includes("?") ? "&" : "?"}dev`;
+};
 
 const rewriteBareImports = (code: string, importMap: ImportMap): string => {
   const imports = importMap.imports ?? {};
@@ -43,7 +52,15 @@ const rewriteBareImports = (code: string, importMap: ImportMap): string => {
     /(from\s*|import\s*\(\s*|import\s*)(["'])([^"']+)\2/g,
     (match, prefix: string, quote: string, specifier: string) => {
       if (/^(\.|\/|https?:|data:|node:)/.test(specifier)) return match;
-      const resolved = resolve(specifier);
+      let resolved = resolve(specifier);
+      if (
+        specifier === "react" ||
+        specifier === "react-dom" ||
+        specifier.startsWith("react/") ||
+        specifier.startsWith("react-dom/")
+      ) {
+        resolved = withEsmShDevCondition(resolved);
+      }
       return resolved === specifier ? match : `${prefix}${quote}${resolved}${quote}`;
     },
   );
@@ -58,12 +75,16 @@ const rewriteBareImports = (code: string, importMap: ImportMap): string => {
 const rewriteCssImports = (code: string): string =>
   code.replace(/\b(import\s*|from\s*)(["'])([^"'\n]+\.css)\2/g, "$1$2$3?import$2");
 
+const DEFAULT_REACT_REFRESH_URL = "https://esm.sh/react-refresh@0.19.0";
+
 export class BrowserViteServer {
+  readonly hmrMode = "module" as const;
   private readonly vfs: VfsBus;
   private readonly root: string;
   private readonly base: string;
   private readonly channel: BroadcastChannel;
   private transpiler?: TranspileResult;
+  private readonly reactRefreshUrl: string;
   private importMapCache: { map: ImportMap | null; at: number } | null = null;
 
   constructor(options: BrowserViteServerOptions) {
@@ -71,6 +92,7 @@ export class BrowserViteServer {
     this.root = options.root ?? "/project";
     this.base = options.base?.replace(/\/$/, "") ?? "";
     this.channel = new BroadcastChannel(options.hmrChannelName ?? "vite-hmr");
+    this.reactRefreshUrl = options.reactRefreshUrl ?? DEFAULT_REACT_REFRESH_URL;
   }
 
   async start(): Promise<void> {
@@ -98,7 +120,10 @@ export class BrowserViteServer {
     const transformed = await this.transpiler.transpileFile(code, undefined, filePath);
     const importMap = await this.importMap();
     const withoutBareImports = importMap ? rewriteBareImports(transformed, importMap) : transformed;
-    return rewriteCssImports(withoutBareImports);
+    const withCssImports = rewriteCssImports(withoutBareImports);
+    if (!/\.[jt]sx$/.test(filePath)) return withCssImports;
+    const modulePath = filePath.startsWith(this.root) ? filePath.slice(this.root.length) : filePath;
+    return addReactRefresh(withCssImports, modulePath);
   }
 
   private async importMap(): Promise<ImportMap | null> {
@@ -151,7 +176,9 @@ export class BrowserViteServer {
         // ponytail: full-reload HMR (broadcastHmr) already covers hot
         // updates; no import.meta.hot plumbing here yet.
         if (url.includes("?import")) {
-          const module = `const css = ${JSON.stringify(code)};\nconst style = document.createElement('style');\nstyle.textContent = css;\ndocument.head.appendChild(style);\nexport default css;`;
+          const module = filePath.endsWith(".module.css")
+            ? cssModuleModule(code, filePath)
+            : plainCssModule(code, filePath);
           return new Response(module, {
             status: 200,
             headers: {
@@ -206,16 +233,27 @@ export class BrowserViteServer {
         JSON.parse(importMapJson);
 
         const scriptTag = `<script type="importmap">${importMapJson}</script>`;
-        if (html.includes("</head>")) {
-          return html.replace("</head>", `${scriptTag}\n</head>`);
-        }
-        return `${scriptTag}\n${html}`;
+        html = this.injectHmr(html, scriptTag);
+        return html;
       }
     } catch {
-      // importmap missing or invalid — serve html as-is
+      // importmap missing or invalid — HMR is still framework infrastructure.
     }
 
-    return html;
+    return this.injectHmr(html);
+  }
+
+  private injectHmr(html: string, importMapTag = ""): string {
+    const preamble = reactRefreshPreamble(this.reactRefreshUrl);
+    const client = hmrClientScript(this.channel.name);
+    const scripts = `${importMapTag}\n${preamble}\n${client}`;
+    if (html.includes("</head>")) {
+      return html.replace("</head>", `${scripts}\n</head>`);
+    }
+    if (html.includes("</body>")) {
+      return html.replace("</body>", `${scripts}\n</body>`);
+    }
+    return `${scripts}\n${html}`;
   }
 
   async onFetch(url: string, _request: Request): Promise<Response> {
@@ -248,7 +286,10 @@ export class BrowserViteServer {
   }
 
   broadcastHmr(event: { type: string; path: string }): void {
-    this.channel.postMessage(event);
+    let path = event.path;
+    if (path.startsWith(`${this.root}/`)) path = path.slice(this.root.length);
+    if (!path.startsWith("/")) path = `/${path}`;
+    this.channel.postMessage({ ...event, path, timestamp: Date.now() });
   }
 
   private resolveUrl(url: string): string {

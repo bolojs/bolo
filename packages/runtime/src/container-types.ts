@@ -4,6 +4,7 @@ import type { ShellService } from "./shell-service.js";
 import type { WasmRegistry } from "@bolojs/node-runtime-shims";
 import type { VfsBus } from "@bolojs/fs";
 import type { ReplResult } from "./repl-service.js";
+import type { PreviewServerRegistration } from "./preview-server.js";
 
 /**
  * Public API types for the bolo `boot()` API.
@@ -33,6 +34,13 @@ export interface BootOptions {
   wasmRegistry?: WasmRegistry;
   /** Override VfsBus construction (e.g. seed from a pre-warmed OPFS snapshot). */
   vfsFactory?: () => VfsBus;
+  /**
+   * Optional framework preview adapters mounted in the service-worker sandbox.
+   * When omitted, the built-in Vite and Next adapters retain their current
+   * `/__preview/` and `/__next/` behavior. Supplying this array replaces those
+   * defaults, making framework support explicitly composable.
+   */
+  previewServers?: PreviewServerRegistration[];
   /**
    * Resume from a ContainerCheckpoint produced by container.checkpoint().
    * Session-local trusted input only — persisting checkpoints to

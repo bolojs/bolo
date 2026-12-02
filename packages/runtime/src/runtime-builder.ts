@@ -7,6 +7,7 @@ import { RuntimeWorker } from "./runtime-worker.js";
 import { ReplService } from "./repl-service.js";
 import { IframeSandbox } from "./iframe-sandbox.js";
 import type { SandboxBackend } from "./sandbox-backend.js";
+import type { PreviewDevServer, PreviewServerRegistration } from "./preview-server.js";
 import { supportsSnapshots } from "./sandbox-backend.js";
 import { validateCheckpoint } from "./checkpoint.js";
 import { ShellService, type ShellServiceDeps } from "./shell-service.js";
@@ -82,6 +83,37 @@ export class RuntimeBuilder {
       root: this.options.workdirName ?? "/home/web",
       base: `${scope}__next`,
     });
+  }
+
+  protected createPreviewServerRegistrations(
+    vfs: VfsBus,
+    scope: string,
+  ): PreviewServerRegistration[] {
+    if (this.options.previewServers) return this.options.previewServers;
+
+    const registrations: PreviewServerRegistration[] = [];
+    const viteServer = this.createViteServer(vfs, scope);
+    if (viteServer) {
+      registrations.push({
+        name: "vite",
+        port: 3000,
+        path: "__preview",
+        stripPrefix: true,
+        ignoreHmr: (path) => path.endsWith("importmap.json"),
+        create: () => viteServer,
+      });
+    }
+    const nextServer = this.createNextServer(vfs, scope);
+    if (nextServer) {
+      registrations.push({
+        name: "next",
+        port: 3001,
+        path: "__next",
+        cors: true,
+        create: () => nextServer,
+      });
+    }
+    return registrations;
   }
 
   protected createContainer(deps: BrowserContainerDeps): BrowserContainer {
@@ -214,79 +246,42 @@ export class RuntimeBuilder {
 
       installNavigatorUserAgent();
 
-      const previewBase = `${sandbox.scope}__preview/`;
-      const previewChannel = new BroadcastChannel("bolo-preview");
-      const previewServer = this.createViteServer(vfs, sandbox.scope);
-      if (previewServer) {
-        await previewServer.start();
-        let reloadTimer: ReturnType<typeof setTimeout> | null = null;
-        vfs.watch("**", (path) => {
-          if (
-            path.includes("node_modules") ||
-            path.endsWith("importmap.json") ||
-            path.includes("/.bolo/") ||
-            path.includes("/.npm-cache/")
-          ) {
-            return;
-          }
-          previewServer.broadcastHmr({ type: "full-reload", path });
-          if (reloadTimer) clearTimeout(reloadTimer);
-          reloadTimer = setTimeout(() => {
-            previewChannel.postMessage({ type: "reload" });
-          }, 250);
-        });
-        sandbox.onFetch(async (req) => {
-          const url = new URL(req.url);
-          if (!url.pathname.startsWith(previewBase)) {
-            throw new Error("not handled");
-          }
-          const serverUrl = new URL(req.url);
-          serverUrl.pathname = url.pathname.slice(previewBase.length - 1) || "/";
-          const response = await previewServer.onFetch(serverUrl.toString(), req);
-          const headers = new Headers(response.headers);
-          headers.set("Cross-Origin-Embedder-Policy", "credentialless");
-          headers.set("Cross-Origin-Opener-Policy", "same-origin");
-          headers.set("Cross-Origin-Resource-Policy", "cross-origin");
-          return new Response(response.body, {
-            status: response.status,
-            statusText: response.statusText,
-            headers,
-          });
-        });
-        // Defer the initial emit past a macrotask: boot() callers attach their
-        // "server-ready" listener only after build() resolves (a microtask
-        // chain), so a synchronous emit here would be lost to every post-boot
-        // listener and the preview URL would stay unset until a user server
-        // announces itself. A 0ms timer fires after boot()'s awaiters run.
-        setTimeout(() => events.emit("server-ready", 3000, previewBase), 0);
-      }
+      const runningPreviewServers: PreviewDevServer[] = [];
+      const previewRegistrations = this.createPreviewServerRegistrations(vfs, sandbox.scope);
+      for (const registration of previewRegistrations) {
+        const cleanPath = registration.path.replace(/^\/+|\/+$/g, "");
+        const base = `${sandbox.scope}${cleanPath}`;
+        const server = registration.create({ vfs, root: workdir, base });
+        if (!server) continue;
 
-      const nextBase = `${sandbox.scope}__next/`;
-      const nextServer = this.createNextServer(vfs, sandbox.scope);
-      if (nextServer) {
-        await nextServer.start();
-        let nextReloadTimer: ReturnType<typeof setTimeout> | null = null;
+        await server.start();
+        runningPreviewServers.push(server);
         vfs.watch("**", (path) => {
           if (
             path.includes("node_modules") ||
             path.includes("/.bolo/") ||
-            path.includes("/.npm-cache/")
+            path.includes("/.npm-cache/") ||
+            registration.ignoreHmr?.(path)
           ) {
             return;
           }
-          nextServer.broadcastHmr({ type: "full-reload", path });
-          if (nextReloadTimer) clearTimeout(nextReloadTimer);
-          nextReloadTimer = setTimeout(() => {
-            previewChannel.postMessage({ type: "reload" });
-          }, 250);
+          const canHotUpdate = server.hmrMode === "module" && /\.(?:css|jsx?|tsx?)$/.test(path);
+          server.broadcastHmr?.({ type: canHotUpdate ? "update" : "full-reload", path });
         });
+
+        const mountPrefix = `${base}/`;
         sandbox.onFetch(async (req) => {
           const url = new URL(req.url);
-          if (!url.pathname.startsWith(nextBase)) {
+          if (!url.pathname.startsWith(mountPrefix) && url.pathname !== base) {
             throw new Error("not handled");
           }
-          // NextDevServer strips its own base; pass the URL through.
-          const response = await nextServer.onFetch(req.url, req);
+          let serverUrl = req.url;
+          if (registration.stripPrefix) {
+            const stripped = new URL(req.url);
+            stripped.pathname = url.pathname.slice(mountPrefix.length - 1) || "/";
+            serverUrl = stripped.toString();
+          }
+          const response = await server.onFetch(serverUrl, req);
           if (!response) {
             throw new Error("not handled");
           }
@@ -294,21 +289,28 @@ export class RuntimeBuilder {
           headers.set("Cross-Origin-Embedder-Policy", "credentialless");
           headers.set("Cross-Origin-Opener-Policy", "same-origin");
           headers.set("Cross-Origin-Resource-Policy", "cross-origin");
-          // The container host page dynamic-imports compiled page/API modules
-          // from the virtual origin to run getStaticProps and API handlers.
-          headers.set("Access-Control-Allow-Origin", "*");
+          if (registration.cors) {
+            // The container host page dynamic-imports compiled framework
+            // modules from the virtual origin for data/API execution.
+            headers.set("Access-Control-Allow-Origin", "*");
+          }
           return new Response(response.body, {
             status: response.status,
             statusText: response.statusText,
             headers,
           });
         });
-        events.emit("server-ready", 3001, nextBase);
+
+        // Defer readiness past a macrotask: boot() callers attach listeners
+        // only after build() resolves, so a synchronous emit would be lost.
+        const readyUrl = `${base}/`;
+        setTimeout(() => events.emit("server-ready", registration.port, readyUrl), 0);
       }
 
       const originalTeardown = container.teardown.bind(container);
       container.teardown = async () => {
         await originalTeardown();
+        await Promise.all(runningPreviewServers.map((server) => server.stop()));
         agentSandbox?.dispose();
       };
 

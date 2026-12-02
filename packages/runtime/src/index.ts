@@ -35,6 +35,13 @@ export { BrowserContainer, type BrowserContainerDeps } from "./container.js";
 export { boot } from "./boot.js";
 export { RuntimeBuilder } from "./runtime-builder.js";
 export {
+  type PreviewDevServer,
+  type PreviewHmrEvent,
+  type PreviewServerFactory,
+  type PreviewServerFactoryContext,
+  type PreviewServerRegistration,
+} from "./preview-server.js";
+export {
   type SandboxBackend,
   type SandboxRunResult,
   type SandboxSnapshot,

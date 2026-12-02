@@ -105,8 +105,8 @@ describe("BrowserViteServer", () => {
     const res = await server.transformRequest("http://localhost/app.js");
 
     const body = await res.text();
-    expect(body).toContain('from "https://esm.sh/react@19"');
-    expect(body).toContain('from "https://esm.sh/react-dom@19/client"');
+    expect(body).toContain('from "https://esm.sh/react@19?dev"');
+    expect(body).toContain('from "https://esm.sh/react-dom@19/client?dev"');
     expect(body).not.toContain('from "react-dom/client"');
   });
 
@@ -175,12 +175,14 @@ describe("BrowserViteServer", () => {
     expect(result).toContain("</head>");
   });
 
-  it("transformIndexHtml returns html unchanged without importmap", async () => {
+  it("transformIndexHtml injects the HMR client without an importmap", async () => {
     const server = await createServer();
     const html = "<html><head></head><body></body></html>";
     const result = await server.transformIndexHtml(html);
 
-    expect(result).toBe(html);
+    expect(result).toContain("react-refresh");
+    expect(result).toContain("__vite_hot_context__");
+    expect(result).not.toContain('<script type="importmap">');
   });
 
   it("transformIndexHtml appends importmap before </head>", async () => {
@@ -206,14 +208,15 @@ describe("BrowserViteServer", () => {
     expect(result).toContain("<div>no head</div>");
   });
 
-  it("transformIndexHtml ignores invalid importmap.json", async () => {
+  it("transformIndexHtml still injects HMR for invalid importmap.json", async () => {
     await vfs.writeFile("/project/importmap.json", "not json");
 
     const server = await createServer();
     const html = "<html><head></head><body></body></html>";
     const result = await server.transformIndexHtml(html);
 
-    expect(result).toBe(html);
+    expect(result).toContain("__vite_hot_context__");
+    expect(result).not.toContain('<script type="importmap">');
   });
 
   it("uses custom root option", async () => {
@@ -228,11 +231,15 @@ describe("BrowserViteServer", () => {
     expect(body).toContain("const z = 1");
   });
 
-  it("broadcastHMR sends via BroadcastChannel", async () => {
+  it("broadcastHMR normalizes VFS paths and sends via BroadcastChannel", async () => {
     const server = await createServer();
     server.broadcastHmr({ type: "update", path: "/project/main.ts" });
 
     expect(bc.Channel).toHaveBeenCalledWith("vite-hmr");
+    const channel = bc.Channel.mock.results[0].value;
+    expect(channel.postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "update", path: "/main.ts", timestamp: expect.any(Number) }),
+    );
   });
 
   it("_transformModule throws if server not started", async () => {
@@ -279,5 +286,43 @@ describe("BrowserViteServer", () => {
     expect(body).toContain("react/jsx-runtime");
     expect(body).not.toMatch(/<h1>/);
     expect(body).not.toContain("React.createElement");
+  });
+  it("serves CSS modules with scoped class mappings", async () => {
+    await vfs.writeFile(
+      "/project/Button.module.css",
+      ".root { color: red; } .label { color: blue; }",
+    );
+    const server = await createServer();
+    const res = await server.transformRequest("http://localhost/Button.module.css?import");
+
+    const body = await res.text();
+    expect(body).toContain("const classes = {");
+    expect(body).toContain('"root": "root_');
+    expect(body).toContain('"label": "label_');
+    expect(body).toContain(".root_");
+    expect(body).toContain("data-vite-dev-id");
+  });
+
+  it("serves imported plain CSS as a replaceable style module", async () => {
+    const server = await createServer();
+    const res = await server.transformRequest("http://localhost/style.css?import");
+
+    const body = await res.text();
+    expect(body).toContain("data-vite-dev-id");
+    expect(body).toContain("style.textContent = css");
+    expect(body).toContain("export default css");
+  });
+
+  it("registers JSX components with React Refresh", async () => {
+    await vfs.writeFile(
+      "/project/App.tsx",
+      "export default function App() { return <h1>Hi</h1>; }",
+    );
+    const server = await createServer();
+    const res = await server.transformRequest("http://localhost/App.tsx");
+
+    const body = await res.text();
+    expect(body).toContain('window.__vite_hot_context__("/App.tsx")');
+    expect(body).toContain('$RefreshReg$(App, "/App.tsx App")');
   });
 });

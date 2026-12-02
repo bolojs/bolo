@@ -21,6 +21,8 @@ export interface AssembleDocumentOptions {
   readonly htmlAttrs?: Record<string, string>;
   /** Attributes for <body>. */
   readonly bodyAttrs?: Record<string, string>;
+  /** BroadcastChannel name carrying framework full-reload events. */
+  readonly hmrChannelName?: string;
 }
 
 const escapeHtml = (value: string): string =>
@@ -74,6 +76,9 @@ export const assembleDocument = (options: AssembleDocumentOptions): string => {
     ? `<script type="importmap">${options.importMapJson}</script>`
     : "";
   const pagePropsJson = serializePageProps(options.pageProps);
+  const hmrScript = options.hmrChannelName
+    ? `<script>new BroadcastChannel(${JSON.stringify(options.hmrChannelName)}).addEventListener("message",(event)=>{if(event.data?.type==="full-reload")location.reload()});</script>`
+    : "";
 
   return `<!DOCTYPE html>
 <html${renderAttrs(options.htmlAttrs)}>
@@ -89,6 +94,7 @@ export const assembleDocument = (options: AssembleDocumentOptions): string => {
       import { boot } from ${JSON.stringify(options.entryUrl)};
       boot(${JSON.stringify(options.pathname)}, ${pagePropsJson});
     </script>
+    ${hmrScript}
   </body>
 </html>`;
 };

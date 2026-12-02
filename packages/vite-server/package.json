@@ -1,7 +1,7 @@
 {
   "name": "@bolojs/vite-server",
   "version": "0.3.0",
-  "description": "BrowserViteServer — a Vite dev server that runs on the main thread inside a bolo container.",
+  "description": "BrowserViteServer \u2014 a Vite dev server that runs on the main thread inside a bolo container.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -13,14 +13,17 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@bolojs/log": "workspace:*",
     "@bolojs/fs": "workspace:*",
+    "@bolojs/log": "workspace:*",
     "@bolojs/registry": "workspace:*",
-    "@sebastianwessel/quickjs": "^3.1.0",
     "@oxc-transform/binding-wasm32-wasi": "0.140.0",
+    "@sebastianwessel/quickjs": "^3.1.0",
+    "acorn": "^8.19.0",
+    "css-tree": "^3.2.1",
     "oxc-transform": "^0.140.0"
   },
   "devDependencies": {
+    "@types/css-tree": "^3.2.0",
     "typescript": "^6.0.3",
     "vitest": "^4.1.10"
   },
@@ -37,6 +40,7 @@
   },
   "files": [
     "dist",
+    "THIRD_PARTY_LICENSES",
     "README.md",
     "!dist/**/*.test.*",
     "!dist/**/*.test.*.map"
