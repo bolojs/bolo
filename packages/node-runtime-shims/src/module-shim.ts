@@ -126,12 +126,83 @@ export const createModuleShim = (options: ModuleShimOptions) => {
   /**
    * Resolves a bare npm specifier ("picomatch", "lodash/merge") to an entry
    * file in the VFS, walking ancestor node_modules directories from the
-   * requiring file (Node's resolution order). Reads the target package.json
-   * for `main` (falling back to `index.js`); `exports`-only packages are not
-   * followed here — dynamic require() of an exports-map package throws the
-   * DYNAMIC_REQUIRE error below, which is the honest outcome for packages
-   * whose public API the CJS loader cannot express.
+   * requiring file (Node's resolution order). Implements the Node reference
+   * behavior for the `exports` field (conditional resolution with the
+   * require/node/default condition set, sugar form, exact subpaths, and
+   * single-`*` patterns with longest-prefix wins) and falls back to `main`/
+   * `index.js` for packages without it. Encapsulation is honored: when
+   * `exports` exists, subpaths the map does not expose fail to resolve, as
+   * they do in Node.
    */
+  type ExportsEntry = string | null | ExportsEntry[] | { [key: string]: ExportsEntry };
+
+  const resolveExportsEntry = (
+    entry: ExportsEntry,
+    conditions: ReadonlySet<string>,
+  ): string | undefined => {
+    if (typeof entry === "string") return entry;
+    if (entry === null) return undefined;
+    if (Array.isArray(entry)) {
+      for (const item of entry) {
+        const resolved = resolveExportsEntry(item, conditions);
+        if (resolved !== undefined) return resolved;
+      }
+      return undefined;
+    }
+    if (typeof entry === "object") {
+      // Object key order is significant in Node: the first matching
+      // condition wins, which is why `default` must come last in practice.
+      for (const key of Object.keys(entry)) {
+        if (!conditions.has(key)) continue;
+        const resolved = resolveExportsEntry(entry[key], conditions);
+        if (resolved !== undefined) return resolved;
+      }
+    }
+    return undefined;
+  };
+
+  const resolvePackageExports = (
+    exportsField: ExportsEntry,
+    subpathKey: string,
+  ): string | undefined => {
+    // require() in Node resolves with require/node/default; browser bundles
+    // dual-publish import+require and CJS consumers expect the require arm.
+    const conditions = new Set(["require", "node", "default"]);
+    if (typeof exportsField === "string" || Array.isArray(exportsField)) {
+      // Sugar: the whole field is the "." export.
+      return subpathKey === "." ? resolveExportsEntry(exportsField, conditions) : undefined;
+    }
+    if (exportsField === null || typeof exportsField !== "object") return undefined;
+    const keys = Object.keys(exportsField);
+    if (keys.every((key) => !key.startsWith("."))) {
+      // Conditional sugar for "." only.
+      if (subpathKey !== ".") return undefined;
+      return resolveExportsEntry(exportsField, conditions);
+    }
+    // Exact subpath match first (Node: exact matches beat patterns).
+    if (subpathKey in exportsField) {
+      return resolveExportsEntry(exportsField[subpathKey], conditions);
+    }
+    // Single-`*` patterns; Node picks the match with the longest prefix.
+    let bestKey: string | undefined;
+    for (const key of keys) {
+      const star = key.indexOf("*");
+      if (star === -1) continue;
+      const prefix = key.slice(0, star);
+      const suffix = key.slice(star + 1);
+      if (!subpathKey.startsWith(prefix) || !subpathKey.endsWith(suffix)) continue;
+      if (subpathKey.length < prefix.length + suffix.length) continue;
+      if (bestKey === undefined || prefix.length > bestKey.slice(0, bestKey.indexOf("*")).length) {
+        bestKey = key;
+      }
+    }
+    if (bestKey === undefined) return undefined;
+    const star = bestKey.indexOf("*");
+    const matched = subpathKey.slice(star, subpathKey.length - (bestKey.length - star - 1));
+    const target = resolveExportsEntry(exportsField[bestKey], conditions);
+    return target?.replaceAll("*", matched);
+  };
+
   const resolveBarePackageEntry = (specifier: string, from: string): string | undefined => {
     const isScoped = specifier.startsWith("@");
     const parts = specifier.split("/");
@@ -141,24 +212,36 @@ export const createModuleShim = (options: ModuleShimOptions) => {
     for (;;) {
       const pkgDir = joinPath(dir, "node_modules", name);
       if (vfs.hot.existsSync(pkgDir)) {
+        const pkgJsonPath = joinPath(pkgDir, "package.json");
+        let pkgJson: { main?: string; exports?: ExportsEntry } = {};
+        if (vfs.hot.existsSync(pkgJsonPath)) {
+          try {
+            pkgJson = JSON.parse(vfs.hot.readFileSync(pkgJsonPath, "utf8") as string) as {
+              main?: string;
+              exports?: ExportsEntry;
+            };
+          } catch {
+            // Malformed package.json — treated as absent, matching Node's
+            // fallback to the index.js default.
+          }
+        }
+        if (pkgJson.exports !== undefined) {
+          const subpathKey = subpath.length > 0 ? `./${subpath.join("/")}` : ".";
+          const target = resolvePackageExports(pkgJson.exports, subpathKey);
+          if (target === undefined || !target.startsWith("./")) return undefined;
+          // Exports targets are exact files — no extension searching beyond
+          // the target itself, but keep the directory-index fallback for
+          // sloppy real-world maps.
+          return resolveCjsFile(joinPath(pkgDir, target));
+        }
         if (subpath.length > 0) {
           const target = joinPath(pkgDir, ...subpath);
           const resolved = resolveCjsFile(target);
           if (resolved !== undefined) return resolved;
           return undefined;
         }
-        let main = "index.js";
-        const pkgJsonPath = joinPath(pkgDir, "package.json");
-        if (vfs.hot.existsSync(pkgJsonPath)) {
-          try {
-            const pkgJson = JSON.parse(vfs.hot.readFileSync(pkgJsonPath, "utf8") as string) as {
-              main?: string;
-            };
-            if (typeof pkgJson.main === "string" && pkgJson.main !== "") main = pkgJson.main;
-          } catch {
-            // Malformed package.json — keep the index.js default.
-          }
-        }
+        const main =
+          typeof pkgJson.main === "string" && pkgJson.main !== "" ? pkgJson.main : "index.js";
         return resolveCjsFile(joinPath(pkgDir, main));
       }
       if (dir === "/") return undefined;
@@ -321,10 +404,13 @@ export const createModuleShim = (options: ModuleShimOptions) => {
         if (specifier.startsWith(".") || specifier.startsWith("/")) {
           return specifier.startsWith("/") ? specifier : joinPath(dirname(filename), specifier);
         }
-        throw unsupportedError(
-          "REQUIRE_RESOLVE",
-          `require.resolve("${specifier}") is not supported for npm packages post-bundle.`,
-        );
+        // Bare npm specifiers resolve through the same Node-order ancestor
+        // walk require() uses — including the package exports map — because
+        // toolchain plugins (e.g. @vitejs/plugin-vue resolving
+        // `vue/compiler-sfc`) probe dependency presence this way.
+        const pkgEntry = resolveBarePackageEntry(specifier, filename);
+        if (pkgEntry !== undefined) return pkgEntry;
+        throw new Error(`Cannot find module "${specifier}" (resolved from "${filename}")`);
       },
       { paths: (_request: string): string[] | null => null },
     );
