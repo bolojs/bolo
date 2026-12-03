@@ -2,7 +2,9 @@ import { readFileSync, writeFileSync, mkdirSync, renameSync, existsSync } from "
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  coreStatus,
   isValidated,
+  jobLinkFor,
   rowStatus,
   PENDING_STATUS,
   PENDING_NOTE,
@@ -232,16 +234,6 @@ function cellFromStatus(status, source) {
   }
 }
 
-function coreStatus(module) {
-  // `expectedFail` counts lane-C platform-bound failures only: they have no
-  // browser-faithful mapping, so they neither help nor hurt the fixable-gap
-  // score. Lane A (shim bugs) and lane B (unbuilt seam work) still count.
-  const fixableTotal = module.total - (module.expectedFail ?? 0);
-  if (module.passed === fixableTotal) return fixableTotal === 0 ? "partial" : "pass";
-  if (module.passed === 0 && fixableTotal > 0) return "fail";
-  return "partial";
-}
-
 function toolStatus(tool) {
   if (tool.status === "stable") return "pass";
   if (tool.status === "beta" || tool.status === "wip") return "partial";
@@ -392,6 +384,11 @@ function resolveRunUrl(id) {
   return STUB_RUN_URL;
 }
 
+// Per-item job URLs of the run that produced the results (CI merge job only).
+const jobLinks = process.env.JOB_LINKS_FILE
+  ? JSON.parse(readFileSync(process.env.JOB_LINKS_FILE, "utf8"))
+  : {};
+
 function writeJsonAtomic(filePath, data) {
   const tmp = `${filePath}.tmp`;
   writeFileSync(tmp, JSON.stringify(data, null, 2));
@@ -429,7 +426,7 @@ const latest = {};
 
 for (const row of rows) {
   const status = row.cells.browser.status;
-  const link = resolveRunUrl(row.id);
+  const link = jobLinkFor(jobLinks, row.name) ?? resolveRunUrl(row.id);
   latest[row.id] = { status, date: today, link };
 
   const arr = history[row.id] ?? [];
