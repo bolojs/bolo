@@ -153,8 +153,7 @@
     {
       "name": "pug",
       "class": "Template",
-      "bind": "import pug from 'pug'",
-      "probe": "pug.render('p hello')"
+      "source": "import * as pugNs from 'pug';\nconst pug = pugNs.default || pugNs;\nconst feature = (name, fn) => {\n  try {\n    const out = fn();\n    console.log('FEATURE ' + name + (out ? ' pass' : ' fail'));\n    return out;\n  } catch {\n    console.log('FEATURE ' + name + ' fail');\n    return false;\n  }\n};\nconst render = feature('render-simple', () => pug.render('p hello') === '<p>hello</p>');\nfeature('render-locals', () => pug.render('p= name', { name: 'x' }) === '<p>x</p>');\nfeature('compile-reuse', () => { const fn = pug.compile('p= v'); return fn({ v: 1 }) === '<p>1</p>' && fn({ v: 2 }) === '<p>2</p>'; });\nfeature('escaping', () => pug.render('p= html', { html: '<b>' }).includes('&lt;b&gt;'));\nfeature('unescaped', () => pug.render('p!= html', { html: '<b>' }) === '<p><b></p>');\nif (render) {\n  console.log('PASS');\n}\n"
     },
     {
       "name": "hono",

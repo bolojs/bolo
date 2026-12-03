@@ -1,7 +1,7 @@
 import packageMatrix from "./package-matrix.json" with { type: "json" };
 import packageExpectations from "./package-expectations.json" with { type: "json" };
 import type { CompatHarness } from "./main.js";
-import { classifyPackageProbe } from "./classify.js";
+import { classifyPackageProbe, tallyFeatures } from "./classify.js";
 
 /**
  * Structured native/WASM classification for packages that cannot run
@@ -21,7 +21,9 @@ const EXPECTATIONS = packageExpectations as unknown as Record<string, PackageExp
 export interface PackageResult {
   name: string;
   class: string;
-  status: "pass" | "fail" | "skip";
+  status: "pass" | "fail" | "skip" | "partial";
+  /** Granular feature tally when the probe emits FEATURE lines. */
+  features?: { passed: number; total: number };
   error?: string;
   /** Full combined stdout+stderr of the probe (and install) — kept for passes too. */
   output?: string;
@@ -273,7 +275,9 @@ export class PackageMatrixRunner {
         output: outcome.output,
         duration,
       };
-      if (status === "fail") {
+      const tally = tallyFeatures(outcome.output);
+      if (tally) result.features = { passed: tally.passed, total: tally.total };
+      if (status === "fail" || status === "partial") {
         result.error = tail(outcome.output) || "probe failed";
       }
       return result;
