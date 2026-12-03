@@ -1,0 +1,5 @@
+{
+  "name": "sandbox-hello",
+  "private": true,
+  "type": "module"
+}

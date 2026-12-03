@@ -96,8 +96,7 @@ export default function Demo(props: Props = {}) {
     const proc = container.spawn(command, args);
     currentProcess = proc;
     try {
-      const exitCode = await runToCompletion(proc);
-      appendLine(`\r\n\x1b[2mexit ${exitCode}\x1b[0m\r\n`);
+      await runToCompletion(proc);
     } finally {
       currentProcess = null;
     }

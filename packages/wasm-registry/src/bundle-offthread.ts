@@ -65,11 +65,23 @@ const shimShape = (value: unknown, depth = 0): unknown => {
  * megabytes; structured clone transfers them in tens of milliseconds, which
  * is negligible next to the multi-second bundle itself.
  */
-export const snapshotVfsTree = (vfs: VfsBus): { files: Record<string, string>; dirs: string[] } => {
-  const files: Record<string, string> = {};
+export const snapshotVfsTree = async (
+  vfs: VfsBus,
+): Promise<{ files: Record<string, string | Uint8Array>; dirs: string[] }> => {
+  const files: Record<string, string | Uint8Array> = {};
   const dirs: string[] = [];
   const visited = new Set<string>();
-  const walk = (dir: string, depth: number) => {
+  let opsSinceYield = 0;
+  const maybeYield = async () => {
+    // Large trees (vite-class dependency graphs, tens of thousands of files)
+    // keep the host main thread busy for seconds without these yields — the
+    // page must stay responsive while the snapshot is built.
+    if (++opsSinceYield >= 400) {
+      opsSinceYield = 0;
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+  };
+  const walk = async (dir: string, depth: number): Promise<void> => {
     // Symlinked node_modules trees contain cycles — canonicalize and skip
     // already-visited directories, and cap depth as a final guard.
     // Cycle guard: symlinked trees (pnpm-style stores) create loops, so
@@ -92,19 +104,61 @@ export const snapshotVfsTree = (vfs: VfsBus): { files: Record<string, string>; d
       } catch {
         continue;
       }
-      if (isDir) walk(full, depth + 1);
+      if (isDir) await walk(full, depth + 1);
       else {
         try {
           const raw = vfs.hot.readFileSync(full) as unknown;
-          files[full] = typeof raw === "string" ? raw : new TextDecoder().decode(raw as Uint8Array);
+          if (typeof raw === "string") {
+            files[full] = raw;
+          } else {
+            // Preserve binaries byte-for-byte: lossy UTF-8 decoding of wasm
+            // artifacts both corrupts them and inflates memory several-fold,
+            // which is what made large trees exceed the tab's memory ceiling.
+            const bytes = raw as Uint8Array;
+            try {
+              files[full] = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+            } catch {
+              files[full] = bytes;
+            }
+          }
         } catch {
-          // Binary or unreadable leaves are skipped — the bundler only reads text modules.
+          // Unreadable leaves are skipped — the bundler only reads module contents.
         }
       }
+      await maybeYield();
     }
   };
-  walk("/", 0);
+  await walk("/", 0);
   return { files, dirs };
+};
+
+// Pack a file map into a single transferable ArrayBuffer:
+// [4-byte little-endian index JSON length][index JSON][concatenated utf8 bytes]
+// where the index maps each path to [byteOffset, byteLength] in the payload.
+const packFiles = (files: Record<string, string | Uint8Array>): ArrayBuffer => {
+  const encoder = new TextEncoder();
+  const index: Record<string, [number, number, number?]> = {};
+  const parts: Uint8Array[] = [];
+  let offset = 0;
+  for (const [path, contents] of Object.entries(files)) {
+    const isBinary = typeof contents !== "string";
+    const bytes = isBinary ? (contents as Uint8Array) : encoder.encode(contents as string);
+    parts.push(bytes);
+    index[path] = isBinary ? [offset, bytes.byteLength, 1] : [offset, bytes.byteLength];
+    offset += bytes.byteLength;
+  }
+  const indexBytes = encoder.encode(JSON.stringify(index));
+  const total = 4 + indexBytes.byteLength + offset;
+  const out = new ArrayBuffer(total);
+  const view = new Uint8Array(out);
+  new DataView(out).setUint32(0, indexBytes.byteLength, true);
+  view.set(indexBytes, 4);
+  let pos = 4 + indexBytes.byteLength;
+  for (const bytes of parts) {
+    view.set(bytes, pos);
+    pos += bytes.byteLength;
+  }
+  return out;
 };
 
 export const bundleEntryOffthread = async (
@@ -120,7 +174,7 @@ export const bundleEntryOffthread = async (
   };
   bcp("[off] snapshot start");
   const t0 = Date.now();
-  const { files, dirs } = snapshotVfsTree(options.vfs);
+  const { files, dirs } = await snapshotVfsTree(options.vfs);
   bcp(
     "[off] snapshot done " +
       Object.keys(files).length +
@@ -217,8 +271,16 @@ export const bundleEntryOffthread = async (
           }
           bcp("[off] clone error: " + String(cloneErr).slice(0, 120));
         }
-        worker.postMessage(job);
-        bcp("[off] job posted");
+        // Binary-packed transfer: even chunked object posts serialize
+        // synchronously on the main thread, which hangs large trees (vite-class
+        // graphs are tens of MB of source). Packing once into a transferable
+        // ArrayBuffer hands the bytes to the worker with zero structured-clone
+        // serialization cost.
+        const packed = packFiles(job.files);
+        const { files: _files, ...meta } = job;
+        worker.postMessage({ meta: { ...meta, packedByteLength: packed.byteLength } });
+        worker.postMessage({ packed }, [packed]);
+        bcp("[off] job posted packed " + packed.byteLength + " bytes");
         return true;
       } catch (err) {
         bcp("[off] post failed: " + String(err).slice(0, 120));
@@ -242,7 +304,10 @@ export const bundleEntryOffthread = async (
       }
       if (jobPosted) {
         try {
-          worker.postMessage(job);
+          const repacked = packFiles(job.files);
+          const { files: _files2, ...meta2 } = job;
+          worker.postMessage({ meta: { ...meta2, packedByteLength: repacked.byteLength } });
+          worker.postMessage({ packed: repacked }, [repacked]);
           bcp("[off] repost");
         } catch {
           /* noop */

@@ -97,3 +97,62 @@ The bundling wedge investigation produced several durable compatibility findings
 - Class identity must survive projection when downstream logic probes `isClassValue` — legacy `util.inherits` consumers (winston, light-my-request, readable-stream) depend on `Ctor.call(this)` working, which real ES classes reject. Node itself keeps these constructors function-style deliberately; the compat wrapper `__bc_callCompat` mirrors that.
 - `http.ServerResponse` in Node is a function constructor, not a class — verified empirically against Node 24 (`http.ServerResponse.call({}, {})` does not throw).
 
+
+## 2026-12-03 late: export conditions, websockets, and wasi-artifact lanes
+
+**Export-condition semantics (root cause class, fixed in #250).** Node always applies the `node` condition and never the `browser` condition when resolving `exports` maps. The resolver historically preferred `browser` above all — any package routing `browser` to a stub served the stub into server-side bundles. Canonical case: `ws` — `exports['.'].browser` is a throwing one-function module ("ws does not work in the browser"), exactly what bundled programs received. The same applies to the `browser` *field* (string main override and object remap): Node ignores it entirely; the builtins the object form swaps out are already shimmed natively, so honoring it is strictly wrong for a Node emulator. Corrected priority: `[node, worker, import, require, module, browser, default]` — browser survives only as a last resort for packages publishing no other branch. `platform: "node"` on the rolldown invocation was evaluated and dropped: it changes rolldown's interop codegen (`__exportAll` runtime helper goes missing in fastify's tree) — resolution-side fixes are sufficient.
+
+**In-container networking already looped back.** `http.createServer` + client in the same realm round-tripped before this work — the HTTP layer dispatches synthesized request/response objects in-realm rather than parsing TCP bytes. What websockets needed was the byte-stream duplex underneath.
+
+**HTTP upgrade + in-memory socket pairs (#251).** WebSocket servers take over the raw socket after upgrade; a synthesized object model has no bytes to hand over. `socket-pair.ts` implements connected duplex endpoints (writes on one readable on the other over macrotask delivery, half-close/destroy propagation). Server side: `Connection: Upgrade` + an `upgrade` listener routes the request out of the request/response cycle into Node's `upgrade` event with the pair's server end. Client side: the raw response head is accumulated off the client end; a 101 emits Node's client `upgrade` (socket + overflow as head), anything else becomes an ordinary response (how `ws` surfaces `Unexpected server response: <code>`). Measured end-to-end in-browser with real `ws@8`: server constructs, client connects, frames echo (`WS_ROUNDTRIP echo:ping`) — the webcontainers bridging model with no relay. Same-realm only; cross-realm (preview iframe ↔ in-container server) needs the MessageChannel/SW layer and is the documented follow-up.
+
+**rspack investigation.** `@rspack/browser` is real and architecturally aligned (memfs + emnapi wasi-worker + `@napi-rs/wasm-runtime`). In-container it fails at import with `Failed to fetch`: the WASI asset (`rspack.wasm32-wasi.wasm`) loads via URL fetch, and inside the container there is no vfs-backed URL for it — the same asset-loading class as lightningcss-wasm (fixed there with a self-initializing virtual wrapper). General fix direction: a vfs-asset URL bridge (module emission rewrites `new URL('./x.wasm', import.meta.url)` patterns to sw-sandbox URLs serving vfs content), which would benefit every WASI-artifact package uniformly.
+
+**parcel investigation.** `@parcel/rust` publishes only napi platform binaries — no wasm32 artifact. `@parcel/css-wasm` exists but is CSS-only (superseded by lightningcss). `@parcel/watcher-wasm` exists (watching only). repl.parceljs.org proves browser parcel is possible but its artifacts are unpublished — lane-C upstream-blocked; the contribution lane is publishing wasm32 targets, tracked in parcel discussion 4738.
+
+## 2026-12-03 rspack lane: vfs-asset URL bridge
+
+`@rspack/browser` fails to import in-container with a bare `Failed to fetch`.
+Two upstream asset references assume `import.meta.url` is fetchable:
+
+1. `fetch(new URL('./rspack.wasm32-wasi.wasm', import.meta.url))` at module
+   top level (the 28MB WASI artifact). Proven fix direction: the module first
+   reads `globalThis.RSPACK_WASM_URL`, and setting it to a blob URL built
+   from the vfs bytes (`fs.readFileSync` of the installed artifact) gets the
+   import past the fetch — measured in-browser. `bundle.ts` therefore rewrites
+   the URL expression at bundle time into exactly that blob construction
+   (rspackWasmUrlPlugin), since hoisting makes it impossible for any consumer
+   or wrapper module to set the global before evaluation.
+2. the async-work pool bootstraps a classic worker via
+   `importScripts(new URL('./wasi-worker-browser.mjs', import.meta.url))` —
+   same unreachable-asset class; the plugin blob-urls that entry from vfs
+   bytes the same way.
+
+After the wasm URL is fixed, the next blocker is `worker.once is not a
+function` from the emnapi/napi-rs worker management chain — the browser
+Worker objects it spawns lack the node-style EventEmitter-ish `.once` it
+uses. That is the same nested-wasi-worker class as the rolldown wedge
+investigation (see vite-build-handoff.md); unlike rolldown, rspack has no
+patched-for-bolo runtime chain yet.
+
+Scoring note: rspack is currently 0% (FAIL) — the probe never reaches a
+passing feature. Once the worker chain is bridged it should convert to
+FEATURE-line partial scoring like pug.
+
+## 2026-12-03 parcel adversarial scan
+
+- `@parcel/css-wasm` no longer exists as such: parcel's css transformer was
+  donated and renamed **lightningcss** — which already passes in bolo through
+  the lightningcss-wasm self-initializing wrapper (#229). That entire slice
+  of parcel's value proposition is therefore already covered.
+- `@parcel/wasm` does not exist on npm; parcel core is a napi-rs Rust native
+  addon with no published wasm32-wasi binding. The official REPL
+  (repl.parceljs.org, discussion #4738) is a bespoke browser build of the
+  Rust workspace, not a consumable artifact — the same lane-C class as
+  rspack pre-`@rspack/browser`. Unlike rspack there is no upstream artifact
+  to bridge; support would mean building parcel's Rust workspace to
+  wasm32-wasi ourselves (upstream-contribution-scale work) or running the
+  native core through a relay — both documented as lanes, neither cheap.
+- Near-term honest scoring: parcel stays 0% FAIL with the reason documented
+  (no upstream wasm artifact), distinct from rspack which HAS an artifact
+  and now imports (partial once compilation unblocks).

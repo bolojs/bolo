@@ -380,14 +380,18 @@ const readPackageJson = (vfs: VfsBus, pkgDir: string): Record<string, unknown> =
   return JSON.parse(vfs.hot.readFileSync(pkgJsonPath, "utf8") as string);
 };
 
-// Condition priority for `exports`/`imports` resolution. The bundle executes
-// in the runtime's process-worker realm, which has no DOM — so `worker`
-// (which dual packages use to serve their DOM-free build, e.g.
-// decode-named-character-reference's pure-JS decoder) wins over `browser`
-// (whose builds may touch `document` at module scope), then `import`/`module`,
-// then `default` — `require`/`node` are never picked since we never want the
-// CJS or server-only branch of a dual package.
-const CONDITIONS = ["worker", "browser", "import", "module", "default"];
+// Condition priority for `exports`/`imports` resolution. bolo emulates Node,
+// which always applies the `node` condition and never the `browser` condition
+// — picking `browser` here replaced server-side entries with browser stubs
+// (ws's exports map routes `browser` to a throwing one-function stub, which
+// is exactly what bundled programs received). `import` precedes `require`
+// because this pipeline emits ESM either way and the ESM branch of a dual
+// package keeps its live bindings; both precede `default`.
+// `browser` is retained as a last resort before default: packages that
+// publish ONLY a browser alternative still get it (the pre-existing behavior
+// lanes like process-browser swaps depend on), but a package that also ships
+// node/import/require branches resolves those first, matching Node semantics.
+const CONDITIONS = ["node", "worker", "import", "require", "module", "browser", "default"];
 
 // Resolves an `exports`/`imports` target, which per spec can be a string, a
 // conditions object (checked in `CONDITIONS` order, recursing into nested
@@ -493,59 +497,6 @@ const findOwningPackageDir = (vfs: VfsBus, fromDir: string): string | undefined 
   }
 };
 
-/**
- * Applies a package's `browser` field remap to a specifier written inside one
- * of its own files (bare deps and relative paths alike) — the standard
- * browserify/webpack convention most bundler-aware packages still ship for
- * platform-specific swaps (e.g. `"./node-only.js": "./browser-only.js"` or
- * `"fs": false` to stub a module out entirely). Returns `false` for an
- * explicit stub, a replacement specifier, or `undefined` if unmapped.
- */
-const applyBrowserFieldRemap = (
-  vfs: VfsBus,
-  importerFile: string,
-  specifier: string,
-): string | false | undefined => {
-  const owningDir = findOwningPackageDir(vfs, dirname(importerFile));
-  if (!owningDir) return undefined;
-  const browserField = readPackageJson(vfs, owningDir).browser;
-  if (!browserField || typeof browserField !== "object") return undefined;
-  const map = browserField as Record<string, unknown>;
-
-  // `browser` map keys are either bare specifiers ("fs", "graceful-fs") or
-  // package-root-relative paths ("./lib/util/process-browser.js"). A relative
-  // require must therefore be expressed as a `./`-key relative to the
-  // PACKAGE ROOT — not to the importer — before lookup, and with the usual
-  // extension guesses since keys are written with the extension on.
-  const candidates: string[] = specifier.startsWith(".")
-    ? (() => {
-        const abs = joinPath(dirname(importerFile), specifier);
-        if (!abs.startsWith(`${owningDir}/`)) return [specifier];
-        const rel = `.${abs.slice(owningDir.length)}`;
-        return [
-          rel,
-          ...RESOLVE_EXTENSIONS.filter((e) => e).map((e) => rel + e),
-          `${rel}/index.js`,
-          specifier,
-        ];
-      })()
-    : [specifier];
-  for (const candidate of candidates) {
-    if (candidate in map) {
-      const value = map[candidate];
-      if (value === false) return false;
-      if (typeof value !== "string") return undefined;
-      // A relative replacement is rooted at the package directory, not the
-      // importer — resolve it eagerly to an absolute path so the caller's
-      // `isRelative` handling lands on the right file. This is what
-      // enhanced-resolve's `"process": "./lib/util/process-browser.js"`
-      // (a browser-field remap of a NODE BUILTIN) needs.
-      return value.startsWith(".") ? joinPath(owningDir, value) : value;
-    }
-  }
-  return undefined;
-};
-
 /** Package name portion of a bare specifier (`@scope/name/sub` → `@scope/name`). */
 const barePackageName = (specifier: string): string => {
   const parts = specifier.split("/");
@@ -592,9 +543,11 @@ const resolveBarePackage = (
     }
   }
 
-  const browserMain = typeof pkgJson.browser === "string" ? pkgJson.browser : undefined;
-  const mainField =
-    browserMain ?? (pkgJson.module as string) ?? (pkgJson.main as string) ?? "index.js";
+  // The `browser` field (string or object form) is a bundler-for-browsers
+  // convention — Node ignores it entirely, and so does bolo: applying it
+  // replaces server-side entries with browser stubs (ws's `browser.js`
+  // throws and strips every export).
+  const mainField = (pkgJson.module as string) ?? (pkgJson.main as string) ?? "index.js";
   return (
     resolveFile(vfs, joinPath(pkgDir, mainField)) ?? resolveFile(vfs, joinPath(pkgDir, "index"))
   );
@@ -1257,7 +1210,7 @@ const vfsPlugin = (
       if (resolved) return finish(resolved);
     }
 
-    const remap = importer ? applyBrowserFieldRemap(vfs, importer, id) : undefined;
+    const remap = undefined as string | false | undefined;
     if (remap === false) return `bolo-empty-stub:${id}`;
     const path = typeof remap === "string" ? remap : id;
 
@@ -1503,6 +1456,93 @@ const esmShFallbackPlugin = (vfs: VfsBus, warnings: string[]): Plugin => ({
 const LIGHTNINGCSS_INIT_VIRTUAL_ID = "\0bolo:lightningcss-wasm-init";
 const LIGHTNINGCSS_WASM_BINARY_URL =
   "https://cdn.jsdelivr.net/npm/lightningcss-wasm@1.33.0/lightningcss_node.wasm";
+
+/**
+ * `@rspack/browser` loads its WASI artifact with
+ * `fetch(new URL('./rspack.wasm32-wasi.wasm', import.meta.url))` at module
+ * top level. After bundling, import.meta.url points at the harness origin
+ * where no wasm file exists, so the import dies with a bare "Failed to
+ * fetch". The artifact bytes are already in the container — the npm
+ * installer extracts the whole tarball into the vfs — so the honest fix is
+ * a blob URL built from those bytes at runtime. The upstream module reads
+ * `globalThis.RSPACK_WASM_URL` first, but nothing can set it before the
+ * hoisted import evaluates, so instead we rewrite the URL expression during
+ * bundling: an fs-shim read of the wasm file (its vfs path is derived from
+ * the resolved module path, so version and layout always match the install)
+ * wrapped in a same-runtime Blob. No CDN, no network, no version pinning.
+ */
+const RSPACK_WASI_ENTRY =
+  /node_modules\/\.pnpm\/[^/]*@rspack\+browser[^/]*\/node_modules\/@rspack\/browser\/dist\/rspack\.wasi-browser\.js$|node_modules\/@rspack\/browser\/dist\/rspack\.wasi-browser\.js$/;
+const RSPACK_WASM_URL_EXPR =
+  /new URL\(['"]\.\/rspack\.wasm32-wasi\.wasm['"],\s*import\.meta\.url\)\.href/g;
+
+const rspackWasmUrlPlugin = (vfs: VfsBus): Plugin => ({
+  name: "bolo-rspack-wasm-url",
+  // resolveId/load rather than transform: transform-hook results provably
+  // reach the output in native rolldown but did not take effect through the
+  // in-container WASI bridge (measured 2026-12-03), while load-provided
+  // source demonstrably does — the lightningcss virtual-module precedent.
+  // Ordered before vfsPlugin so the patched source wins.
+  resolveId(id, importer) {
+    if (!id.endsWith("rspack.wasi-browser.js")) return null;
+    const importerDir = importer ? dirname(importer) : "/";
+    if (!(id.startsWith(".") || id.startsWith("/"))) return null;
+    const resolved = resolveFile(vfs, id.startsWith("/") ? id : joinPath(importerDir, id));
+    if (!resolved || !RSPACK_WASI_ENTRY.test(resolved)) return null;
+    // Return the real path un-prefixed: a \0-virtual id would corrupt
+    // dirname(importer) for every bare import inside the module, breaking
+    // downstream package resolution. Plugin order decides load() anyway.
+    return resolved;
+  },
+  load(id) {
+    if (!RSPACK_WASI_ENTRY.test(id)) return null;
+    const realPath = id;
+    const code = vfs.hot.readFileSync(realPath, "utf8") as string;
+    if (typeof code !== "string" || !RSPACK_WASM_URL_EXPR.test(code)) return null;
+    RSPACK_WASM_URL_EXPR.lastIndex = 0;
+    const wasmPath = realPath.replace(/rspack\.wasi-browser\.js$/, "rspack.wasm32-wasi.wasm");
+    const blobExpr =
+      "(globalThis.RSPACK_WASM_URL || (() => {" +
+      " const bytes = __boloRspackReadFileSync(" +
+      JSON.stringify(wasmPath) +
+      ");" +
+      " return URL.createObjectURL(new Blob([bytes], { type: 'application/wasm' }));" +
+      " })())";
+    let rewritten = code.replace(RSPACK_WASM_URL_EXPR, blobExpr);
+    // Same class of failure one level down: the async-work pool spawns a
+    // classic worker whose bootstrap is `importScripts("<url>")` where the
+    // url is `new URL('./wasi-worker-browser.mjs', import.meta.url)` — again
+    // a harness-origin path that serves nothing. Blob-url the worker entry
+    // from the vfs bytes too; classic workers may importScripts blob: URLs
+    // from the same origin, and the bytes are the exact installed version.
+    const workerPath = realPath.replace(/rspack\.wasi-browser\.js$/, "wasi-worker-browser.mjs");
+    const workerBlobExpr =
+      "URL.createObjectURL(new Blob([__boloRspackReadFileSync(" +
+      JSON.stringify(workerPath) +
+      ", 'utf8')], { type: 'text/javascript' }))";
+    rewritten = rewritten.replace(
+      /new URL\(['"]\.\/wasi-worker-browser\.mjs['"],\s*import\.meta\.url\)/g,
+      workerBlobExpr,
+    );
+    // emnapi's wasi-thread manager detects Node (correctly — bolo emulates
+    // it) and then uses node-style worker refs on what are, in the browser
+    // build, DOM Worker instances: `worker.once(...)`, `worker.unref()`.
+    // Node semantics for these are trivially shimmed over the DOM event
+    // model; unpached this dies as `worker.once is not a function` inside
+    // ThreadManager.allocatePoolWorker.
+    const workerPatch = [
+      "if (typeof Worker === 'function' && !Worker.prototype.once) {",
+      " Worker.prototype.once = function(ev, fn) { const h = (e) => { this.removeEventListener(ev, h); fn(e); }; this.addEventListener(ev, h); return this; };",
+      " if (!Worker.prototype.on) Worker.prototype.on = function(ev, fn) { this.addEventListener(ev, fn); return this; };",
+      " if (!Worker.prototype.unref) Worker.prototype.unref = function() { return this; };",
+      " if (!Worker.prototype.ref) Worker.prototype.ref = function() { return this; };",
+      "}",
+    ].join("\n");
+    const prelude =
+      "import { readFileSync as __boloRspackReadFileSync } from 'node:fs';\n" + workerPatch + "\n";
+    return prelude + rewritten;
+  },
+});
 
 const nativeAddonVariantPlugin: Plugin = {
   name: "bolo-native-addon-variant",
@@ -1912,11 +1952,15 @@ export const bundleEntry = async (
     const bundle = await rolldown({
       input: entry,
       cwd: options.cwd ?? "/",
+      // bolo emulates Node, not a browser: resolve must not apply package
+      // "browser" field redirections (ws's browser stub throws and strips
+      // every export) and should prefer Node main fields/conditions.
       treeshake: false,
       plugins: [
         createRolldownBrowserAliasPlugin(() => {
           usesRolldownBrowser = true;
         }),
+        rspackWasmUrlPlugin(vfs),
         nativeAddonVariantPlugin,
         jsrAliasPlugin(),
         vfsPlugin(vfs, warnings, options.cjsInterop, noteActivity),

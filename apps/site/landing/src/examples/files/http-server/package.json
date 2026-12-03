@@ -1,0 +1,5 @@
+{
+  "name": "sandbox-http-server",
+  "private": true,
+  "type": "module"
+}

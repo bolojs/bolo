@@ -8,6 +8,8 @@ const { Readable, Writable } = createStreamShim();
 // runtime value instead of trusting the type.
 const { Buffer } = createBufferShim() as unknown as { Buffer: typeof globalThis.Buffer };
 
+import { createSocketPair, type InMemorySocket } from "./socket-pair.js";
+
 export const METHODS = [
   "ACL",
   "BIND",
@@ -652,6 +654,16 @@ interface LocalDispatchResult {
   body: Uint8Array;
 }
 
+interface LocalDispatchUpgrade {
+  upgrade: true;
+  clientSocket: InMemorySocket;
+}
+
+const isUpgradeRequest = (headers: Record<string, string>): boolean => {
+  const conn = headers.connection ?? "";
+  return conn.toLowerCase().includes("upgrade") && typeof headers.upgrade === "string";
+};
+
 /** Run one request through a ServerImpl's 'request' listeners, in-realm. */
 const dispatchLocalRequest = async (
   server: ServerImpl,
@@ -659,14 +671,34 @@ const dispatchLocalRequest = async (
   method: string,
   headers: Record<string, string>,
   body: Uint8Array | undefined,
-): Promise<LocalDispatchResult> => {
+): Promise<LocalDispatchResult | LocalDispatchUpgrade> => {
   let pathname = url.pathname;
   const virtualMatch = pathname.match(/\/__virtual__\/\d+(\/.*)?$/);
   if (virtualMatch) pathname = virtualMatch[1] || "/";
+  const lowered = lowerCaseHeaders(headers);
+  // WebSocket-style upgrade: when the server has 'upgrade' listeners the
+  // request never enters the request/response cycle — the raw socket changes
+  // hands instead (Node semantics). The pair reproduces the duplex byte
+  // stream both sides frame over once the handshake completes.
+  if (isUpgradeRequest(lowered) && server.listenerCount("upgrade") > 0) {
+    const request = new IncomingMessageImpl({
+      url: pathname + url.search,
+      method,
+      headers: lowered,
+      body: undefined,
+    });
+    const port = (server as unknown as { serverPort?: number }).serverPort ?? 80;
+    const [serverEnd, clientEnd] = createSocketPair(port);
+    (request as { socket?: unknown }).socket = serverEnd;
+    queueMicrotask(() => {
+      server.emit("upgrade", request, serverEnd, new Uint8Array(0));
+    });
+    return { upgrade: true, clientSocket: clientEnd };
+  }
   const request = new IncomingMessageImpl({
     url: pathname + url.search,
     method,
-    headers: lowerCaseHeaders(headers),
+    headers: lowered,
     body,
   });
   const response = new ServerResponseImpl();
@@ -840,7 +872,11 @@ class ClientRequestImpl extends EventEmitter {
           this.headers,
           body,
         );
-        this._emitClientResponse(dispatched);
+        if ((dispatched as LocalDispatchUpgrade).upgrade) {
+          this.followUpgrade((dispatched as LocalDispatchUpgrade).clientSocket);
+          return;
+        }
+        this._emitClientResponse(dispatched as LocalDispatchResult);
       } else {
         const init: RequestInit = {
           method: this.method,
@@ -869,6 +905,74 @@ class ClientRequestImpl extends EventEmitter {
       releaseLiveness();
       this.detach();
     }
+  }
+
+  /**
+   * WebSocket-style upgrade: the server took the socket over, so the response
+   * head arrives as raw bytes on the socket instead of through the synthesized
+   * request/response path. Accumulate until the header terminator, then emit
+   * Node's 'upgrade' with the parsed response, the live socket, and any
+   * already-buffered overflow as head. A non-101 status is a plain response —
+   * ws's client surfaces it as "Unexpected server response: <code>".
+   */
+  private followUpgrade(socket: InMemorySocket): void {
+    let buffer = new Uint8Array(0);
+    let settled = false;
+    socket.on("data", (chunk: Uint8Array) => {
+      if (settled) return;
+      const merged = new Uint8Array(buffer.byteLength + chunk.byteLength);
+      merged.set(buffer, 0);
+      merged.set(chunk, buffer.byteLength);
+      buffer = merged;
+      const text = new TextDecoder("latin1" as never).decode(buffer);
+      const headEnd = text.indexOf("\r\n\r\n");
+      if (headEnd === -1) return;
+      settled = true;
+      const headText = text.slice(0, headEnd);
+      const lines = headText.split("\r\n");
+      const statusParts = lines[0].split(" ");
+      const statusCode = Number(statusParts[1] ?? 0);
+      const headers: Record<string, string> = {};
+      const rawHeaders: string[] = [];
+      for (const line of lines.slice(1)) {
+        const colon = line.indexOf(":");
+        if (colon === -1) continue;
+        const key = line.slice(0, colon).trim();
+        const value = line.slice(colon + 1).trim();
+        headers[key.toLowerCase()] = value;
+        rawHeaders.push(key, value);
+      }
+      const headBytes = buffer.slice(headEnd + 4);
+      if (statusCode === 101) {
+        const response = new IncomingMessageImpl({
+          headers,
+          rawHeaders,
+          body: new Uint8Array(0),
+          statusCode,
+          statusMessage: statusParts.slice(2).join(" ") || "Switching Protocols",
+          autoEmit: false,
+        });
+        (response as { socket?: unknown }).socket = socket;
+        this.emit("upgrade", response, socket, headBytes);
+        if (this.timeoutId) clearTimeout(this.timeoutId);
+      } else {
+        // Upgrade rejected — deliver as an ordinary response; whatever bytes
+        // followed the header are the body.
+        this._emitClientResponse({
+          statusCode,
+          statusMessage: statusParts.slice(2).join(" "),
+          headers,
+          rawHeaders,
+          body: buffer.slice(headEnd + 4),
+        });
+      }
+    });
+    socket.on("close", () => {
+      if (!settled) {
+        settled = true;
+        this.emit("error", new Error("socket hang up"));
+      }
+    });
   }
 
   setHeader(name: string, value: string): this {

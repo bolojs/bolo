@@ -5,5 +5,5 @@
     "resolveJsonModule": true,
     "ignoreDeprecations": "6.0"
   },
-  "exclude": ["dist", "src/demo/scenarios/*/index.ts"]
+  "exclude": ["dist", "src/demo/scenarios/*/index.ts", "src/examples/files"]
 }

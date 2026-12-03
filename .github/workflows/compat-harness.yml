@@ -6,7 +6,11 @@ on:
   workflow_dispatch:
     inputs:
       packages:
-        description: 'Comma-separated package names to test (overrides affected-package detection)'
+        description: 'Comma-separated package names to test (empty = all; a filtered run publishes nothing)'
+        required: false
+        type: string
+      node_apis:
+        description: 'Comma-separated Node API modules to test (empty = all; a filtered run publishes nothing)'
         required: false
         type: string
   pull_request:
@@ -20,12 +24,18 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  nightly:
-    name: Nightly package matrix
+  # Nightly and manual runs: build once, measure every npm package and Node API
+  # module in its own job (so each has its own box, status and log), then merge
+  # the results into the published files.
+  build:
+    name: Build compat artifact
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    env:
-      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    permissions:
+      contents: read
+    outputs:
+      items: ${{ steps.plan.outputs.items }}
+      subset: ${{ steps.plan.outputs.subset }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -41,11 +51,73 @@ jobs:
           node-version: '24'
           cache: 'pnpm'
 
+      - name: Plan items
+        id: plan
+        env:
+          PACKAGES: ${{ inputs.packages }}
+          NODE_APIS: ${{ inputs.node_apis }}
+        run: node apps/compat-harness/bin/ci.js plan
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Only the libraries: the harnesses run from Vite dev servers, and a
+      # broken site build must not stop the measurements.
       - name: Build packages
-        run: pnpm build
+        run: pnpm exec turbo run build --filter='./packages/**'
+
+      - name: Pack build output
+        run: tar -czf compat-build.tgz packages/*/dist
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: compat-build
+          path: compat-build.tgz
+          retention-days: 3
+          overwrite: true
+
+  item:
+    name: '${{ matrix.item.kind }}: ${{ matrix.item.name }}'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      # The account runs 20 jobs at once; leave room for CI on other branches.
+      max-parallel: 16
+      matrix:
+        item: ${{ fromJSON(needs.build.outputs.items) }}
+    env:
+      ITEM: ${{ toJSON(matrix.item) }}
+      RECORD: item-result/${{ matrix.item.id }}.json
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: 10.26.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: compat-build
+
+      - name: Unpack build artifact
+        run: tar -xzf compat-build.tgz
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: Install Playwright Chromium
         run: pnpm --filter @bolojs/compat-harness exec playwright-core install chromium
@@ -54,76 +126,189 @@ jobs:
         run: |
           cd apps/compat-harness
           pnpm exec vite --port 5173 --host &>/tmp/harness.log &
-          HARNESS_PID=$!
-          echo $HARNESS_PID > /tmp/harness.pid
-          for i in $(seq 1 60); do
+          SERVER_PID=$!
+          for _ in $(seq 1 60); do
             if curl -s http://localhost:5173 > /dev/null; then
-              echo "Harness dev server is ready"
-              break
+              echo "compat-harness dev server is ready"
+              exit 0
             fi
-            if ! kill -0 $HARNESS_PID 2>/dev/null; then
-              echo "Harness dev server failed to start"
-              cat /tmp/harness.log
-              exit 1
+            if ! kill -0 $SERVER_PID 2>/dev/null; then
+              break
             fi
             sleep 1
           done
+          echo "compat-harness dev server failed to start"
+          cat /tmp/harness.log
+          exit 1
 
-      - name: Run package matrix
-        run: node apps/compat-harness/bin/cli.js --json --url http://localhost:5173 --output apps/site/landing/public/results/package-matrix.json
+      # The CLI scores canaries first and aborts with "INVALID RUN" if any of
+      # them passes; the merge job then publishes nothing.
+      - name: Measure
+        run: node apps/compat-harness/bin/ci.js run
 
-      # The CLI aborts with "INVALID RUN" if any canary passes, which fails the
-      # job; node-tests output carries validated: true only after canaries all
-      # failed as expected.
-      - name: Run Node.js test subset
-        timeout-minutes: 90
-        run: node apps/compat-harness/bin/cli.js --mode node-tests --json --url http://localhost:5173 --output apps/site/landing/public/results/node-compat.json
-
-      - name: Stop compat-harness dev server
+      - name: Upload item result
         if: always()
-        run: |
-          if [ -f /tmp/harness.pid ]; then
-            kill $(cat /tmp/harness.pid) || true
-            rm -f /tmp/harness.pid
-          fi
+        uses: actions/upload-artifact@v4
+        with:
+          name: item-${{ matrix.item.id }}
+          path: item-result/
+          if-no-files-found: ignore
+          retention-days: 7
+          overwrite: true
+
+      # Red on fail or no result, green with a warning on partial.
+      - name: Report outcome
+        if: always()
+        run: node apps/compat-harness/bin/ci.js report
+
+  parity:
+    name: Parity battery
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: 10.26.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: compat-build
+
+      - name: Unpack build artifact
+        run: tar -xzf compat-build.tgz
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Chromium
+        run: pnpm --filter @bolojs/compat-harness exec playwright-core install chromium
 
       - name: Start parity-harness dev server
         run: |
           cd apps/parity-harness
           pnpm exec vite --port 5174 --host &>/tmp/parity-harness.log &
-          PARITY_PID=$!
-          echo $PARITY_PID > /tmp/parity-harness.pid
-          for i in $(seq 1 60); do
+          SERVER_PID=$!
+          for _ in $(seq 1 60); do
             if curl -s http://localhost:5174 > /dev/null; then
-              echo "Parity harness dev server is ready"
-              break
+              echo "parity-harness dev server is ready"
+              exit 0
             fi
-            if ! kill -0 $PARITY_PID 2>/dev/null; then
-              echo "Parity harness dev server failed to start"
-              cat /tmp/parity-harness.log
-              exit 1
+            if ! kill -0 $SERVER_PID 2>/dev/null; then
+              break
             fi
             sleep 1
           done
+          echo "parity-harness dev server failed to start"
+          cat /tmp/parity-harness.log
+          exit 1
 
       - name: Run comparative parity battery
         timeout-minutes: 30
         run: PARITY_HARNESS_URL=http://localhost:5174 node apps/parity-harness/bin/run.js --timeout-scale 2 --out apps/parity-harness/results/latest.json
 
-      - name: Stop parity-harness dev server
-        if: always()
+      - name: Upload parity result
+        uses: actions/upload-artifact@v4
+        with:
+          name: compat-parity
+          path: apps/parity-harness/results/latest.json
+          retention-days: 7
+          overwrite: true
+
+  publish:
+    name: Merge results
+    needs: [build, item, parity]
+    # Red item jobs are expected measurements and must not skip the merge.
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    env:
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      JOB_LINKS_FILE: compat-job-links.json
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Download item results
+        uses: actions/download-artifact@v4
+        with:
+          pattern: item-*
+          path: item-results
+          merge-multiple: true
+
+      # Without this list every row falls back to the run URL.
+      - name: List run jobs
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -f /tmp/parity-harness.pid ]; then
-            kill $(cat /tmp/parity-harness.pid) || true
-            rm -f /tmp/parity-harness.pid
-          fi
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=latest&per_page=100" \
+            --jq '.jobs[] | {name, html_url} | tojson' > /tmp/jobs.ndjson \
+            || echo '::warning::could not list run jobs; rows will link to the run'
+
+      # Fails, writing nothing, if any item lacks a validated result.
+      - name: Merge item results
+        env:
+          ITEMS: ${{ needs.build.outputs.items }}
+          RECORDS_DIR: item-results
+          JOBS_FILE: /tmp/jobs.ndjson
+        run: node apps/compat-harness/bin/ci.js merge
+
+      - name: Require parity results
+        if: needs.parity.result != 'success'
+        run: |
+          echo '::error::the parity battery did not succeed; nothing is published'
+          exit 1
+
+      - name: Download parity result
+        uses: actions/download-artifact@v4
+        with:
+          name: compat-parity
+          path: apps/parity-harness/results
 
       - name: Regenerate site-compat data
         run: |
-          pnpm --filter @bolojs/site-compat sync-data
-          pnpm --filter @bolojs/site-compat sync-parity
+          node apps/site/compat/scripts/build-data.js
+          node apps/site/compat/scripts/build-parity.js
+
+      - name: Upload merged results
+        uses: actions/upload-artifact@v4
+        with:
+          name: compat-results
+          path: |
+            apps/site/landing/public/results/package-matrix.json
+            apps/site/landing/public/results/node-compat.json
+            apps/site/compat/src/data/latest.json
+            apps/site/compat/src/data/history.json
+            apps/parity-harness/results/latest.json
+            apps/site/compat/src/data/parity.json
+            compat-job-links.json
+          retention-days: 7
+          overwrite: true
 
       - name: Commit updated results
+        # Only main may publish results: workflow_dispatch can target any ref,
+        # and a branch run must never commit or push. A filtered run holds only
+        # part of the matrix, so it never publishes either.
+        if: github.ref == 'refs/heads/main' && needs.build.outputs.subset != 'true'
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email 'github-actions[bot]@users.noreply.github.com'
