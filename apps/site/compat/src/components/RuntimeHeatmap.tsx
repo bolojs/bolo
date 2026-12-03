@@ -83,6 +83,7 @@ export const RuntimeHeatmap = ({ columns, rows }: RuntimeHeatmapProps) => {
                   <StatusHoverCard
                     key={probe.id}
                     className="heat-calendar-package"
+                    side="bottom"
                     ariaLabel={ariaLabel}
                     dataName={probe.name}
                     popup={

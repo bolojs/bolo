@@ -1012,9 +1012,8 @@ body {
   font-weight: 600;
   font-size: 0.9375rem;
   color: var(--fg);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .hover-card-badge {
@@ -1910,7 +1909,21 @@ body {
   letter-spacing: normal;
   color: var(--muted);
   text-decoration: none;
+  white-space: nowrap;
   transition: color 0.15s ease;
+}
+
+@media (max-width: 480px) {
+  .runtime-heatmap .heat-calendar-heading {
+    row-gap: 0.125rem;
+  }
+
+  /* Long runtime names + ratio + version + source link overflow one line;
+     give the link its own row instead of an orphaned wrapped flex item. */
+  .runtime-heatmap .heat-calendar-link {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
 }
 
 .heat-calendar-link:hover {

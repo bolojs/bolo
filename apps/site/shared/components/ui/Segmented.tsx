@@ -50,12 +50,7 @@ export const Segmented = <T extends string>({
   }, [value, options]);
 
   return (
-    <div
-      ref={wrapRef}
-      className={cx("join segmented relative", className)}
-      role="radiogroup"
-      aria-label={label}
-    >
+    <div ref={wrapRef} className={cx("segmented relative inline-flex", className)}>
       <span
         aria-hidden="true"
         className="segmented-thumb"
@@ -65,25 +60,27 @@ export const Segmented = <T extends string>({
             : { opacity: 0 }
         }
       />
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          role="radio"
-          aria-checked={o.value === value}
-          ref={(el) => {
-            if (el) btnRefs.current.set(o.value, el);
-            else btnRefs.current.delete(o.value);
-          }}
-          className={cx(
-            "btn btn-sm join-item relative",
-            o.value === value ? "btn-neutral" : "btn-ghost-line",
-          )}
-          onClick={() => onChange(o.value)}
-        >
-          {o.label}
-        </button>
-      ))}
+      <div className="join" role="radiogroup" aria-label={label}>
+        {options.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={o.value === value}
+            ref={(el) => {
+              if (el) btnRefs.current.set(o.value, el);
+              else btnRefs.current.delete(o.value);
+            }}
+            className={cx(
+              "btn btn-sm join-item relative",
+              o.value === value ? "btn-neutral" : "btn-ghost-line",
+            )}
+            onClick={() => onChange(o.value)}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 };

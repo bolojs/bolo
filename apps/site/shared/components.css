@@ -195,16 +195,6 @@
       color 200ms ease;
   }
 
-  /* The thumb is the active plate; the checked button stays transparent so the
-     slide is visible. Text keeps the neutral-content color via btn-neutral. */
-  .segmented .btn[aria-checked="true"] {
-    background: transparent;
-  }
-
-  .segmented .btn[aria-checked="true"]:hover {
-    background: transparent;
-  }
-
   @media (prefers-reduced-motion: reduce) {
     .segmented-thumb,
     .segmented .btn {
@@ -458,4 +448,12 @@
   .nav-cta {
     display: none;
   }
+}
+
+/* Unlayered for the same reason: the thumb is the active plate, so the
+   checked button must stay transparent or it paints over the slide.
+   Text keeps the neutral-content color via btn-neutral. */
+.segmented .btn[aria-checked="true"],
+.segmented .btn[aria-checked="true"]:hover {
+  background: transparent;
 }
