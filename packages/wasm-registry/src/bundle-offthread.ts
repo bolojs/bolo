@@ -65,11 +65,21 @@ const shimShape = (value: unknown, depth = 0): unknown => {
  * megabytes; structured clone transfers them in tens of milliseconds, which
  * is negligible next to the multi-second bundle itself.
  */
-export const snapshotVfsTree = (vfs: VfsBus): { files: Record<string, string>; dirs: string[] } => {
+export const snapshotVfsTree = async (vfs: VfsBus): Promise<{ files: Record<string, string>; dirs: string[] }> => {
   const files: Record<string, string> = {};
   const dirs: string[] = [];
   const visited = new Set<string>();
-  const walk = (dir: string, depth: number) => {
+  let opsSinceYield = 0;
+  const maybeYield = async () => {
+    // Large trees (vite-class dependency graphs, tens of thousands of files)
+    // keep the host main thread busy for seconds without these yields — the
+    // page must stay responsive while the snapshot is built.
+    if (++opsSinceYield >= 400) {
+      opsSinceYield = 0;
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+  };
+  const walk = async (dir: string, depth: number): Promise<void> => {
     // Symlinked node_modules trees contain cycles — canonicalize and skip
     // already-visited directories, and cap depth as a final guard.
     // Cycle guard: symlinked trees (pnpm-style stores) create loops, so
@@ -92,7 +102,7 @@ export const snapshotVfsTree = (vfs: VfsBus): { files: Record<string, string>; d
       } catch {
         continue;
       }
-      if (isDir) walk(full, depth + 1);
+      if (isDir) await walk(full, depth + 1);
       else {
         try {
           const raw = vfs.hot.readFileSync(full) as unknown;
@@ -101,9 +111,10 @@ export const snapshotVfsTree = (vfs: VfsBus): { files: Record<string, string>; d
           // Binary or unreadable leaves are skipped — the bundler only reads text modules.
         }
       }
+      await maybeYield();
     }
   };
-  walk("/", 0);
+  await walk("/", 0);
   return { files, dirs };
 };
 
@@ -120,7 +131,7 @@ export const bundleEntryOffthread = async (
   };
   bcp("[off] snapshot start");
   const t0 = Date.now();
-  const { files, dirs } = snapshotVfsTree(options.vfs);
+  const { files, dirs } = await snapshotVfsTree(options.vfs);
   bcp(
     "[off] snapshot done " +
       Object.keys(files).length +
@@ -217,8 +228,29 @@ export const bundleEntryOffthread = async (
           }
           bcp("[off] clone error: " + String(cloneErr).slice(0, 120));
         }
-        worker.postMessage(job);
-        bcp("[off] job posted");
+        // Chunked transfer: a single huge job message can exceed structured-
+        // clone memory limits (the vite matrix lane OOMed this way). Metadata
+        // goes first, then file contents in bounded chunks; the worker
+        // reassembles and a fresh meta resets it, so reposts stay idempotent.
+        const CHUNK_CHARS = 4 * 1024 * 1024;
+        const entries = Object.entries(job.files);
+        const chunks: Record<string, string>[] = [];
+        let current: Record<string, string> = {};
+        let size = 0;
+        for (const [path, contents] of entries) {
+          current[path] = contents;
+          size += contents.length + path.length;
+          if (size >= CHUNK_CHARS) {
+            chunks.push(current);
+            current = {};
+            size = 0;
+          }
+        }
+        if (Object.keys(current).length > 0 || chunks.length === 0) chunks.push(current);
+        const { files: _files, ...meta } = job;
+        worker.postMessage({ meta: { ...meta, chunkCount: chunks.length } });
+        for (const chunk of chunks) worker.postMessage({ chunk });
+        bcp("[off] job posted in " + chunks.length + " chunks");
         return true;
       } catch (err) {
         bcp("[off] post failed: " + String(err).slice(0, 120));
@@ -242,7 +274,23 @@ export const bundleEntryOffthread = async (
       }
       if (jobPosted) {
         try {
-          worker.postMessage(job);
+          const entries = Object.entries(job.files);
+          const chunks: Record<string, string>[] = [];
+          let current: Record<string, string> = {};
+          let size = 0;
+          for (const [path, contents] of entries) {
+            current[path] = contents;
+            size += contents.length + path.length;
+            if (size >= 4 * 1024 * 1024) {
+              chunks.push(current);
+              current = {};
+              size = 0;
+            }
+          }
+          if (Object.keys(current).length > 0 || chunks.length === 0) chunks.push(current);
+          const { files: _files, ...meta } = job;
+          worker.postMessage({ meta: { ...meta, chunkCount: chunks.length } });
+          for (const chunk of chunks) worker.postMessage({ chunk });
           bcp("[off] repost");
         } catch {
           /* noop */

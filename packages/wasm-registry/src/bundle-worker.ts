@@ -188,6 +188,9 @@ const run = async (job: BundleWorkerJob): Promise<BundleEntryResult> => {
 };
 
 let __jobStarted = false;
+let __pendingMeta: (Omit<BundleWorkerJob, "files"> & { chunkCount: number }) | null = null;
+let __accumulatedFiles: Record<string, string> = {};
+let __chunksReceived = 0;
 bcPost("[bw] worker eval");
 self.addEventListener("message", (event: MessageEvent) => {
   if ((event.data as { ping?: boolean }).ping) {
@@ -198,6 +201,34 @@ self.addEventListener("message", (event: MessageEvent) => {
     bcPost("[bw] tiny received");
     return;
   }
+  const data = event.data as Record<string, unknown>;
+  // Chunked transfer protocol: large trees exceed structured-clone memory
+  // limits in a single message, so the host posts metadata first and file
+  // contents in bounded chunks. A fresh meta resets accumulation, which makes
+  // host reposts idempotent under FIFO ordering.
+  if (data.meta) {
+    __pendingMeta = data.meta as Omit<BundleWorkerJob, "files"> & { chunkCount: number };
+    __accumulatedFiles = {};
+    __chunksReceived = 0;
+    bcPost("[bw] meta received chunks:" + (__pendingMeta.chunkCount));
+    return;
+  }
+  if (data.chunk) {
+    if (!__pendingMeta) return;
+    Object.assign(__accumulatedFiles, data.chunk as Record<string, string>);
+    __chunksReceived++;
+    if (__chunksReceived < __pendingMeta.chunkCount) return;
+    if (__jobStarted) {
+      (self as unknown as Worker).postMessage({ ack: true });
+      return;
+    }
+    __jobStarted = true;
+    bcPost("[bw] job assembled " + Object.keys(__accumulatedFiles).length + " files");
+    (self as unknown as Worker).postMessage({ ack: true });
+    const job = { ...__pendingMeta, files: __accumulatedFiles } as BundleWorkerJob;
+    startJob(job);
+    return;
+  }
   if (__jobStarted) {
     (self as unknown as Worker).postMessage({ ack: true });
     return;
@@ -206,6 +237,10 @@ self.addEventListener("message", (event: MessageEvent) => {
   bcPost("[bw] msg received keys:" + Object.keys(event.data || {}).length);
   (self as unknown as Worker).postMessage({ ack: true });
   const job = event.data as BundleWorkerJob;
+  startJob(job);
+});
+
+function startJob(job: BundleWorkerJob) {
   try {
     run(job).then(
       (result) => {
@@ -227,7 +262,7 @@ self.addEventListener("message", (event: MessageEvent) => {
     bcPost("[bw] sync error: " + String(syncErr).slice(0, 200));
     (self as unknown as Worker).postMessage({ ok: false, error: "sync: " + String(syncErr) });
   }
-});
+}
 
 // Handshake: module-worker message queuing is unreliable in practice,
 // so the host waits for this signal before posting the job.
