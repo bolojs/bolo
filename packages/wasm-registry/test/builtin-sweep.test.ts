@@ -86,7 +86,7 @@ describe("wasm-registry: builtin sweep (compat-matrix gaps)", () => {
     expect(code).toContain("Module");
   });
 
-  it("resolves a browser-field remap whose relative target is rooted at the package dir, not the importer (enhanced-resolve)", async () => {
+  it("ignores a browser-field remap of a node builtin — Node never applies it", async () => {
     const vfs = new VfsBus();
     seed(
       vfs,
@@ -105,9 +105,17 @@ describe("wasm-registry: builtin sweep (compat-matrix gaps)", () => {
     );
     seed(vfs, "/src/entry.ts", "import er from 'er'; console.log(er);");
 
-    const { code, warnings } = await bundleEntry("/src/entry.ts", { vfs });
+    // bolo emulates Node: the builtin shim resolves `process` and the remap
+    // target never enters the graph — browserify-era swaps are meaningful
+    // only when bundling FOR a browser, which is not what this pipeline does.
+    const { code, warnings } = await bundleEntry("/src/entry.ts", {
+      vfs,
+      getShim: (b) => (b === "process" ? { platform: "node-emulated" } : undefined),
+    });
     expect(warnings).toEqual([]);
-    expect(code).toContain("browserSwap");
+    expect(code).not.toContain("browserSwap");
+    // `process` resolves to the builtin shim rather than the remap target.
+    expect(code).toContain("process");
   });
 
   it("resolves a dep through the nested virtual-store node_modules (graceful-fs shape)", async () => {
