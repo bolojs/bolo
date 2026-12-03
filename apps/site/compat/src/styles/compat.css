@@ -1884,15 +1884,10 @@ body {
   vertical-align: bottom;
 }
 
-/* bolo column visually narrower than the compared runtimes */
+/* Equal width for every runtime column. */
 .parity-layer-grid thead th[data-runtime],
 .parity-layer-grid td[data-runtime] {
   width: 17rem;
-}
-
-.parity-layer-grid thead th[data-runtime='bolo'],
-.parity-layer-grid td[data-runtime='bolo'] {
-  width: 8rem;
 }
 
 .parity-layer-grid thead th {
