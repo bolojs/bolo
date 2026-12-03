@@ -40,7 +40,7 @@ export const startPreviewServers = async (
   });
   const withIsolationHeaders = (response: Response) => {
     const headers = new Headers(response.headers);
-    headers.set("Cross-Origin-Embedder-Policy", "credentialless");
+    headers.set("Cross-Origin-Embedder-Policy", "require-corp");
     headers.set("Cross-Origin-Opener-Policy", "same-origin");
     headers.set("Cross-Origin-Resource-Policy", "cross-origin");
     headers.set("Access-Control-Allow-Origin", "*");

@@ -1104,7 +1104,7 @@ export class ServerImpl extends EventEmitter implements HttpServer {
         // handlers, but never clobber headers the user server set itself.
         const headers = new Headers(res.headers);
         if (!headers.has("Cross-Origin-Embedder-Policy")) {
-          headers.set("Cross-Origin-Embedder-Policy", "credentialless");
+          headers.set("Cross-Origin-Embedder-Policy", "require-corp");
         }
         if (!headers.has("Cross-Origin-Opener-Policy")) {
           headers.set("Cross-Origin-Opener-Policy", "same-origin");
