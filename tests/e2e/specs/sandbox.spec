@@ -59,6 +59,7 @@ command in the terminal, so the editor always shows what is running.
 
 * I open the subsite page "/sandbox/"
 * The subsite runtime is ready
+* The terminal output contains "hello, from TypeScript"
 * I run "node" in the terminal
 * The terminal output contains "Welcome to Node.js REPL"
 * I run "const twice = (n) => {" in the terminal

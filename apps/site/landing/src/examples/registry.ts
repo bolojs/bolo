@@ -2,8 +2,6 @@ import helloIndex from "./files/hello/index.ts?raw";
 import helloPackage from "./files/hello/package.json?raw";
 import serverIndex from "./files/http-server/index.ts?raw";
 import serverPackage from "./files/http-server/package.json?raw";
-import expressIndex from "./files/express/index.ts?raw";
-import expressPackage from "./files/express/package.json?raw";
 import chalkIndex from "./files/chalk/index.ts?raw";
 import chalkPackage from "./files/chalk/package.json?raw";
 import workersIndex from "./files/worker-threads/index.ts?raw";
@@ -54,16 +52,6 @@ export const SANDBOX_EXAMPLES: SandboxExample[] = [
     files: { "package.json": serverPackage, "index.ts": serverIndex },
     commands: ["node index.ts"],
     snippet: 'createServer((req, res) =>\n  res.end("hello"))\n  .listen(3000)',
-  },
-  {
-    id: "express-api",
-    title: "Express API",
-    description: "Install express from the registry and serve JSON in the tab.",
-    group: "servers",
-    entry: "index.ts",
-    files: { "package.json": expressPackage, "index.ts": expressIndex },
-    commands: ["npm install express", "node index.ts"],
-    snippet: 'const app = express()\napp.get("/", (_q, r) =>\n  r.json({ ok: true }))',
   },
   {
     id: "npm-package",

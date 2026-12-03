@@ -1,6 +1,5 @@
 import { useState } from "react";
 import IconNodejs from "~icons/logos/nodejs-icon";
-import IconExpress from "~icons/simple-icons/express";
 import IconNpm from "~icons/logos/npm";
 import IconTypescript from "~icons/logos/typescript-icon";
 import IconCode from "~icons/lucide/code";
@@ -11,7 +10,6 @@ import { SANDBOX_EXAMPLES, type SandboxExample } from "../../examples/registry";
 const EXAMPLE_ICONS: Record<string, React.ReactNode> = {
   "hello-typescript": <IconTypescript />,
   "http-server": <IconNodejs />,
-  "express-api": <IconExpress />,
   "npm-package": <IconNpm />,
   "worker-threads": <IconNodejs />,
 };
