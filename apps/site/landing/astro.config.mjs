@@ -23,6 +23,11 @@ export default defineConfig({
     headers: hostHeaders,
   },
   vite: {
+    worker: {
+      // Library module workers (wasm-registry bundling worker) use top-level
+      // await inside the WASI binding chain — only legal in ES module output.
+      format: "es",
+    },
     // Buffer/global injected per-module by the shim plugins collide across the Demo
     // island's hydration graph ("Identifier '__buffer_polyfill' has already been
     // declared"); Buffer is provided once instead via src/demo/client-globals.ts.

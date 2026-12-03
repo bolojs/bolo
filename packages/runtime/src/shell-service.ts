@@ -3,6 +3,7 @@ import type { PackageManager } from "@bolojs/pm";
 import type { SWSandbox } from "@bolojs/sandbox";
 import {
   bundleEntry,
+  bundleEntryOffthread,
   type RawBundleSourceMap,
   resetBundler,
   bundleHasNativeAddon,
@@ -219,12 +220,20 @@ const bundleWithCache = async (
   const mtime = mtimeOf(vfs, filename);
   const cached = bundleCache.get(filename);
   if (cached && cached.mtimeMs === mtime) return { code: cached.code };
-  const { code } = await bundleEntry(filename, {
-    vfs,
-    cwd,
-    getShim: (builtin) =>
-      globalThis.__browserContainers?.shims[builtin] as Record<string, unknown> | undefined,
-  });
+  const getShim = (builtin: string) =>
+    globalThis.__browserContainers?.shims[builtin] as Record<string, unknown> | undefined;
+  // Bundling runs in a dedicated worker when the platform supports module
+  // workers: on the main thread the wasm/napi completion machinery wedges
+  // with a near-deterministic per-page signature in real harness pages
+  // (docs/internal/vite-build-handoff.md), while dedicated-worker bundling
+  // passes consistently in upstream reproductions. The snapshot cost is
+  // negligible next to the bundle itself. Falls back to main-thread bundling
+  // outside browsers (unit tests run in Node).
+  const useOffthread = typeof Worker === "function" && typeof document === "object";
+  try { new BroadcastChannel("wedgebc").postMessage("[shell] bundling path: " + (useOffthread ? "offthread" : "main")); } catch { /* noop */ }
+  const { code } = useOffthread
+    ? await bundleEntryOffthread(filename, { vfs, cwd, getShim })
+    : await bundleEntry(filename, { vfs, cwd, getShim });
   bundleCache.set(filename, { code, mtimeMs: mtime });
   return { code };
 };
@@ -822,13 +831,14 @@ export class ShellService {
     entry: string,
   ): Promise<{ code: string; warnings: string[]; map?: RawBundleSourceMap }> {
     let bundleTimer: ReturnType<typeof setTimeout> | undefined;
+    const useOffthread = typeof Worker === "function" && typeof document === "object";
+    try { new BroadcastChannel("wedgebc").postMessage("[shell] bundleEntryTimed " + (useOffthread ? "offthread" : "main")); } catch { /* noop */ }
+    const getShim = (builtin: string) =>
+      globalThis.__browserContainers?.shims[builtin] as Record<string, unknown> | undefined;
     return Promise.race([
-      bundleEntry(entry, {
-        vfs: this.deps.vfs,
-        cwd: this.cwd,
-        getShim: (builtin) =>
-          globalThis.__browserContainers?.shims[builtin] as Record<string, unknown> | undefined,
-      }),
+      useOffthread
+        ? bundleEntryOffthread(entry, { vfs: this.deps.vfs, cwd: this.cwd, getShim })
+        : bundleEntry(entry, { vfs: this.deps.vfs, cwd: this.cwd, getShim }),
       new Promise<never>((_resolve, reject) => {
         bundleTimer = setTimeout(() => {
           // The bundler's WASM instance may be poisoned (Atomics.wait

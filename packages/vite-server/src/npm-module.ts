@@ -4,7 +4,7 @@
  * MIT license; see THIRD_PARTY_LICENSES/almostnode-MIT.txt.
  */
 import type { VfsBus } from "@bolojs/fs";
-import { bundleEntry } from "@bolojs/registry";
+import { bundleEntry, bundleEntryOffthread } from "@bolojs/registry";
 
 const ENTRY_CONDITIONS = ["browser", "import", "module", "require", "default"] as const;
 
@@ -114,7 +114,11 @@ export const bundleNpmModule = async (
   if (!canBundleNpmPackage(resolution.packageJson)) {
     throw new Error(`npm package ${specifier} requires external React resolution`);
   }
-  const result = await bundleEntry(resolution.entryPath, { vfs, cwd: root, cjsInterop: "convert" });
+  try { new BroadcastChannel("wedgebc").postMessage("[npm] bundling " + specifier); } catch { /* noop */ }
+  const useOffthread = typeof Worker === "function" && typeof document === "object";
+  const result = useOffthread
+    ? await bundleEntryOffthread(resolution.entryPath, { vfs, cwd: root, cjsInterop: "convert" })
+    : await bundleEntry(resolution.entryPath, { vfs, cwd: root, cjsInterop: "convert" });
   const warningComment = result.warnings.length
     ? `// bolo npm bundle warnings:\n${result.warnings.map((w) => `// - ${w}`).join("\n")}\n`
     : "";

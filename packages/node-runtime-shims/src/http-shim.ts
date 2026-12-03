@@ -316,7 +316,7 @@ class IncomingMessageImpl extends Readable {
   readonly httpVersion = "1.1";
   readonly statusCode?: number;
   readonly statusMessage?: string;
-  readonly socket: unknown;
+  socket: unknown;
   readonly connection: unknown;
   trailers: Record<string, string> = {};
   rawTrailers: string[] = [];
@@ -386,7 +386,7 @@ export class OutgoingMessageImpl extends Writable {
   chunkedEncoding = false;
   shouldKeepAlive = true;
   useChunkedEncodingByDefault = true;
-  readonly socket: unknown;
+  socket: unknown;
   readonly connection: unknown;
   protected responseHeaders: Record<string, string> = { "content-type": "text/plain" };
   /** Original-case header names for `rawHeaders` (Node keeps send-order pairs). */
@@ -487,6 +487,29 @@ export class OutgoingMessageImpl extends Writable {
  * needed to build the final `Response` are added here.
  */
 class ServerResponseImpl extends OutgoingMessageImpl {
+  /**
+   * Node's socket assignment surface. light-my-request calls `assignSocket`
+   * from its ES5-inherited constructor; the real socket semantics (timeout,
+   * keep-alive) are not meaningful in the sandbox, so the socket is stored
+   * and events are ignored beyond the reference.
+   */
+  assignSocket(socket: unknown): void {
+    this.socket = socket;
+    (this as { connection: unknown }).connection = socket;
+  }
+
+  detachSocket(_socket: unknown): void {
+    // The dummy-socket default stays in place — detach is a no-op.
+  }
+
+  writeContinue(callback?: () => void): void {
+    callback?.();
+  }
+
+  writeProcessing(callback?: () => void): void {
+    callback?.();
+  }
+
   /**
    * `writeHead(status[, reason][, headers])`. Node semantics:
    * - headers may be a flat `[name, value, …]` array or an object;
@@ -1197,6 +1220,28 @@ export function createServerConstructor(
 export const Server = createServerConstructor();
 export type Server = ServerImpl;
 
+/**
+ * Node deliberately keeps `http.ServerResponse` a function-style constructor
+ * (`function ServerResponse(req) { OutgoingMessage.call(this, ...) }`) so that
+ * legacy `util.inherits` consumers — light-my-request being the canonical one —
+ * can initialize instances via `ServerResponse.call(this, req)`. ES6 classes
+ * throw on plain [[Call]], so the class implementation is wrapped in a
+ * function facade: construction with `new` returns a real instance, while a
+ * plain call copies the constructed instance state onto the foreign `this`.
+ * The shared prototype keeps method lookups identical in both modes.
+ */
+const ServerResponseCtor = function ServerResponse(this: unknown): unknown {
+  const inst = new ServerResponseImpl();
+  if (new.target) return inst;
+  if (this && typeof this === "object") {
+    for (const key of Object.keys(inst)) {
+      (this as Record<string, unknown>)[key] = (inst as unknown as Record<string, unknown>)[key];
+    }
+  }
+  return undefined;
+} as unknown as typeof ServerResponseImpl;
+ServerResponseCtor.prototype = ServerResponseImpl.prototype;
+
 export const createHttpShim = (sandbox?: SWSandbox, options?: HttpShimOptions) => {
   const { onPortEvent } = options ?? {};
   const Server = createServerConstructor(sandbox, onPortEvent);
@@ -1220,7 +1265,7 @@ export const createHttpShim = (sandbox?: SWSandbox, options?: HttpShimOptions) =
     get,
     ClientRequest: ClientRequestImpl,
     IncomingMessage: IncomingMessageImpl,
-    ServerResponse: ServerResponseImpl,
+    ServerResponse: ServerResponseCtor,
     OutgoingMessage: OutgoingMessageImpl,
     Agent,
     globalAgent,

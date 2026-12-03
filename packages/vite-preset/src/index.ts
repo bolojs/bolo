@@ -138,6 +138,12 @@ export function bolojsOptimizeDeps(): UserConfig["optimizeDeps"] {
  */
 export function bolojsPreset(): UserConfig {
   return {
+    worker: {
+      // Library module workers (the wasm-registry bundling worker) reach
+      // top-level await through the WASI binding chain — illegal in vite's
+      // default iife worker output, so consumers need ES module workers.
+      format: "es",
+    },
     plugins: [...bolojsShimPlugins(), bolojsHostConfigPlugin()],
     server: {
       // The dev server sends the same header set the emitted `_headers`

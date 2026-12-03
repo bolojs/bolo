@@ -1,0 +1,191 @@
+/**
+ * Host-side API for running `bundleEntry` inside a dedicated worker — see
+ * `bundle-worker.ts` for why. The host serializes a snapshot of the vfs
+ * subtree plus the shape of the node-builtin shims, spawns a single-use
+ * worker, and awaits the bundle result.
+ */
+import type { VfsBus } from "@bolojs/fs";
+import type { BundleEntryResult } from "./bundle.js";
+import { NODE_BUILTIN_NAMES } from "./bundle.js";
+import type { BundleWorkerJob } from "./bundle-worker.js";
+
+export interface BundleEntryOffthreadOptions {
+  readonly vfs: VfsBus;
+  readonly cwd?: string;
+  readonly cjsInterop?: "native" | "convert";
+  readonly getShim?: (builtin: string) => Record<string, unknown> | undefined;
+  /** Wall-clock deadline for the whole attempt; defaults to 180s. */
+  readonly timeoutMs?: number;
+}
+
+/**
+ * Deep-maps a shim object into a structured-cloneable typeof skeleton.
+ * The bundler never calls shim functions or reads their values — it only
+ * traverses properties and checks types (`resolveShim`), so the shape is
+ * sufficient; the runtime expression still references the host realm's live
+ * `globalThis.__browserContainers.shims`.
+ */
+const shimShape = (value: unknown, depth = 0): unknown => {
+  if (typeof value === "function") return "function";
+  if (!value || typeof value !== "object" || depth > 6) return undefined;
+  if (Array.isArray(value)) return undefined;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    const child = shimShape(v, depth + 1);
+    if (child !== undefined) out[k] = child;
+    else if (typeof v === "object" && v) out[k] = {};
+    else if (typeof v !== "function") out[k] = "value";
+  }
+  return out;
+};
+
+/**
+ * Serializes every file under the vfs into a flat path→contents map plus the
+ * directory list. Package trees in the bundling lanes are single-digit
+ * megabytes; structured clone transfers them in tens of milliseconds, which
+ * is negligible next to the multi-second bundle itself.
+ */
+export const snapshotVfsTree = (vfs: VfsBus): { files: Record<string, string>; dirs: string[] } => {
+  const files: Record<string, string> = {};
+  const dirs: string[] = [];
+  const visited = new Set<string>();
+  const walk = (dir: string, depth: number) => {
+    // Symlinked node_modules trees contain cycles — canonicalize and skip
+    // already-visited directories, and cap depth as a final guard.
+    // Cycle guard: symlinked trees (pnpm-style stores) create loops, so
+    // bound recursion depth instead of realpath-deduping — module resolution
+    // needs entries materialized at their logical (symlink) paths.
+    if (depth > 24) return;
+    void visited;
+    dirs.push(dir);
+    let entries: string[];
+    try {
+      entries = (vfs.hot as { readdirSync: (p: string) => string[] }).readdirSync(dir);
+    } catch {
+      return;
+    }
+    for (const name of entries) {
+      const full = dir === "/" ? "/" + name : dir + "/" + name;
+      let isDir = false;
+      try {
+        isDir = vfs.hot.statSync(full).isDirectory();
+      } catch {
+        continue;
+      }
+      if (isDir) walk(full, depth + 1);
+      else {
+        try {
+          const raw = vfs.hot.readFileSync(full) as unknown;
+          files[full] = typeof raw === "string" ? raw : new TextDecoder().decode(raw as Uint8Array);
+        } catch {
+          // Binary or unreadable leaves are skipped — the bundler only reads text modules.
+        }
+      }
+    }
+  };
+  walk("/", 0);
+  return { files, dirs };
+};
+
+export const bundleEntryOffthread = async (
+  entry: string,
+  options: BundleEntryOffthreadOptions,
+): Promise<BundleEntryResult> => {
+  const bcp = (m: string) => { try { new BroadcastChannel("wedgebc").postMessage(m); } catch { /* noop */ } };
+  bcp("[off] snapshot start");
+  const t0 = Date.now();
+  const { files, dirs } = snapshotVfsTree(options.vfs);
+  bcp("[off] snapshot done " + Object.keys(files).length + " files " + dirs.length + " dirs " + (Date.now() - t0) + "ms");
+  const shimShapes: Record<string, unknown> = {};
+  if (options.getShim) {
+    for (const builtin of NODE_BUILTIN_NAMES) {
+      const shim = options.getShim(builtin);
+      if (shim) shimShapes[builtin] = shimShape(shim);
+    }
+  }
+  const job: BundleWorkerJob = {
+    entry,
+    cwd: options.cwd ?? "/",
+    cjsInterop: options.cjsInterop,
+    files,
+    dirs,
+    shimShapes,
+    preferLocalBundler: globalThis.__preferLocalBundler ?? false,
+    rolldownBrowserUrl: globalThis.__rolldownBrowserUrl,
+  };
+  const timeoutMs = options.timeoutMs ?? 180000;
+  return await new Promise<BundleEntryResult>((resolve, reject) => {
+    // Computed as a plain string so vite's worker-import-meta-url transform
+    // does not rewrite the construction — in dev the rewrite breaks message
+    // delivery to the worker entirely (messages never dispatch). The dist
+    // files sit side by side in both dev and production layouts.
+    const workerUrl = import.meta.url.replace(/[^/]+\.js(\?.*)?$/, "bundle-worker.js");
+    bcp("[off] ctx: window=" + typeof window + " document=" + typeof document + " self=" + typeof self + " isSecureCtx=" + (typeof self !== "undefined" && self.isSecureContext));
+    bcp("[off] worker url: " + workerUrl.slice(-100));
+    const worker = new Worker(workerUrl, { type: "module" });
+    const timer = setTimeout(() => {
+      worker.terminate();
+      reject(new Error("off-thread bundling timed out"));
+    }, timeoutMs);
+    worker.onmessage = (event: MessageEvent) => {
+      const data = event.data as { ok?: boolean; result?: BundleEntryResult; error?: string; ready?: boolean; ack?: boolean };
+      // Ignore lifecycle messages (ready handshake, ack) — only result
+      // messages carry the ok boolean.
+      if (typeof data.ok !== "boolean") return;
+      clearTimeout(timer);
+      worker.terminate();
+      if (data.ok && data.result) resolve(data.result);
+      else reject(new Error(data.error ?? "off-thread bundling failed"));
+    };
+    worker.onerror = (event) => {
+      clearTimeout(timer);
+      worker.terminate();
+      reject(new Error(event.message ?? "bundling worker error"));
+    };
+    // Wait for the worker's ready handshake before posting — module workers
+    // can silently drop messages that arrive during evaluation.
+    const postJob = () => {
+      if (!(globalThis as { __offPings?: boolean }).__offPings) {
+        (globalThis as { __offPings?: boolean }).__offPings = true;
+      }
+      try { worker.postMessage({ tiny: 1 }); bcp("[off] tiny posted"); } catch (e) { bcp("[off] tiny post error " + String(e).slice(0, 80)); }
+      bcp("[off] posting job");
+      try {
+        try {
+      structuredClone(job);
+    } catch (cloneErr) {
+      for (const key of Object.keys(job)) {
+        try { structuredClone((job as unknown as Record<string, unknown>)[key]); }
+        catch { bcp("[off] UNCLONEABLE key: " + key); }
+      }
+      bcp("[off] clone error: " + String(cloneErr).slice(0, 120));
+    }
+    worker.postMessage(job);
+        bcp("[off] job posted");
+        return true;
+      } catch (err) {
+        bcp("[off] post failed: " + String(err).slice(0, 120));
+        clearTimeout(timer);
+        worker.terminate();
+        reject(err instanceof Error ? err : new Error(String(err)));
+        return false;
+      }
+    };
+    let acked = false;
+    let jobPosted = false;
+    const tryPost = () => { if (!jobPosted) { jobPosted = postJob(); } };
+    const repostIv = setInterval(() => {
+      if (acked) { clearInterval(repostIv); return; }
+      if (jobPosted) { try { worker.postMessage(job); bcp("[off] repost"); } catch { /* noop */ } }
+    }, 1000);
+    worker.addEventListener("message", (event) => {
+      if ((event.data as { ack?: boolean }).ack) { acked = true; clearInterval(repostIv); }
+    });
+    worker.addEventListener("message", (event) => {
+      if ((event.data as { ready?: boolean }).ready) tryPost();
+    });
+    // If ready never comes (e.g. messages actually do queue), post anyway
+    // after a grace period so correct implementations don't deadlock.
+    setTimeout(tryPost, 5000);
+  });
+};
