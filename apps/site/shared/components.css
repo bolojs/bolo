@@ -167,10 +167,49 @@
     color: var(--color-muted);
   }
 
+  .segmented {
+    position: relative;
+  }
+
+  .segmented-thumb {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 0;
+    border-radius: 999px;
+    background: var(--color-neutral);
+    pointer-events: none;
+    transition:
+      transform 260ms var(--ease-soft),
+      width 260ms var(--ease-soft),
+      opacity 120ms ease;
+  }
+
   .segmented .btn {
     height: 2.125rem;
     min-height: 2.125rem;
     font-weight: 500;
+    transition:
+      background-color 200ms ease,
+      border-color 200ms ease,
+      color 200ms ease;
+  }
+
+  /* The thumb is the active plate; the checked button stays transparent so the
+     slide is visible. Text keeps the neutral-content color via btn-neutral. */
+  .segmented .btn[aria-checked="true"] {
+    background: transparent;
+  }
+
+  .segmented .btn[aria-checked="true"]:hover {
+    background: transparent;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .segmented-thumb,
+    .segmented .btn {
+      transition: none;
+    }
   }
 
   /* Site chrome */

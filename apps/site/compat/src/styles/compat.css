@@ -1790,7 +1790,73 @@ body {
   margin-bottom: 1rem;
 }
 
+/* View switch: the outgoing grid morphs/fades into the incoming one via the
+   View Transitions API (~300ms). CompatLayers skips it under
+   prefers-reduced-motion, where the swap is instant. */
+.compat-view {
+  view-transition-name: compat-view;
+}
+
+::view-transition-group(compat-view),
+::view-transition-old(compat-view),
+::view-transition-new(compat-view) {
+  animation-duration: 300ms;
+  animation-timing-function: var(--ease-soft);
+}
+
+::view-transition-old(compat-view) {
+  animation-name: compat-view-out;
+}
+
+::view-transition-new(compat-view) {
+  animation-name: compat-view-in;
+}
+
+@keyframes compat-view-out {
+  to {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.99);
+  }
+}
+
+@keyframes compat-view-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+}
+
+/* Cells pop in staggered (per-cell delay set inline) whenever a view mounts —
+   on the toggle and on first reveal. */
+@keyframes compat-cell-in {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.heat-calendar-cell {
+  animation: compat-cell-in 180ms var(--ease-soft) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heat-calendar-cell {
+    animation: none;
+  }
+}
+
 /* runtime parity heatmap ("other runtimes" view) reuses .heat-calendar-* */
+
+.runtime-heatmap .heat-calendar-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.5rem;
+}
 
 .runtime-probe-desc {
   color: var(--muted);
@@ -1822,4 +1888,20 @@ body {
   letter-spacing: normal;
   color: var(--muted);
   font-family: var(--font-mono);
+}
+
+.heat-calendar-link {
+  margin-left: auto;
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--muted);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.heat-calendar-link:hover {
+  color: var(--fg);
+  text-decoration: underline;
 }

@@ -50,7 +50,7 @@ export function HeatCalendar({ categories, rows, latest }: HeatCalendarProps) {
             {TOP_NPM_PACKAGES_LABEL}
             <Ratio pass={countPass(topRows, latest)} total={topRows.length} />
           </h3>
-          <div className="heat-calendar-grid">{renderCells(topRows, labelByKey, latest)}</div>
+          <div className="heat-calendar-grid">{renderCells(topRows, labelByKey, latest, 0)}</div>
         </section>
       )}
 
@@ -60,15 +60,25 @@ export function HeatCalendar({ categories, rows, latest }: HeatCalendarProps) {
             Node core APIs
             <Ratio pass={countPass(nodeCoreRows, latest)} total={nodeCoreRows.length} />
           </h3>
-          <div className="heat-calendar-grid">{renderCells(nodeCoreRows, labelByKey, latest)}</div>
+          <div className="heat-calendar-grid">
+            {renderCells(nodeCoreRows, labelByKey, latest, topRows.length)}
+          </div>
         </section>
       )}
     </div>
   );
 }
 
-function renderCells(rows: Row[], labelByKey: Map<string, string>, latest: LatestMap) {
-  return rows.map((pkg) => {
+// Stagger cap keeps the whole grid inside ~300ms even at 120+ cells.
+const staggerDelay = (index: number) => `${Math.min(index * 2, 200)}ms`;
+
+function renderCells(
+  rows: Row[],
+  labelByKey: Map<string, string>,
+  latest: LatestMap,
+  indexOffset = 0,
+) {
+  return rows.map((pkg, i) => {
     const info = latestEntryFor(latest, pkg);
     const status = info?.status ?? "unknown";
     const date = info?.date ?? "no run yet";
@@ -97,6 +107,7 @@ function renderCells(rows: Row[], labelByKey: Map<string, string>, latest: Lates
           className="heat-calendar-cell"
           style={{
             backgroundColor: STATUS_COLOR[status] ?? STATUS_COLOR.unknown,
+            animationDelay: staggerDelay(indexOffset + i),
           }}
         />
       </StatusHoverCard>
