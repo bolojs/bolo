@@ -73,4 +73,4 @@ Additional lanes (2026-12-02 evening):
 | workflow | status | blocker class |
 |---|---|---|
 | backend SSR build (vite build --ssr, node target) | PASS | — |
-| unplugin virtual-module plugin | FAIL | runtime shim gap: `path.resolve` called with undefined inside the bundled unplugin/vite chain — needs diagnosis, likely a missing `import.meta`/`process` fidelity item rather than an unplugin-specific issue |
+| unplugin virtual-module plugin | PASS (2026-12-02 later) | fixed: bundler now rewrites `import.meta.dirname`/`import.meta.filename` (Node 20.11+) alongside `import.meta.url` |

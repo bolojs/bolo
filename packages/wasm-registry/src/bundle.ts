@@ -287,6 +287,19 @@ const replaceImportMetaUrl = (code: string, url: string): string => {
   );
 };
 
+/**
+ * Same targeted replacement for `import.meta.dirname` / `import.meta.filename`
+ * (Node 20.11+). Tooling packages read these for adjacent-asset resolution
+ * (unplugin's loader paths, native binding probes); left untouched they are
+ * `undefined` in the bundle and the first `path.resolve(import.meta.dirname)`
+ * throws exactly the way it would in Node — except in Node the value exists.
+ */
+const replaceImportMetaKey = (code: string, key: "dirname" | "filename", value: string): string => {
+  const literal = JSON.stringify(value);
+  const pattern = new RegExp(`(^|[^"'\\w$.])import\\.meta\\.${key}(?!\\s*:)`, "g");
+  return code.replace(pattern, (_match, prefix: string) => `${prefix}${literal}`);
+};
+
 const dirname = (path: string): string => {
   const idx = path.lastIndexOf("/");
   return idx <= 0 ? "/" : path.slice(0, idx);
@@ -1214,6 +1227,12 @@ const vfsPlugin = (vfs: VfsBus, warnings?: string[]): Plugin => ({
     // sees a well-formed absolute path under the VFS root.
     if (contents.includes("import.meta.url")) {
       contents = replaceImportMetaUrl(contents, `file://${id}`);
+    }
+    if (contents.includes("import.meta.dirname")) {
+      contents = replaceImportMetaKey(contents, "dirname", resolveDir);
+    }
+    if (contents.includes("import.meta.filename")) {
+      contents = replaceImportMetaKey(contents, "filename", id);
     }
     // A `.js` file with CommonJS markers is CommonJS. Rolldown's own CJS
     // detection needs a `module.exports`/`exports.foo` write or a top-level
