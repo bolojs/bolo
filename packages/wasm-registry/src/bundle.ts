@@ -1457,6 +1457,55 @@ const LIGHTNINGCSS_INIT_VIRTUAL_ID = "\0bolo:lightningcss-wasm-init";
 const LIGHTNINGCSS_WASM_BINARY_URL =
   "https://cdn.jsdelivr.net/npm/lightningcss-wasm@1.33.0/lightningcss_node.wasm";
 
+
+/**
+ * `@rspack/browser` loads its WASI artifact with
+ * `fetch(new URL('./rspack.wasm32-wasi.wasm', import.meta.url))` at module
+ * top level. After bundling, import.meta.url points at the harness origin
+ * where no wasm file exists, so the import dies with a bare "Failed to
+ * fetch". The artifact bytes are already in the container — the npm
+ * installer extracts the whole tarball into the vfs — so the honest fix is
+ * a blob URL built from those bytes at runtime. The upstream module reads
+ * `globalThis.RSPACK_WASM_URL` first, but nothing can set it before the
+ * hoisted import evaluates, so instead we rewrite the URL expression during
+ * bundling: an fs-shim read of the wasm file (its vfs path is derived from
+ * the resolved module path, so version and layout always match the install)
+ * wrapped in a same-runtime Blob. No CDN, no network, no version pinning.
+ */
+const RSPACK_WASI_ENTRY = /node_modules\/\.pnpm\/[^/]*@rspack\+browser[^/]*\/node_modules\/@rspack\/browser\/dist\/rspack\.wasi-browser\.js$|node_modules\/@rspack\/browser\/dist\/rspack\.wasi-browser\.js$/;
+const RSPACK_WASM_URL_EXPR = /new URL\(['"]\.\/rspack\.wasm32-wasi\.wasm['"],\s*import\.meta\.url\)\.href/g;
+
+const rspackWasmUrlPlugin: Plugin = {
+  name: "bolo-rspack-wasm-url",
+  transform(code, id) {
+    if (!RSPACK_WASI_ENTRY.test(id)) return null;
+    if (!RSPACK_WASM_URL_EXPR.test(code)) return null;
+    RSPACK_WASM_URL_EXPR.lastIndex = 0;
+    const wasmPath = id.replace(/rspack\.wasi-browser\.js$/, "rspack.wasm32-wasi.wasm");
+    const blobExpr =
+      "(globalThis.RSPACK_WASM_URL || (() => {" +
+      " const bytes = __boloRspackReadFileSync(" + JSON.stringify(wasmPath) + ");" +
+      " return URL.createObjectURL(new Blob([bytes], { type: 'application/wasm' }));" +
+      " })())";
+    let rewritten = code.replace(RSPACK_WASM_URL_EXPR, blobExpr);
+    // Same class of failure one level down: the async-work pool spawns a
+    // classic worker whose bootstrap is `importScripts("<url>")` where the
+    // url is `new URL('./wasi-worker-browser.mjs', import.meta.url)` — again
+    // a harness-origin path that serves nothing. Blob-url the worker entry
+    // from the vfs bytes too; classic workers may importScripts blob: URLs
+    // from the same origin, and the bytes are the exact installed version.
+    const workerPath = id.replace(/rspack\.wasi-browser\.js$/, "wasi-worker-browser.mjs");
+    const workerBlobExpr =
+      "URL.createObjectURL(new Blob([__boloRspackReadFileSync(" + JSON.stringify(workerPath) + ", 'utf8')], { type: 'text/javascript' }))";
+    rewritten = rewritten.replace(
+      /new URL\(['"]\.\/wasi-worker-browser\.mjs['"],\s*import\.meta\.url\)/g,
+      workerBlobExpr,
+    );
+    const prelude = "import { readFileSync as __boloRspackReadFileSync } from 'node:fs';\n";
+    return { code: prelude + rewritten, map: null };
+  },
+};
+
 const nativeAddonVariantPlugin: Plugin = {
   name: "bolo-native-addon-variant",
   resolveId(id) {
@@ -1873,6 +1922,7 @@ export const bundleEntry = async (
         createRolldownBrowserAliasPlugin(() => {
           usesRolldownBrowser = true;
         }),
+        rspackWasmUrlPlugin,
         nativeAddonVariantPlugin,
         jsrAliasPlugin(),
         vfsPlugin(vfs, warnings, options.cjsInterop, noteActivity),

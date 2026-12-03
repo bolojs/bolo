@@ -109,3 +109,32 @@ The bundling wedge investigation produced several durable compatibility findings
 **rspack investigation.** `@rspack/browser` is real and architecturally aligned (memfs + emnapi wasi-worker + `@napi-rs/wasm-runtime`). In-container it fails at import with `Failed to fetch`: the WASI asset (`rspack.wasm32-wasi.wasm`) loads via URL fetch, and inside the container there is no vfs-backed URL for it — the same asset-loading class as lightningcss-wasm (fixed there with a self-initializing virtual wrapper). General fix direction: a vfs-asset URL bridge (module emission rewrites `new URL('./x.wasm', import.meta.url)` patterns to sw-sandbox URLs serving vfs content), which would benefit every WASI-artifact package uniformly.
 
 **parcel investigation.** `@parcel/rust` publishes only napi platform binaries — no wasm32 artifact. `@parcel/css-wasm` exists but is CSS-only (superseded by lightningcss). `@parcel/watcher-wasm` exists (watching only). repl.parceljs.org proves browser parcel is possible but its artifacts are unpublished — lane-C upstream-blocked; the contribution lane is publishing wasm32 targets, tracked in parcel discussion 4738.
+
+## 2026-12-03 rspack lane: vfs-asset URL bridge
+
+`@rspack/browser` fails to import in-container with a bare `Failed to fetch`.
+Two upstream asset references assume `import.meta.url` is fetchable:
+
+1. `fetch(new URL('./rspack.wasm32-wasi.wasm', import.meta.url))` at module
+   top level (the 28MB WASI artifact). Proven fix direction: the module first
+   reads `globalThis.RSPACK_WASM_URL`, and setting it to a blob URL built
+   from the vfs bytes (`fs.readFileSync` of the installed artifact) gets the
+   import past the fetch — measured in-browser. `bundle.ts` therefore rewrites
+   the URL expression at bundle time into exactly that blob construction
+   (rspackWasmUrlPlugin), since hoisting makes it impossible for any consumer
+   or wrapper module to set the global before evaluation.
+2. the async-work pool bootstraps a classic worker via
+   `importScripts(new URL('./wasi-worker-browser.mjs', import.meta.url))` —
+   same unreachable-asset class; the plugin blob-urls that entry from vfs
+   bytes the same way.
+
+After the wasm URL is fixed, the next blocker is `worker.once is not a
+function` from the emnapi/napi-rs worker management chain — the browser
+Worker objects it spawns lack the node-style EventEmitter-ish `.once` it
+uses. That is the same nested-wasi-worker class as the rolldown wedge
+investigation (see vite-build-handoff.md); unlike rolldown, rspack has no
+patched-for-bolo runtime chain yet.
+
+Scoring note: rspack is currently 0% (FAIL) — the probe never reaches a
+passing feature. Once the worker chain is bridged it should convert to
+FEATURE-line partial scoring like pug.
