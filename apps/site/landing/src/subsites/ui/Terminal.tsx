@@ -21,10 +21,12 @@ interface Props {
   dark?: boolean;
 }
 
+const INPUT_TYPE_TEXT = 0;
 const INPUT_TYPE_ENTER = 18;
 
 interface ReadlineInternals {
   readKey(input: { inputType: number; data: string[] }): void;
+  activeRead?: unknown;
 }
 
 /** Native terminals do not embolden input; synthesized bold also changes
@@ -182,24 +184,25 @@ export default function Terminal(props: Props) {
         if (readController === controller) readController = undefined;
         readActive = false;
       });
+    // Lines injected before this read started (e.g. an example's run command
+    // queued while the terminal was still booting) would otherwise sit in the
+    // queue forever — the only other flush happens after a read resolves.
+    // Defer a tick so readline.read() has installed its key handler first.
+    setTimeout(flushInjections, 0);
   };
 
   const flushInjections = () => {
-    const next = queuedInjections.shift();
-    if (!next || !readline) return;
-    if (!readActive) {
-      queuedInjections.unshift(next);
-      return;
-    }
-    // xterm-readline exposes updateLine but not a public submit method. Enter
-    // is a stable enum member in the pinned v2 API; routing through its key
-    // pipeline keeps echo, history, wrapping and the read promise identical
-    // to a user pressing Enter.
-    readline.updateLine(next);
-    (readline as unknown as ReadlineInternals).readKey({
-      inputType: INPUT_TYPE_ENTER,
-      data: ["\r"],
-    });
+    const next = queuedInjections[0];
+    if (next === undefined || !readline) return;
+    const internals = readline as unknown as ReadlineInternals;
+    // Keys sent while xterm-readline is still printing the prompt are queued
+    // internally and replayed once the input state exists, so this is safe at
+    // any point after read() was called. With no read active at all the keys
+    // would be dropped, so keep the line queued for the next startRead().
+    if (!internals.activeRead) return;
+    queuedInjections.shift();
+    internals.readKey({ inputType: INPUT_TYPE_TEXT, data: [next] });
+    internals.readKey({ inputType: INPUT_TYPE_ENTER, data: ["\r"] });
   };
 
   onMount(() => {

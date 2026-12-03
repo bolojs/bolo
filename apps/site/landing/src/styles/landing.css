@@ -851,6 +851,21 @@
   font-weight: 560;
   color: var(--color-accent-ink);
 }
+.landing-apps-title {
+  margin-top: 44px;
+  font-family: var(--font-display);
+  font-weight: 560;
+  letter-spacing: -0.03em;
+  font-size: 30px;
+}
+.landing-apps-sub {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--color-muted);
+}
+.landing-apps-sub + .landing-ecards {
+  margin-top: 20px;
+}
 @media (max-width: 960px) {
   .landing-ecards {
     grid-template-columns: repeat(2, 1fr);
