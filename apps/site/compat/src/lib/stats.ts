@@ -1,4 +1,7 @@
 import data from "../data/packages.json";
+import latestData from "../data/latest.json";
+import parityData from "../data/parity.json";
+import type { LatestMap } from "./latest";
 
 // ponytail: packages.json cells are inferred as a literal-keyed object, but
 // col.key is a runtime string keyed off the same columns — cast to a record.
@@ -63,4 +66,18 @@ export function getGeneratedAt() {
 
 export function getValidated() {
   return data.meta.validated === true;
+}
+
+// "Last updated" comes only from JSON the nightly workflow commits
+// (latest.json run dates, parity.json generation timestamp) — never
+// packages.json meta.generatedAt and never the build time.
+export function getLastUpdated(): string | null {
+  const dates: string[] = [];
+  for (const entry of Object.values(latestData as LatestMap)) {
+    if (entry?.date) dates.push(entry.date.slice(0, 10));
+  }
+  const parityGeneratedAt = (parityData as { meta?: { generatedAt?: string } }).meta?.generatedAt;
+  if (parityGeneratedAt) dates.push(parityGeneratedAt.slice(0, 10));
+  if (dates.length === 0) return null;
+  return dates.sort().at(-1) ?? null;
 }

@@ -4,13 +4,23 @@ import { SearchCommand } from '../components/SearchCommand.tsx';
 import { CompatLayers } from '../components/CompatLayers.tsx';
 import data from '../data/packages.json';
 import latest from '../data/latest.json';
-import { getHeadlineStat, getPackageCount, getValidated } from '../lib/stats';
+import { getHeadlineStat, getLastUpdated, getPackageCount, getValidated } from '../lib/stats';
 import parity from '../data/parity.json';
 
 const { categories, rows } = data;
 const stat = getHeadlineStat();
 const packageCount = getPackageCount();
 const validated = getValidated();
+
+const lastUpdatedIso = getLastUpdated();
+const lastUpdated = lastUpdatedIso
+  ? new Date(`${lastUpdatedIso}T00:00:00Z`).toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      timeZone: 'UTC',
+    })
+  : null;
 
 // Slim payload for the listing island — it only needs identity + status.
 const listingRows = rows.map((r) => ({
@@ -55,7 +65,7 @@ const listingRows = rows.map((r) => ({
     latest={latest}
     parityColumns={parity.columns}
     parityRows={parity.rows}
-    generatedAt={parity.meta.generatedAt}
+    lastUpdated={lastUpdated}
   />
 
   <SearchCommand client:visible rows={listingRows} latest={latest} />

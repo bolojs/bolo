@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { StatusHoverCard } from "./StatusHoverCard";
 import { StatusPopup } from "./StatusPopup";
 import { STATUS_ORDER, statusLabel } from "../lib/status";
+import { latestEntryFor, type LatestMap } from "../lib/latest";
 
 interface ListingRow {
   id: string;
@@ -10,15 +11,9 @@ interface ListingRow {
   categoryLabel?: string;
 }
 
-interface LatestInfo {
-  status?: string;
-  date?: string;
-  link?: string;
-}
-
 interface SearchCommandProps {
   rows: ListingRow[];
-  latest: Record<string, LatestInfo>;
+  latest: LatestMap;
 }
 
 const STUB_LINK = "https://github.com/bolojs/bolo/actions/workflows/compat-harness.yml";
@@ -63,7 +58,7 @@ export function SearchCommand({ rows, latest }: SearchCommandProps) {
     () =>
       rows.map((row) => {
         const kind = kindFor(row);
-        const info = latest[row.id];
+        const info = latestEntryFor(latest, row);
         return {
           id: row.id,
           name: row.name,
@@ -106,9 +101,8 @@ export function SearchCommand({ rows, latest }: SearchCommandProps) {
     return [...ordered, ...rest];
   }, [entries]);
 
-  const remainingCount = defaultEntries.length - DEFAULT_IDS.filter((id) =>
-    entries.some((e) => e.id === id),
-  ).length;
+  const remainingCount =
+    defaultEntries.length - DEFAULT_IDS.filter((id) => entries.some((e) => e.id === id)).length;
 
   const toggleStatus = (status: string) =>
     setStatusFilter((prev) => {
@@ -230,7 +224,10 @@ export function SearchCommand({ rows, latest }: SearchCommandProps) {
               if (!query) setShortcutHidden(false);
             }}
           />
-          <kbd className={`search-command-shortcut${shortcutHidden ? " is-hidden" : ""}`} aria-hidden="true">
+          <kbd
+            className={`search-command-shortcut${shortcutHidden ? " is-hidden" : ""}`}
+            aria-hidden="true"
+          >
             /
           </kbd>
         </div>
