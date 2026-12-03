@@ -112,6 +112,7 @@ export function CompatTable({ rows, latest }: CompatTableProps) {
   const [state, setState] = useState<TableState>(DEFAULT_STATE);
   const [input, setInput] = useState("");
   const [shown, setShown] = useState(PAGE_SIZE);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const commitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // The island is SSR'd, so the server cannot see the query string. Adopt
@@ -242,6 +243,8 @@ export function CompatTable({ rows, latest }: CompatTableProps) {
   };
 
   const clearFilters = () => patch({ status: "", kind: "", cat: "" });
+
+  const activeFilterCount = [state.status, state.kind, state.cat].filter(Boolean).length;
 
   const hiddenStatusLabel = statusLabel(unfilteredNameMatches[0]?.status ?? "unknown").replace(
     /^./,
@@ -390,55 +393,72 @@ export function CompatTable({ rows, latest }: CompatTableProps) {
             }}
           />
         </label>
-        <label className="compat-table-field">
-          <span className="compat-table-label">Status</span>
-          <select
-            value={state.status}
-            onChange={(e) => patch({ status: e.target.value })}
-            aria-label="Filter by status"
-          >
-            <option value="">Any status</option>
-            {STATUS_FILTER_ORDER.map((status) => (
-              <option key={status} value={status}>
-                {statusLabel(status)} ({statusCounts.get(status) ?? 0})
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="compat-table-field">
-          <span className="compat-table-label">Kind</span>
-          <select
-            value={state.kind}
-            onChange={(e) => patch({ kind: e.target.value })}
-            aria-label="Filter by kind"
-          >
-            {KIND_OPTIONS.map((kind) => (
-              <option key={kind.key} value={kind.key}>
-                {kind.key === ""
-                  ? kind.label
-                  : `${kind.label} (${kindCounts[kind.key as "npm" | "node"]})`}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="compat-table-field">
-          <span className="compat-table-label">Category</span>
-          <select
-            value={state.cat}
-            onChange={(e) => patch({ cat: e.target.value })}
-            aria-label="Filter by category"
-          >
-            <option value="">All categories</option>
-            {categoryOptions.map((cat) => (
-              <option key={cat.key} value={cat.key}>
-                {cat.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button type="reset" className="compat-table-reset">
-          Reset
+        <button
+          type="button"
+          className="compat-table-filters-toggle"
+          aria-expanded={filtersOpen}
+          aria-controls="compat-table-extra-filters"
+          onClick={() => setFiltersOpen((open) => !open)}
+        >
+          Filters
+          {activeFilterCount > 0 && (
+            <span className="compat-table-filters-count">{activeFilterCount}</span>
+          )}
         </button>
+        <div
+          id="compat-table-extra-filters"
+          className={`compat-table-filters-extra${filtersOpen ? " compat-table-filters-extra--open" : ""}`}
+        >
+          <label className="compat-table-field">
+            <span className="compat-table-label">Status</span>
+            <select
+              value={state.status}
+              onChange={(e) => patch({ status: e.target.value })}
+              aria-label="Filter by status"
+            >
+              <option value="">Any status</option>
+              {STATUS_FILTER_ORDER.map((status) => (
+                <option key={status} value={status}>
+                  {statusLabel(status)} ({statusCounts.get(status) ?? 0})
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="compat-table-field">
+            <span className="compat-table-label">Kind</span>
+            <select
+              value={state.kind}
+              onChange={(e) => patch({ kind: e.target.value })}
+              aria-label="Filter by kind"
+            >
+              {KIND_OPTIONS.map((kind) => (
+                <option key={kind.key} value={kind.key}>
+                  {kind.key === ""
+                    ? kind.label
+                    : `${kind.label} (${kindCounts[kind.key as "npm" | "node"]})`}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="compat-table-field">
+            <span className="compat-table-label">Category</span>
+            <select
+              value={state.cat}
+              onChange={(e) => patch({ cat: e.target.value })}
+              aria-label="Filter by category"
+            >
+              <option value="">All categories</option>
+              {categoryOptions.map((cat) => (
+                <option key={cat.key} value={cat.key}>
+                  {cat.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="reset" className="compat-table-reset">
+            Reset
+          </button>
+        </div>
       </form>
 
       <div className="compat-table-scroll">
