@@ -68,11 +68,14 @@ export const recordProblem = (item, record) => {
   return undefined;
 };
 
-const firstLine = (text) =>
-  String(text ?? "")
+/** The line that names the problem: bundler warnings often precede the real error. */
+const firstLine = (text) => {
+  const lines = String(text ?? "")
     .split("\n")
     .map((l) => l.trim())
-    .find((l) => l.length > 0 && !l.startsWith("data:")) ?? "";
+    .filter((l) => l.length > 0 && !l.startsWith("data:"));
+  return lines.find((l) => !l.startsWith("[bundle warning]")) ?? lines[0] ?? "";
+};
 
 const cell = (text) => firstLine(text).slice(0, 200).replaceAll("|", "\\|");
 

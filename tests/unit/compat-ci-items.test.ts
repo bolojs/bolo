@@ -92,6 +92,15 @@ describe("compat CI outcomes", () => {
     expect(itemOutcome(axios, pkgRecord("fail", { error: "x" })).outcome).toBe("fail");
   });
 
+  it("headlines the error rather than the bundler warnings above it", () => {
+    const warning = '[bundle warning] "ts-node" is not installed';
+    const error = `${warning}\nUncaught SecurityError: blocked`;
+    expect(itemOutcome(axios, pkgRecord("fail", { error })).detail).toBe(
+      "Uncaught SecurityError: blocked",
+    );
+    expect(itemOutcome(axios, pkgRecord("fail", { error: warning })).detail).toBe(warning);
+  });
+
   it("scores Node modules like the compat site", () => {
     expect(itemOutcome(fsItem, nodeRecord(["pass", "pass"])).outcome).toBe("pass");
     expect(itemOutcome(fsItem, nodeRecord(["pass", "fail"])).outcome).toBe("partial");
