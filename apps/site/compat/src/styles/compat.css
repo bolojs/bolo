@@ -577,433 +577,445 @@ body {
   color: var(--unknown);
 }
 
-/* Search command (skills.sh-style full-bleed package search) */
-.search-command {
-  margin: 3.5rem 0;
-  width: 100vw;
-  position: relative;
-  left: 50%;
-  right: 50%;
-  margin-left: -50vw;
-  margin-right: -50vw;
-  padding-inline: 2rem;
+/* Compat listing — aligned data table (doop canvas variant A) */
+.compat-table {
+  margin-top: 3rem;
 }
 
-.search-command-field {
-  width: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1rem;
+.compat-table-heading {
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  margin-bottom: 0.25rem;
 }
 
-.search-command-input-wrap {
-  flex: 1 1 16rem;
-  min-width: 0;
-  display: flex;
-  align-items: center;
+.compat-table-count {
+  color: var(--muted);
+  font-size: 0.875rem;
+  margin-bottom: 1.25rem;
+}
+
+.compat-table-filters {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr auto;
   gap: 0.75rem;
-  width: 100%;
-  padding: 0.875rem 0;
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid var(--border);
-  border-radius: 0;
-  font-family: var(--font-mono);
-  transition: border-color 0.15s ease;
+  align-items: end;
+  margin-bottom: 1rem;
 }
 
-.search-command-input-wrap:focus-within {
-  border-bottom-color: var(--muted);
-}
-
-.search-command-prompt {
-  color: var(--muted);
-  font-weight: 500;
-  user-select: none;
-  line-height: 1;
-}
-
-.search-command-input {
-  flex: 1;
-  background: transparent;
-  border: none;
-  color: var(--fg);
-  font-family: inherit;
-  font-size: 1rem;
-  outline: none;
+.compat-table-field {
+  display: grid;
+  gap: 0.375rem;
   min-width: 0;
 }
 
-.search-command-input::placeholder {
-  color: var(--muted);
+.compat-table-label {
+  font-size: 0.8125rem;
+  font-weight: 500;
 }
 
-.search-command-input::-webkit-search-cancel-button,
-.search-command-input::-webkit-search-decoration {
+.compat-table-field input,
+.compat-table-field select {
+  height: 2.5rem;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  color: var(--fg);
+  padding: 0 0.75rem;
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.compat-table-field input::-webkit-search-cancel-button,
+.compat-table-field input::-webkit-search-decoration {
   appearance: none;
 }
 
-.search-command-shortcut {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 1.75rem;
-  height: 1.75rem;
-  padding: 0 0.375rem;
-  border: 1px solid var(--border);
-  border-radius: 0.375rem;
-  background: transparent;
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  transition:
-    opacity 0.15s ease,
-    transform 0.15s ease;
-}
-
-.search-command-shortcut.is-hidden {
-  opacity: 0;
-  transform: scale(0.9);
-  pointer-events: none;
-}
-
-/* Filter controls share the search row (right side); they wrap below the
-   input on narrow screens rather than overflowing. */
-.search-command-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.375rem;
-}
-
-.search-command-filter {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.25rem 0.5rem;
-  border: 1px solid var(--border);
-  border-radius: 9999px;
-  background: transparent;
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  cursor: pointer;
-  transition:
-    color 0.15s ease,
-    border-color 0.15s ease,
-    background-color 0.15s ease;
-}
-
-.search-command-filter:hover {
-  color: var(--fg);
-  border-color: var(--muted);
-}
-
-.search-command-filter.is-active {
-  color: var(--fg);
-  border-color: var(--fg);
-  background: var(--border);
-}
-
-.search-command-filter:focus-visible,
-.search-command-clear:focus-visible,
-.search-command-btn:focus-visible,
-.search-command-row:focus-visible {
-  outline: 2px solid var(--fg);
+.compat-table-field input:focus-visible,
+.compat-table-field select:focus-visible,
+.compat-table-reset:focus-visible,
+.compat-table-more-btn:focus-visible,
+.compat-table-grid a:focus-visible,
+.compat-table-grid thead th button:focus-visible {
+  outline: 2px solid var(--color-accent-ink);
   outline-offset: 2px;
 }
 
-.search-command-filters-sep {
-  width: 1px;
-  height: 0.875rem;
-  background: var(--border);
-  margin-inline: 0.25rem;
-}
-
-.search-command-clear {
-  padding: 0.25rem 0.5rem;
-  border: 1px solid var(--border);
-  border-radius: 9999px;
+.compat-table-reset {
+  height: 2.5rem;
+  padding: 0 1rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 0.5rem;
   background: transparent;
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  cursor: pointer;
-}
-
-.search-command-clear:hover {
   color: var(--fg);
-  border-color: var(--muted);
-}
-
-.search-command-results {
-  width: 100%;
-  margin-top: 1.25rem;
-}
-
-.search-command-heading {
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--muted);
-  margin-bottom: 0.75rem;
-}
-
-.search-command-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  border: none;
-  border-radius: 0;
-  transition: opacity 0.2s ease;
-}
-
-.search-command-item {
-  border-bottom: 1px solid var(--border);
-  transition: background-color 0.15s ease;
-}
-
-.search-command-item:hover {
-  background-color: var(--border);
-}
-
-.search-command-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  width: 100%;
-  padding: 1rem 0;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  color: inherit;
   font: inherit;
-  text-align: left;
+  font-size: 0.875rem;
+  font-weight: 500;
   cursor: pointer;
-}
-
-.search-command-name-wrap .search-command-dot {
-  flex-shrink: 0;
-}
-
-.search-command-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  flex-shrink: 0;
-}
-
-.search-command-btn {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.125rem 0.5rem;
-  border: 1px solid var(--border);
-  border-radius: 0.25rem;
-  font-family: var(--font-mono);
-  font-size: 0.625rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-  text-decoration: none;
-  transition:
-    color 0.15s ease,
-    border-color 0.15s ease;
-}
-
-.search-command-btn:hover {
-  color: var(--fg);
-  border-color: var(--muted);
-  text-decoration: none;
-}
-
-.search-command-name {
-  font-family: var(--font-mono);
-  font-size: 0.9375rem;
-  font-weight: 500;
-  color: var(--fg);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-.search-command-name-wrap {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-  overflow: hidden;
+.compat-table-reset:hover {
+  border-color: var(--muted);
 }
 
-.search-command-kind {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.125rem 0.375rem;
-  border: 1px solid var(--border);
-  border-radius: 0.25rem;
-  font-family: var(--font-mono);
-  font-size: 0.625rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-  flex-shrink: 0;
+/* The extra filters stay in the grid on desktop; on mobile they collapse
+   behind the Filters disclosure button. */
+.compat-table-filters-extra {
+  display: contents;
 }
 
-.search-command-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-shrink: 0;
-}
-
-.search-command-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.search-command-dot.status-pass {
-  background: var(--pass);
-}
-
-.search-command-dot.status-partial {
-  background: var(--partial);
-}
-
-.search-command-dot.status-fail {
-  background: var(--fail);
-}
-
-.search-command-dot.status-unsupported {
-  background: var(--unsupported);
-}
-
-.search-command-dot.status-pending {
-  background: var(--unknown);
-}
-
-.search-command-dot.status-unknown {
-  background: var(--unknown);
-}
-
-.search-command-status-text {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--muted);
-  min-width: 3.5rem;
-  text-align: right;
-}
-
-.search-command-expand-block {
-  margin-top: 0.875rem;
-}
-
-/* single-list clip pattern: ONE <ul> with all 123 items, clipped to ~4 when
-   collapsed. Mask-image (not an overlay div) fades the cutoff so it survives
-   the light/dark theme toggle with no extra rules. */
-.search-command-expand-block .search-command-list {
-  max-height: 235px; /* ~4 items */
-  overflow: hidden;
-  mask-image: linear-gradient(to bottom, black 70%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, black 70%, transparent 100%);
-  transition: max-height 0.2s ease;
-}
-
-.search-command-expand-block[data-expanded="true"] .search-command-list {
-  max-height: 60vh;
-  overflow-y: auto;
-  mask-image: none;
-  -webkit-mask-image: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .search-command-expand-block .search-command-list {
-    transition: none;
-  }
-}
-
-/* when the user is typing, the single list is hidden via [hidden] */
-.search-command-expand-block .search-command-list[hidden] {
+.compat-table-filters-toggle {
   display: none;
 }
 
-.search-command-expand-block .search-command-expand {
-  list-style: none;
+.compat-table-filters-toggle:focus-visible {
+  outline: 2px solid var(--color-accent-ink);
+  outline-offset: 2px;
+}
+
+.compat-table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--color-line);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+}
+
+.compat-table-grid {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.compat-table-col-name {
+  width: 32%;
+}
+
+.compat-table-col-status {
+  width: 17%;
+}
+
+.compat-table-col-kind {
+  width: 13%;
+}
+
+.compat-table-col-cat {
+  width: 20%;
+}
+
+.compat-table-col-sources {
+  width: 18%;
+}
+
+.compat-table-grid th,
+.compat-table-grid td {
+  text-align: left;
+  padding: 0 1rem;
+  height: 2.75rem;
+  border-bottom: 1px solid var(--color-line);
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+.compat-table-grid tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.compat-table-grid thead th {
+  background: var(--color-elev);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.compat-table-grid thead th button {
+  all: unset;
+  font: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.compat-table-grid thead th button::after {
+  content: "";
+  border: 4px solid transparent;
+  border-top-color: var(--color-line-strong);
+  transform: translateY(2px);
+}
+
+.compat-table-grid thead th[aria-sort="ascending"] button::after {
+  border: 4px solid transparent;
+  border-bottom-color: var(--fg);
+  transform: translateY(-2px);
+}
+
+.compat-table-grid thead th[aria-sort="descending"] button::after {
+  border-top-color: var(--fg);
+}
+
+.compat-table-name {
+  display: block;
+  min-width: 0;
+}
+
+.compat-table-name-text {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.compat-table-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  flex-shrink: 0;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+.compat-table-name-sub {
+  display: none;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.compat-table-status {
+  font-size: 0.875rem;
+}
+
+/* Keep this a real table-cell: display:flex here broke border-collapse and
+   left the row's bottom line 1px off the other columns. The dot inlines with
+   the status text instead. */
+.compat-table-status > .compat-table-dot {
+  display: inline-block;
+  margin-right: 0.5rem;
+  vertical-align: -0.5px;
+}
+
+.compat-table-sources a {
+  color: var(--color-accent-ink);
+  font-weight: 500;
+}
+
+/* "CI run"/"npm" must never break mid-word; the cell scrolls instead. Each
+   link keeps a full-height touch target on narrow screens. */
+.compat-table-sources {
+  white-space: nowrap;
+}
+
+.compat-table-sources a {
   display: inline-flex;
   align-items: center;
-  padding: 0.375rem 0.75rem;
-  border: 1px solid var(--border);
+  min-height: 2.75rem;
+  margin-inline: -0.25rem;
+  padding-inline: 0.25rem;
+}
+
+.compat-table-sources-sep {
+  color: var(--muted);
+  padding-inline: 0.25rem;
+}
+
+.compat-table-empty td {
+  text-align: center;
+  padding: 1.75rem 1rem;
+  color: var(--muted);
+}
+
+.compat-table-more {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 0.75rem 0;
+}
+
+.compat-table-more > span {
+  margin-right: auto;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.compat-table-more-btn {
+  height: 2.25rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--color-line-strong);
   border-radius: 0.5rem;
-  font-family: var(--font-mono);
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.compat-table-more-btn:hover {
+  border-color: var(--muted);
+}
+
+.compat-table-inline-btn {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-accent-ink);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.compat-table-inline-btn:hover {
+  text-decoration: underline;
+}
+
+/* Report-a-missing row: tinted ask after the loaded rows (variant b). */
+.compat-table-report td {
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+
+.compat-table-report a {
+  color: var(--color-accent-ink);
+  font-weight: 500;
+}
+
+.compat-table-empty--report td {
+  text-align: center;
+  padding-top: 1.75rem;
+  padding-bottom: 1.75rem;
+}
+
+.compat-table-empty--report strong {
+  font-weight: 600;
+}
+
+.compat-table-report-go {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin: 0.75rem 0 0.375rem;
+  padding: 0 1.125rem;
+  border-radius: 0.5rem;
+  background: var(--fg);
+  color: var(--bg);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.compat-table-report-go:hover {
+  text-decoration: none;
+  opacity: 0.9;
+}
+
+.compat-table-report-note {
+  display: block;
   font-size: 0.8125rem;
   color: var(--muted);
-  cursor: pointer;
-  margin-top: 0.75rem;
-  background: transparent;
-  transition:
-    color 0.15s ease,
-    background-color 0.15s ease,
-    border-color 0.15s ease;
-}
-
-.search-command-expand-block .search-command-expand:hover {
-  color: var(--fg);
-  background-color: var(--border);
-}
-
-.search-command-expand-collapsed,
-.search-command-expand-expanded {
-  display: inline;
-}
-
-.search-command-expand-block .search-command-expand-expanded {
-  display: none;
-}
-
-.search-command-expand-block[data-expanded="true"] .search-command-expand-collapsed {
-  display: none;
-}
-
-.search-command-expand-block[data-expanded="true"] .search-command-expand-expanded {
-  display: inline;
 }
 
 @media (max-width: 640px) {
-  .search-command {
-    margin: 2.5rem 0;
+  .compat-table-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .compat-table-field--search {
+    grid-column: 1 / -1;
+  }
+
+  .compat-table-filters-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    grid-column: 1 / -1;
+    height: 2.75rem;
+    padding: 0 0.875rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0.5rem;
+    background: var(--color-surface);
+    color: var(--fg);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .compat-table-filters-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.375rem;
+    height: 1.375rem;
+    padding-inline: 0.375rem;
+    border-radius: 999px;
+    background: var(--color-elev);
+    color: var(--fg);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .compat-table-filters-extra {
+    display: none;
+  }
+
+  .compat-table-filters-extra--open {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    grid-column: 1 / -1;
+  }
+
+  .compat-table-field input,
+  .compat-table-field select,
+  .compat-table-reset {
+    height: 2.75rem;
+  }
+
+  .compat-table-reset {
     width: 100%;
-    position: static;
-    left: auto;
-    right: auto;
-    margin-left: 0;
+  }
+
+  .compat-table-col-kind,
+  .compat-table-col-cat {
+    display: none;
+    width: 0;
+  }
+
+  .compat-table-col-name {
+    width: 34%;
+  }
+
+  .compat-table-col-status {
+    width: 30%;
+  }
+
+  .compat-table-col-sources {
+    width: 36%;
+  }
+
+  .compat-table-grid th,
+  .compat-table-grid td {
+    padding: 0 0.5rem;
+  }
+
+  .compat-table-grid tbody td {
+    height: 3.25rem;
+  }
+
+  .compat-table-name-sub {
+    display: block;
+  }
+
+  .compat-table-more > span {
+    width: 100%;
     margin-right: 0;
-    padding-inline: 0;
   }
 
-  .search-command-row {
-    padding: 0.75rem 0;
-  }
-
-  .search-command-status-text {
-    display: none;
-  }
-
-  .search-command-kind {
-    display: none;
+  .compat-table-more .compat-table-more-btn {
+    flex: 1;
   }
 }
 

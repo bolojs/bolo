@@ -1,6 +1,5 @@
 ---
 import CompatLayout from '../layouts/CompatLayout.astro';
-import { SearchCommand } from '../components/SearchCommand.tsx';
 import { CompatLayers } from '../components/CompatLayers.tsx';
 import data from '../data/packages.json';
 import latest from '../data/latest.json';
@@ -25,13 +24,6 @@ const formatDay = (iso: string | null) =>
 const lastUpdatedBolo = formatDay(getLastUpdatedBolo());
 const lastUpdatedRuntimes = formatDay(getLastUpdatedRuntimes());
 
-// Slim payload for the listing island — it only needs identity + status.
-const listingRows = rows.map((r) => ({
-  id: r.id,
-  name: r.name,
-  category: r.category,
-  categoryLabel: r.categoryLabel,
-}));
 ---
 
 <CompatLayout title="Compatibility">
@@ -71,6 +63,4 @@ const listingRows = rows.map((r) => ({
     lastUpdatedBolo={lastUpdatedBolo}
     lastUpdatedRuntimes={lastUpdatedRuntimes}
   />
-
-  <SearchCommand client:visible rows={listingRows} latest={latest} />
 </CompatLayout>

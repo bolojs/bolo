@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import { Segmented } from "../../../shared/components/ui/Segmented";
 import { HeatCalendar } from "./HeatCalendar";
 import { RuntimeHeatmap } from "./RuntimeHeatmap";
+import { CompatTable } from "./CompatTable";
 
 type View = "bolo" | "runtimes";
 
@@ -79,7 +80,10 @@ export const CompatLayers = ({
       />
       <div className="compat-view">
         {view === "bolo" ? (
-          <HeatCalendar categories={categories} rows={rows} latest={latest} />
+          <>
+            <HeatCalendar categories={categories} rows={rows} latest={latest} />
+            <CompatTable rows={rows} latest={latest} />
+          </>
         ) : (
           <RuntimeHeatmap columns={parityColumns} rows={parityRows} />
         )}
