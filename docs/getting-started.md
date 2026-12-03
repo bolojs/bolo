@@ -164,7 +164,7 @@ const result = await shell.execute('npm install lodash', {
 
 ## Next steps
 
-- [Compatibility](/docs/compat/): what Node.js surface bolo supports, and the live dashboard
-- [API reference](/docs/api/): full API surface for all packages
-- [Migration guide](/docs/migration/): coming from WebContainers or Nodebox
-- [Alternatives comparison](/docs/alternatives/): how bolo compares to Node.js and WebContainers
+- [Compatibility](compat.md): what Node.js surface bolo supports, and the live dashboard
+- [API reference](api.md): full API surface for all packages
+- [Migration guide](migration.md): coming from WebContainers or Nodebox
+- [Alternatives comparison](alternatives.md): how bolo compares to Node.js and WebContainers

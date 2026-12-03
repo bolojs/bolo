@@ -9,6 +9,7 @@ packages:
 
 onlyBuiltDependencies:
   - esbuild
+  - "@getgauge/cli"
 
 patchedDependencies:
   '@oxc-transform/binding-wasm32-wasi@0.140.0': patches/@oxc-transform__binding-wasm32-wasi@0.140.0.patch

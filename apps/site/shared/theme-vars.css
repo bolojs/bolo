@@ -1,20 +1,53 @@
-/* Canonical design-token *values*, sourced from apps/site/compat/src/styles/global.css.
-   compat is the design reference — do not fork values here without updating
-   compat too, and vice versa. Split out from tokens.css so consumers that
-   don't want the Tailwind wiring (e.g. Starlight) can still share the same
-   variables. */
+/* bolo design tokens. Light only, like the docs theme.
+   Source of truth: doop canvas c_0d11807d915fe2df (approved 2026-12-02).
+   Split from tokens.css so non-Tailwind consumers (the docmd docs theme)
+   can share the same values. */
 :root {
-  --bg: #fafafa;
-  --fg: #0a0a0a;
-  --muted: #737373;
-  --border: #e5e5e5;
-  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: "Geist Mono Variable", ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-}
+  --color-ground: #faf9f6;
+  --color-surface: #ffffff;
+  --color-elev: #f0ede7;
+  --color-ink: #1a1a1a;
+  --color-muted: #6a6660;
+  --color-line: #e4e1da;
+  --color-line-strong: #d3ccbf;
+  --color-accent: #e0834c;
+  --color-accent-hover: #d9773f;
+  --color-accent-ink: #a64a24;
+  --color-accent-soft: rgba(224, 131, 76, 0.14);
+  --color-night: #171511;
 
-[data-theme="dark"] {
-  --bg: #000000;
-  --fg: #f5f5f5;
-  --muted: #a3a3a3;
-  --border: #262626;
+  /* Syntax colors for static code and the editor. */
+  --syntax-kw: #8a3d9c;
+  --syntax-str: #b0442a;
+  --syntax-fn: #2b5fb3;
+  --syntax-num: #2f7d4f;
+  --syntax-com: #9a948a;
+
+  /* Status colors (compat heatmap, runtime state). */
+  --status-pass: #2f9e6a;
+  --status-partial: #e0a33c;
+  --status-fail: #d2553f;
+  --status-unsupported: #8f8a80;
+  --status-unknown: #e4e1da;
+
+  --font-display: "Host Grotesk Variable", "Host Grotesk", "Helvetica Neue", Helvetica, sans-serif;
+  --font-body: var(--font-display);
+  --font-code: "Geist Mono Variable", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --ease-out-soft: cubic-bezier(0.19, 1, 0.22, 1);
+  --ease-roll: cubic-bezier(0.33, 0.12, 0.15, 1);
+
+  /* Legacy aliases still read by the runtime UI (subsites, demo, compat). */
+  --bg: var(--color-ground);
+  --fg: var(--color-ink);
+  --muted: var(--color-muted);
+  --border: var(--color-line);
+  --accent: var(--color-accent);
+  --accent-dim: var(--color-accent-soft);
+  --surface-2: var(--color-surface);
+  --success: var(--status-pass);
+  --success-bg: color-mix(in srgb, var(--status-pass) 12%, transparent);
+  --danger: var(--status-fail);
+  --danger-bg: color-mix(in srgb, var(--status-fail) 12%, transparent);
+
+  color-scheme: light;
 }

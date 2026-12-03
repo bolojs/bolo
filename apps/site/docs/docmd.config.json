@@ -1,0 +1,39 @@
+{
+  "title": "bolo",
+  "url": "https://bolojs.dev/docs",
+  "src": "../../../docs",
+  "out": "dist",
+  "exclude": ["/internal"],
+  "favicon": "assets/favicon.ico",
+  "logo": {
+    "light": "assets/mark.svg",
+    "dark": "assets/mark.svg",
+    "alt": "bolo home",
+    "href": "https://bolojs.dev/",
+    "height": "26px"
+  },
+  "theme": {
+    "appearance": "light",
+    "customCss": ["assets/theme.css"]
+  },
+  "layout": {
+    "optionsMenu": { "components": { "themeSwitch": false } }
+  },
+  "markdown": { "typographer": false, "headingIds": "github" },
+  "navigation": [
+    { "title": "Overview", "path": "/" },
+    { "title": "Getting Started", "path": "/getting-started" },
+    { "title": "Compatibility", "path": "/compat" },
+    { "title": "API Reference", "path": "/api" },
+    { "title": "Migration Guide", "path": "/migration" },
+    { "title": "Alternatives Comparison", "path": "/alternatives" },
+    { "title": "GitHub", "path": "https://github.com/bolojs/bolo", "external": true }
+  ],
+  "plugins": {
+    "ai": false,
+    "analytics": false,
+    "openapi": false,
+    "playground": false,
+    "mdx": false
+  }
+}

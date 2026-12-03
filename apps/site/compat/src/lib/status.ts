@@ -2,16 +2,17 @@
 // "unsupported" is the grey "won't work in browser" state emitted by
 // scripts/build-data.js when every remaining failure is platform-bound.
 
+// Colors come from the shared bolo status tokens (apps/site/shared/theme-vars.css).
 export const STATUS_COLOR: Record<string, string> = {
-  pass: "#10b981",
+  pass: "var(--status-pass)",
   // flaky = passed on the parity harness's automatic retry: exists, but the
   // measurement is not trustworthy. Not green, not red.
-  flaky: "#d4a017",
-  partial: "#f59e0b",
-  fail: "#ef4444",
-  unsupported: "#6b7280",
-  pending: "#94a3b8",
-  unknown: "#e5e7eb",
+  flaky: "var(--status-partial)",
+  partial: "var(--status-partial)",
+  fail: "var(--status-fail)",
+  unsupported: "var(--status-unsupported)",
+  pending: "var(--status-unsupported)",
+  unknown: "var(--status-unknown)",
 };
 
 export const STATUS_LABEL: Record<string, string> = {

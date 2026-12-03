@@ -1,27 +1,15 @@
 :root {
-  --pass: #22c55e;
-  --pass-bg: #dcfce7;
-  --partial: #eab308;
-  --partial-bg: #fef9c3;
-  --fail: #ef4444;
-  --fail-bg: #fee2e2;
-  --unsupported: #6b7280;
-  --unsupported-bg: #e5e7eb;
-  --unknown: #a3a3a3;
-  --unknown-bg: #f5f5f5;
-}
-
-[data-theme="dark"] {
-  --pass: #4ade80;
-  --pass-bg: #14532d;
-  --partial: #facc15;
-  --partial-bg: #713f12;
-  --fail: #f87171;
-  --fail-bg: #7f1d1d;
-  --unsupported: #9ca3af;
-  --unsupported-bg: #1f2937;
-  --unknown: #737373;
-  --unknown-bg: #262626;
+  /* Aliases onto the shared bolo status tokens (shared/theme-vars.css). */
+  --pass: var(--status-pass);
+  --pass-bg: color-mix(in srgb, var(--status-pass) 12%, transparent);
+  --partial: var(--status-partial);
+  --partial-bg: color-mix(in srgb, var(--status-partial) 12%, transparent);
+  --fail: var(--status-fail);
+  --fail-bg: color-mix(in srgb, var(--status-fail) 12%, transparent);
+  --unsupported: var(--status-unsupported);
+  --unsupported-bg: var(--status-unknown);
+  --unknown: var(--status-unsupported);
+  --unknown-bg: var(--status-unknown);
 }
 
 body {
@@ -29,7 +17,16 @@ body {
 }
 
 .compat-page {
-  padding-block: 2rem;
+  padding-block: 0;
+}
+
+.compat-hero {
+  padding-top: 130px;
+  padding-bottom: 2.5rem;
+}
+
+.compat-hero.bento {
+  padding: 130px 1px 2.5rem;
 }
 
 .eyebrow {
@@ -44,10 +41,9 @@ body {
 }
 
 .compat-hero.bento h1 {
-  font-size: clamp(2.5rem, 6vw, 4rem);
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  text-transform: uppercase;
+  font-size: clamp(2.75rem, 4.7vw, 3.5rem);
+  font-weight: 560;
+  letter-spacing: -0.045em;
   line-height: 1;
   margin-bottom: 0.75rem;
 }
@@ -1841,4 +1837,154 @@ body {
 
 .parity-stage-table td[data-missing] .parity-stage-rate {
   color: var(--unknown);
+}
+
+/* ---------- comparison layers ---------- */
+
+.compat-layers {
+  margin-top: 1.25rem;
+  padding-bottom: 3rem;
+}
+
+.compat-layers .segmented {
+  margin-bottom: 1rem;
+}
+
+.parity-layer {
+  margin-top: 0.25rem;
+}
+
+.parity-layer-note {
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  max-width: 72ch;
+  margin: 0 0 1rem;
+}
+
+.parity-layer-scroller {
+  overflow-x: auto;
+}
+
+.parity-layer-grid {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.parity-layer-grid th,
+.parity-layer-grid td {
+  border-bottom: 1px solid var(--border);
+}
+
+.parity-layer-grid thead th {
+  text-align: left;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: bottom;
+}
+
+/* Equal width for every runtime column. */
+.parity-layer-grid thead th[data-runtime],
+.parity-layer-grid td[data-runtime] {
+  width: 17rem;
+}
+
+.parity-layer-grid thead th {
+  border-bottom: 0;
+}
+
+.parity-layer-col-name {
+  display: block;
+  font-weight: 600;
+}
+
+.parity-layer-col-version {
+  display: block;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+.parity-layer-col-src {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--accent-ink);
+}
+
+.parity-layer-rowhead {
+  text-align: left;
+  padding: 0.5rem 0.75rem;
+  font-weight: 400;
+}
+
+.parity-layer-probe-id {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.parity-layer-probe-name {
+  display: block;
+}
+
+.parity-layer-cell {
+  width: 3rem;
+  height: 2.25rem;
+  padding: 0.25rem;
+}
+
+.parity-layer-cell::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--tile, transparent);
+}
+
+.parity-layer-cell[data-status="pass"] {
+  --tile: var(--status-pass);
+}
+.parity-layer-cell[data-status="fail"] {
+  --tile: var(--status-fail);
+}
+.parity-layer-cell[data-status="partial"] {
+  --tile: var(--status-partial);
+}
+.parity-layer-cell[data-status="flaky"] {
+  --tile: var(--status-partial);
+}
+.parity-layer-cell[data-status="unsupported"] {
+  --tile: var(--status-unsupported);
+}
+.parity-layer-cell[data-status="none"] {
+  --tile: var(--status-unknown);
+}
+.parity-layer-cell[data-status="skip"] {
+  --tile: var(--status-unknown);
+}
+
+.parity-layer-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin-top: 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.parity-layer-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.parity-layer-swatch {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 3px;
+  display: inline-block;
 }

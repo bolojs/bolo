@@ -113,4 +113,4 @@ The runtime targets workloads that run on Cloudflare Workers, Deno Deploy, or ed
 the added advantage of real `node:fs` and `node:stream` support. This covers Hono, Express,
 Fastify, Elysia, the Vercel AI SDK, and most AI agent frameworks. The gaps in T3 rarely block
 mainstream packages, and T4 is intentionally absent. Missing something you need? See
-["Extending bolo"](/docs/api/#extending-bolo) in the API reference.
+["Extending bolo"](api.md#extending-bolo) in the API reference.

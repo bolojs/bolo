@@ -8,11 +8,13 @@ import {
   bolojsOptimizeDeps,
   hostHeaders,
 } from "@bolojs/vite-preset";
+import Icons from "unplugin-icons/vite";
+import { siteIcons } from "../shared/icons.mjs";
 
 export default defineConfig({
   site: process.env.SITE_DOMAIN ? `https://${process.env.SITE_DOMAIN}` : "https://bolojs.dev",
   integrations: [
-    react({ include: ["**/shared/components/**/*"], exclude: ["**/demo/**/*", "**/subsites/**/*"] }),
+    react({ include: ["**/shared/components/**/*", "**/src/components/**/*"], exclude: ["**/demo/**/*", "**/subsites/**/*"] }),
     solid({ include: ["**/demo/**/*", "**/subsites/**/*"] }),
   ],
   server: {
@@ -24,7 +26,7 @@ export default defineConfig({
     // Buffer/global injected per-module by the shim plugins collide across the Demo
     // island's hydration graph ("Identifier '__buffer_polyfill' has already been
     // declared"); Buffer is provided once instead via src/demo/client-globals.ts.
-    plugins: [tailwindcss(), ...bolojsShimPlugins()],
+    plugins: [tailwindcss(), siteIcons(Icons), ...bolojsShimPlugins()],
     server: {
       headers: hostHeaders,
     },

@@ -1,0 +1,19 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import '../styles/landing.css';
+import { ExamplesGrid } from '../components/landing/ExamplesGrid';
+
+const title = 'Examples | bolo';
+const description =
+  'Projects that already run in the tab. Open one, change it, run it again.';
+---
+
+<SiteLayout title={title} description={description} nav="examples">
+  <main class="landing-ewrap">
+    <div class="landing-ehead">
+      <h1>Examples</h1>
+      <p>Projects that already run in the tab. Open one, change it, run it again.</p>
+    </div>
+    <ExamplesGrid client:visible />
+  </main>
+</SiteLayout>
