@@ -49,6 +49,22 @@ const KIND_OPTIONS = [
   { key: "node", label: "Node" },
 ] as const;
 
+// Prefilled GitHub issue for a missing package/API. No label parameter:
+// GitHub only applies labels for people with triage rights.
+const reportHref = (name: string) => {
+  const body = [
+    `**Name:** ${name}`,
+    "**Kind:** npm package or Node API",
+    "**What you tried to do:** ",
+    "",
+    "Reported from https://bolojs.dev/compat",
+  ].join("\n");
+  return `https://github.com/bolojs/bolo/issues/new?${new URLSearchParams({
+    title: `compat: add ${name || "<name>"}`,
+    body,
+  })}`;
+};
+
 interface Entry {
   id: string;
   name: string;
@@ -211,13 +227,26 @@ export function CompatTable({ rows, latest }: CompatTableProps) {
 
   const visible = sorted.slice(0, shown);
   const hiddenCount = sorted.length - visible.length;
-  const hasActiveFilters =
-    state.q.trim() !== "" || state.status !== "" || state.kind !== "" || state.cat !== "";
+
+  const term = state.q.trim();
+  const termLower = term.toLowerCase();
+  const exactMatch = termLower !== "" && entries.some((e) => e.name.toLowerCase() === termLower);
+  // Name matches before the status/kind/category filters — used to tell
+  // "no such check" apart from "exists but hidden by a filter".
+  const unfilteredNameMatches =
+    termLower === "" ? [] : entries.filter((e) => e.name.toLowerCase().includes(termLower));
 
   const patch = (next: Partial<TableState>) => {
     setState((prev) => ({ ...prev, ...next }));
     setShown(PAGE_SIZE);
   };
+
+  const clearFilters = () => patch({ status: "", kind: "", cat: "" });
+
+  const hiddenStatusLabel = statusLabel(unfilteredNameMatches[0]?.status ?? "unknown").replace(
+    /^./,
+    (c) => c.toUpperCase(),
+  );
 
   const onSearchInput = (value: string) => {
     setInput(value);
@@ -449,18 +478,66 @@ export function CompatTable({ rows, latest }: CompatTableProps) {
           </thead>
           <tbody>
             {visible.map(renderRow)}
-            {sorted.length === 0 && (
-              <tr className="compat-table-empty">
+            {sorted.length === 0 ? (
+              unfilteredNameMatches.length > 0 ? (
+                <tr className="compat-table-empty">
+                  <td colSpan={6}>
+                    &quot;{term}&quot; has a check ({hiddenStatusLabel}), hidden by the current
+                    filters.{" "}
+                    <button
+                      type="button"
+                      className="compat-table-inline-btn"
+                      onClick={clearFilters}
+                    >
+                      Clear filters
+                    </button>
+                  </td>
+                </tr>
+              ) : termLower !== "" ? (
+                <tr className="compat-table-empty compat-table-empty--report">
+                  <td colSpan={6}>
+                    <strong>No check for &quot;{term}&quot; yet.</strong>
+                    <br />
+                    <a
+                      className="compat-table-report-go"
+                      href={reportHref(term)}
+                      target="_blank"
+                      rel="noopener"
+                    >
+                      Report &quot;{term}&quot; as missing
+                    </a>
+                    <span className="compat-table-report-note">
+                      Opens a prefilled GitHub issue.
+                    </span>
+                  </td>
+                </tr>
+              ) : (
+                <tr className="compat-table-empty">
+                  <td colSpan={6}>
+                    No checks match.
+                    <button type="button" className="compat-table-inline-btn" onClick={resetAll}>
+                      Reset the filters
+                    </button>
+                  </td>
+                </tr>
+              )
+            ) : (
+              <tr className="compat-table-report">
                 <td colSpan={6}>
-                  {hasActiveFilters ? (
+                  {termLower !== "" && !exactMatch ? (
                     <>
-                      No checks match.
-                      <button type="button" className="compat-table-empty-reset" onClick={resetAll}>
-                        Reset the filters
-                      </button>
+                      None of these is &quot;{term}&quot;?{" "}
+                      <a href={reportHref(term)} target="_blank" rel="noopener">
+                        Report it as missing
+                      </a>
                     </>
                   ) : (
-                    "No checks yet."
+                    <>
+                      Don&apos;t see yours?{" "}
+                      <a href={reportHref("")} target="_blank" rel="noopener">
+                        Report a missing package or Node API
+                      </a>
+                    </>
                   )}
                 </td>
               </tr>
