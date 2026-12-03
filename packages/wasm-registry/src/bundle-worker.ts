@@ -15,7 +15,9 @@ const installCrossOriginWorkerShim = () => {
       let crossOrigin = false;
       try {
         crossOrigin = /^https?:/.test(raw) && new URL(raw).origin !== globalThis.location?.origin;
-      } catch { /* keep */ }
+      } catch {
+        /* keep */
+      }
       if (crossOrigin) {
         const blob = new Blob([`import ${JSON.stringify(raw)};`], { type: "text/javascript" });
         super(URL.createObjectURL(blob), { ...options, type: "module" });
@@ -29,7 +31,13 @@ const installCrossOriginWorkerShim = () => {
 };
 installCrossOriginWorkerShim();
 
-const bcPost = (m: string) => { try { new BroadcastChannel("wedgebc").postMessage(m); } catch { /* no-op */ } };
+const bcPost = (m: string) => {
+  try {
+    new BroadcastChannel("wedgebc").postMessage(m);
+  } catch {
+    /* no-op */
+  }
+};
 /**
  * Dedicated bundling worker: runs `bundleEntry` off the main thread.
  *
@@ -123,7 +131,10 @@ const materializeShape = (shape: unknown): unknown => {
       // module emission checks `isClassValue` (a toString probe) to decide
       // whether exports need the `__bc_callCompat` legacy-subclass wrapper,
       // and an arrow function would silently skip it.
-      const fn = (record.__classShape ? class {} : () => undefined) as unknown as Record<string, unknown>;
+      const fn = (record.__classShape ? class {} : () => undefined) as unknown as Record<
+        string,
+        unknown
+      >;
       for (const [k, v] of Object.entries(record)) {
         if (k !== "__fnShape" && k !== "__classShape") fn[k] = materializeShape(v);
       }
@@ -179,9 +190,18 @@ const run = async (job: BundleWorkerJob): Promise<BundleEntryResult> => {
 let __jobStarted = false;
 bcPost("[bw] worker eval");
 self.addEventListener("message", (event: MessageEvent) => {
-  if ((event.data as { ping?: boolean }).ping) { bcPost("[bw] ping received"); return; }
-  if ((event.data as { tiny?: number }).tiny) { bcPost("[bw] tiny received"); return; }
-  if (__jobStarted) { (self as unknown as Worker).postMessage({ ack: true }); return; }
+  if ((event.data as { ping?: boolean }).ping) {
+    bcPost("[bw] ping received");
+    return;
+  }
+  if ((event.data as { tiny?: number }).tiny) {
+    bcPost("[bw] tiny received");
+    return;
+  }
+  if (__jobStarted) {
+    (self as unknown as Worker).postMessage({ ack: true });
+    return;
+  }
   __jobStarted = true;
   bcPost("[bw] msg received keys:" + Object.keys(event.data || {}).length);
   (self as unknown as Worker).postMessage({ ack: true });
@@ -196,7 +216,10 @@ self.addEventListener("message", (event: MessageEvent) => {
         bcPost("[bw] run error: " + String(err && err.message ? err.message : error).slice(0, 200));
         (self as unknown as Worker).postMessage({
           ok: false,
-          error: String(err && err.message ? err.message : error) + "\n" + String(err && err.stack ? err.stack : "").slice(0, 500),
+          error:
+            String(err && err.message ? err.message : error) +
+            "\n" +
+            String(err && err.stack ? err.stack : "").slice(0, 500),
         });
       },
     );
