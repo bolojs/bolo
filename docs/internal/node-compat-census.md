@@ -138,3 +138,21 @@ patched-for-bolo runtime chain yet.
 Scoring note: rspack is currently 0% (FAIL) — the probe never reaches a
 passing feature. Once the worker chain is bridged it should convert to
 FEATURE-line partial scoring like pug.
+
+## 2026-12-03 parcel adversarial scan
+
+- `@parcel/css-wasm` no longer exists as such: parcel's css transformer was
+  donated and renamed **lightningcss** — which already passes in bolo through
+  the lightningcss-wasm self-initializing wrapper (#229). That entire slice
+  of parcel's value proposition is therefore already covered.
+- `@parcel/wasm` does not exist on npm; parcel core is a napi-rs Rust native
+  addon with no published wasm32-wasi binding. The official REPL
+  (repl.parceljs.org, discussion #4738) is a bespoke browser build of the
+  Rust workspace, not a consumable artifact — the same lane-C class as
+  rspack pre-`@rspack/browser`. Unlike rspack there is no upstream artifact
+  to bridge; support would mean building parcel's Rust workspace to
+  wasm32-wasi ourselves (upstream-contribution-scale work) or running the
+  native core through a relay — both documented as lanes, neither cheap.
+- Near-term honest scoring: parcel stays 0% FAIL with the reason documented
+  (no upstream wasm artifact), distinct from rspack which HAS an artifact
+  and now imports (partial once compilation unblocks).
