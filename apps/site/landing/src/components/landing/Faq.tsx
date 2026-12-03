@@ -24,9 +24,9 @@ export const Faq = () => (
   <section className="landing-sec" aria-labelledby="faq-title">
     <div className="site-wrap">
       <SectionHeading id="faq-title" title="Straight answers." />
-      <dl className="faq">
+      <dl className="landing-faq">
         {QA.map(({ q, a }) => (
-          <div className="faq-row" key={q}>
+          <div className="landing-faq-row" key={q}>
             <dt>{q}</dt>
             <dd>{a}</dd>
           </div>

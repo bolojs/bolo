@@ -130,14 +130,14 @@ export default function HeroDemo() {
   });
 
   return (
-    <div class="hero-shell" data-boot-state={state()}>
-      <section class="hero-pane" aria-label="Editor">
-        <header class="hero-pane-head">server.js</header>
+    <div class="landing-hero-shell" data-boot-state={state()}>
+      <section class="landing-hero-pane" aria-label="Editor">
+        <header class="landing-hero-pane-head">server.js</header>
         <div class="min-h-0 flex-1">
           <Editor value={source()} onChange={setSource} />
         </div>
       </section>
-      <section class="hero-pane hero-pane-term" aria-label="Terminal">
+      <section class="landing-hero-pane landing-hero-pane-term" aria-label="Terminal">
         <Terminal
           lines={lines()}
           disabled={state() !== "ready"}
@@ -148,12 +148,12 @@ export default function HeroDemo() {
           onInterrupt={() => current?.kill()}
         />
       </section>
-      <div class="hero-cmds">
+      <div class="landing-hero-cmds">
         <For each={COMMANDS}>
           {(cmd) => (
             <button
               type="button"
-              class="hero-cmd"
+              class="landing-hero-cmd"
               classList={{ "is-active": active() === cmd.line }}
               disabled={state() !== "ready"}
               onClick={() => press(cmd)}

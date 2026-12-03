@@ -1,6 +1,6 @@
 import { useState } from "react";
 import IconNodejs from "~icons/logos/nodejs-icon";
-import IconExpress from "~icons/logos/express";
+import IconExpress from "~icons/simple-icons/express";
 import IconNpm from "~icons/logos/npm";
 import IconTypescript from "~icons/logos/typescript-icon";
 
@@ -92,23 +92,23 @@ export const ExamplesGrid = () => {
 
   return (
     <>
-      <div className="filters" role="radiogroup" aria-label="Filter examples">
+      <div className="landing-filters" role="radiogroup" aria-label="Filter examples">
         {FILTERS.map((f) => (
           <button
             key={f.value}
             type="button"
             role="radio"
             aria-checked={filter === f.value}
-            className={filter === f.value ? "filter-chip is-on" : "filter-chip"}
+            className={filter === f.value ? "landing-filter-chip is-on" : "landing-filter-chip"}
             onClick={() => setFilter(f.value)}
           >
             {f.label}
           </button>
         ))}
       </div>
-      <div className="ecards">
+      <div className="landing-ecards">
         {visible.map((e) => (
-          <a key={e.title} className="ecard" href={`${e.href}/`}>
+          <a key={e.title} className="landing-ecard" href={`${e.href}/`}>
             <div className="snip">{e.snippet}</div>
             <div className="eb">
               <h3>

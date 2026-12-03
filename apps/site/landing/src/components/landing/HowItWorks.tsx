@@ -9,8 +9,8 @@ export interface HowItWorksProps {
 
 /** Static frame of the stage; the Astro page hydrates HowStage in place. */
 export const HowItWorksProof = ({ passing, total }: HowItWorksProps) => (
-  <div className="proof">
-    <div className="proof-num">
+  <div className="landing-proof">
+    <div className="landing-proof-num">
       {passing}
       <span>/{total}</span>
     </div>

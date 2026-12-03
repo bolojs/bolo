@@ -69,66 +69,66 @@ export const HowStage = ({ initialBeat = 2 }: HowStageProps) => {
   }, [manual]);
 
   return (
-    <div ref={root} className={`how${still ? " is-still" : ""}`} data-beat={beat}>
+    <div ref={root} className={`landing-how${still ? " is-still" : ""}`} data-beat={beat}>
       <div
-        className="how-stage"
+        className="landing-how-stage"
         role="img"
         aria-label="Your project files load into the browser tab, Node.js runs them there, and the server answers on a virtual localhost in the same tab."
       >
-        <div className="how-col how-c1" key={`c1-${beat === 1 ? tick : "x"}`}>
-          <div className="how-title">
-            <span className="how-n">1</span>Your project
+        <div className="landing-how-col landing-how-c1" key={`c1-${beat === 1 ? tick : "x"}`}>
+          <div className="landing-how-title">
+            <span className="landing-how-n">1</span>Your project
           </div>
-          <div className="how-chips">
+          <div className="landing-how-chips">
             {FILES.map((f) => (
-              <div className="how-chip" key={f.name}>
+              <div className="landing-how-chip" key={f.name}>
                 {f.name}
                 <small>{f.size}</small>
               </div>
             ))}
           </div>
         </div>
-        <div className="how-wire how-w1">
-          <div className="how-lit" />
-          <div className="how-pkt" key={`p1-${beat === 2 ? tick : "x"}`} />
+        <div className="landing-how-wire landing-how-w1">
+          <div className="landing-how-lit" />
+          <div className="landing-how-pkt" key={`p1-${beat === 2 ? tick : "x"}`} />
         </div>
-        <div className="how-col how-c2">
-          <div className="how-title">
-            <span className="how-n">2</span>
-            <BrandMark className="how-mark" />
+        <div className="landing-how-col landing-how-c2">
+          <div className="landing-how-title">
+            <span className="landing-how-n">2</span>
+            <BrandMark className="landing-how-mark" />
             Node.js in this tab
           </div>
-          <div className="how-apis">
+          <div className="landing-how-apis">
             {APIS.map((a) => (
-              <span className="how-api" key={a}>
+              <span className="landing-how-api" key={a}>
                 {a}
               </span>
             ))}
           </div>
-          <div className="how-proc">
+          <div className="landing-how-proc">
             <b>›</b> node server.js
           </div>
         </div>
-        <div className="how-wire how-w2">
-          <div className="how-lit" />
-          <div className="how-pkt" key={`p2-${beat === 3 ? tick : "x"}`} />
+        <div className="landing-how-wire landing-how-w2">
+          <div className="landing-how-lit" />
+          <div className="landing-how-pkt" key={`p2-${beat === 3 ? tick : "x"}`} />
         </div>
-        <div className="how-col how-c3">
-          <div className="how-title">
-            <span className="how-n">3</span>localhost:3000
+        <div className="landing-how-col landing-how-c3">
+          <div className="landing-how-title">
+            <span className="landing-how-n">3</span>localhost:3000
           </div>
-          <div className="how-resp">
-            <span className="how-wait">waiting for a request…</span>
+          <div className="landing-how-resp">
+            <span className="landing-how-wait">waiting for a request…</span>
             <b>hello from this tab</b>
             <small>200 · served from the tab</small>
           </div>
         </div>
       </div>
-      <div className="how-rail">
+      <div className="landing-how-rail">
         {BEATS.map((b) => (
           <button
             type="button"
-            className="how-beat"
+            className="landing-how-beat"
             key={`${b.beat}-${beat === b.beat ? tick : "x"}`}
             aria-pressed={beat === b.beat}
             onClick={() => go(b.beat)}

@@ -24,13 +24,13 @@ const total = entries.length;
 
 <SiteLayout title={title} description={description}>
   <div class="landing">
-    <section class="hero" aria-label="Introduction">
+    <section class="landing-hero site-wrap" aria-label="Introduction">
       <div>
         <h1>
           Run <HeroRoller client:visible /> <br />
           in this tab.
         </h1>
-        <p class="hero-copy">
+        <p class="landing-hero-copy">
           Run npm packages, scripts, and dev servers without a server or an account. Open source under Apache 2.0.
         </p>
         <div class="landing-actions">
@@ -42,7 +42,7 @@ const total = entries.length;
           </Button>
         </div>
       </div>
-      <div class="hero-demo">
+      <div class="landing-hero-demo">
         <HeroDemo client:only="solid-js" />
       </div>
     </section>
@@ -63,7 +63,7 @@ const total = entries.length;
 
     <section class="landing-sec">
       <div class="site-wrap">
-        <div class="coda">
+        <div class="landing-coda">
           <ClosingHeading />
           <div class="landing-actions">
             <RunLiveButton />

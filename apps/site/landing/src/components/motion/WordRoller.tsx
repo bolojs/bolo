@@ -40,15 +40,15 @@ export const WordRoller = ({ words, interval = 2400 }: WordRollerProps) => {
   }, [words.length, interval]);
 
   return (
-    <span className="roller">
+    <span className="landing-roller">
       <span className="sr-only">{words[0]?.label}</span>
       {words.map(({ label, Icon }, i) => (
         <span
           key={label}
-          className={cx("roller-word", i === index && "is-on", i === prev && "is-out")}
+          className={cx("landing-roller-word", i === index && "is-on", i === prev && "is-out")}
           aria-hidden="true"
         >
-          <Icon className="roller-icon" />
+          <Icon className="landing-roller-icon" />
           <b>{label}</b>
         </span>
       ))}

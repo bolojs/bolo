@@ -20,24 +20,24 @@ export const StartPaths = () => (
         title="From project to running in seconds."
         lead="Three ways in, depending on what you already have."
       />
-      <div className="paths">
-        <article className="path-card">
+      <div className="landing-paths">
+        <article className="landing-path-card">
           <IconTile>
             <IconFolderGit />
           </IconTile>
           <h3>Bring your project</h3>
           <p>Open the IDE and clone a public repository from its terminal. It installs and boots in the tab.</p>
-          <div className="path-foot">
+          <div className="landing-path-foot">
             <TextLink href="/ide/">Open the IDE</TextLink>
           </div>
         </article>
-        <article className="path-card">
+        <article className="landing-path-card">
           <IconTile>
             <IconPlay />
           </IconTile>
           <h3>Start from an example</h3>
           <p>Open one that already runs, then change it.</p>
-          <div className="path-runs">
+          <div className="landing-path-runs">
             {RUNS.map((r) => (
               <a key={r.cmd} href={r.href}>
                 <code>{r.cmd}</code>
@@ -46,14 +46,14 @@ export const StartPaths = () => (
             ))}
           </div>
         </article>
-        <article className="path-card">
+        <article className="landing-path-card">
           <IconTile>
             <IconCodeXml />
           </IconTile>
           <h3>Embed it in your product</h3>
           <p>The same runtime as this page, as a library for docs, IDEs and agent products.</p>
-          <div className="path-foot">
-            <code className="path-install">pnpm add @bolojs/runtime</code>
+          <div className="landing-path-foot">
+            <code className="landing-path-install">pnpm add @bolojs/runtime</code>
             <TextLink href="/docs/getting-started/">Embedding guide</TextLink>
           </div>
         </article>

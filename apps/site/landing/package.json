@@ -64,6 +64,7 @@
     "@astrojs/check": "^0.9.9",
     "@bolojs/next-server": "workspace:*",
     "@bolojs/vite-server": "workspace:*",
+    "@iconify-json/simple-icons": "^1.2.105",
     "@tailwindcss/vite": "^4.3.2",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",

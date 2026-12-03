@@ -243,7 +243,7 @@ export default function SandboxApp() {
           type="button"
           data-run-editor
           disabled={bootState() !== "ready"}
-          class="ml-auto rounded-md bg-[var(--accent)] px-2.5 py-1 text-[11.5px] font-medium leading-none text-[var(--color-ink)] transition-opacity hover:opacity-90 disabled:opacity-40"
+          class="ml-auto rounded-md bg-[var(--accent)] px-2.5 py-1 text-[11.5px] font-medium leading-none text-[var(--color-ground)] transition-opacity hover:opacity-90 disabled:opacity-40"
           onClick={runEditorFile}
         >
           Run
@@ -333,11 +333,11 @@ export default function SandboxApp() {
         </div>
 
         {/* Example command cards, styled like the hero. */}
-        <footer class="sandbox-cmds" aria-label="Example commands">
+        <footer class="landing-sandbox-cmds" aria-label="Example commands">
           {CHIPS.map((chip) => (
             <button
               type="button"
-              class="sandbox-cmd"
+              class="landing-sandbox-cmd"
               disabled={bootState() !== "ready"}
               title={chip.note}
               onClick={() => runChip(chip)}

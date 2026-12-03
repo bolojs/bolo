@@ -11,7 +11,7 @@ container.spawn("node", ["server.js"]);`;
 /** Embedding pitch with the four-line API. */
 export const EmbedSection = () => (
   <section className="landing-sec" aria-labelledby="embed-title">
-    <div className="site-wrap embed">
+    <div className="site-wrap landing-embed">
       <div>
         <h2 className="display-2" id="embed-title">
           Turn documentation into a runnable product.
