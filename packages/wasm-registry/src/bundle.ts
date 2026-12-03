@@ -1457,7 +1457,6 @@ const LIGHTNINGCSS_INIT_VIRTUAL_ID = "\0bolo:lightningcss-wasm-init";
 const LIGHTNINGCSS_WASM_BINARY_URL =
   "https://cdn.jsdelivr.net/npm/lightningcss-wasm@1.33.0/lightningcss_node.wasm";
 
-
 /**
  * `@rspack/browser` loads its WASI artifact with
  * `fetch(new URL('./rspack.wasm32-wasi.wasm', import.meta.url))` at module
@@ -1472,19 +1471,41 @@ const LIGHTNINGCSS_WASM_BINARY_URL =
  * the resolved module path, so version and layout always match the install)
  * wrapped in a same-runtime Blob. No CDN, no network, no version pinning.
  */
-const RSPACK_WASI_ENTRY = /node_modules\/\.pnpm\/[^/]*@rspack\+browser[^/]*\/node_modules\/@rspack\/browser\/dist\/rspack\.wasi-browser\.js$|node_modules\/@rspack\/browser\/dist\/rspack\.wasi-browser\.js$/;
-const RSPACK_WASM_URL_EXPR = /new URL\(['"]\.\/rspack\.wasm32-wasi\.wasm['"],\s*import\.meta\.url\)\.href/g;
+const RSPACK_WASI_ENTRY =
+  /node_modules\/\.pnpm\/[^/]*@rspack\+browser[^/]*\/node_modules\/@rspack\/browser\/dist\/rspack\.wasi-browser\.js$|node_modules\/@rspack\/browser\/dist\/rspack\.wasi-browser\.js$/;
+const RSPACK_WASM_URL_EXPR =
+  /new URL\(['"]\.\/rspack\.wasm32-wasi\.wasm['"],\s*import\.meta\.url\)\.href/g;
 
-const rspackWasmUrlPlugin: Plugin = {
+const rspackWasmUrlPlugin = (vfs: VfsBus): Plugin => ({
   name: "bolo-rspack-wasm-url",
-  transform(code, id) {
+  // resolveId/load rather than transform: transform-hook results provably
+  // reach the output in native rolldown but did not take effect through the
+  // in-container WASI bridge (measured 2026-12-03), while load-provided
+  // source demonstrably does — the lightningcss virtual-module precedent.
+  // Ordered before vfsPlugin so the patched source wins.
+  resolveId(id, importer) {
+    if (!id.endsWith("rspack.wasi-browser.js")) return null;
+    const importerDir = importer ? dirname(importer) : "/";
+    if (!(id.startsWith(".") || id.startsWith("/"))) return null;
+    const resolved = resolveFile(vfs, id.startsWith("/") ? id : joinPath(importerDir, id));
+    if (!resolved || !RSPACK_WASI_ENTRY.test(resolved)) return null;
+    // Return the real path un-prefixed: a \0-virtual id would corrupt
+    // dirname(importer) for every bare import inside the module, breaking
+    // downstream package resolution. Plugin order decides load() anyway.
+    return resolved;
+  },
+  load(id) {
     if (!RSPACK_WASI_ENTRY.test(id)) return null;
-    if (!RSPACK_WASM_URL_EXPR.test(code)) return null;
+    const realPath = id;
+    const code = vfs.hot.readFileSync(realPath, "utf8") as string;
+    if (typeof code !== "string" || !RSPACK_WASM_URL_EXPR.test(code)) return null;
     RSPACK_WASM_URL_EXPR.lastIndex = 0;
-    const wasmPath = id.replace(/rspack\.wasi-browser\.js$/, "rspack.wasm32-wasi.wasm");
+    const wasmPath = realPath.replace(/rspack\.wasi-browser\.js$/, "rspack.wasm32-wasi.wasm");
     const blobExpr =
       "(globalThis.RSPACK_WASM_URL || (() => {" +
-      " const bytes = __boloRspackReadFileSync(" + JSON.stringify(wasmPath) + ");" +
+      " const bytes = __boloRspackReadFileSync(" +
+      JSON.stringify(wasmPath) +
+      ");" +
       " return URL.createObjectURL(new Blob([bytes], { type: 'application/wasm' }));" +
       " })())";
     let rewritten = code.replace(RSPACK_WASM_URL_EXPR, blobExpr);
@@ -1494,17 +1515,34 @@ const rspackWasmUrlPlugin: Plugin = {
     // a harness-origin path that serves nothing. Blob-url the worker entry
     // from the vfs bytes too; classic workers may importScripts blob: URLs
     // from the same origin, and the bytes are the exact installed version.
-    const workerPath = id.replace(/rspack\.wasi-browser\.js$/, "wasi-worker-browser.mjs");
+    const workerPath = realPath.replace(/rspack\.wasi-browser\.js$/, "wasi-worker-browser.mjs");
     const workerBlobExpr =
-      "URL.createObjectURL(new Blob([__boloRspackReadFileSync(" + JSON.stringify(workerPath) + ", 'utf8')], { type: 'text/javascript' }))";
+      "URL.createObjectURL(new Blob([__boloRspackReadFileSync(" +
+      JSON.stringify(workerPath) +
+      ", 'utf8')], { type: 'text/javascript' }))";
     rewritten = rewritten.replace(
       /new URL\(['"]\.\/wasi-worker-browser\.mjs['"],\s*import\.meta\.url\)/g,
       workerBlobExpr,
     );
-    const prelude = "import { readFileSync as __boloRspackReadFileSync } from 'node:fs';\n";
-    return { code: prelude + rewritten, map: null };
+    // emnapi's wasi-thread manager detects Node (correctly — bolo emulates
+    // it) and then uses node-style worker refs on what are, in the browser
+    // build, DOM Worker instances: `worker.once(...)`, `worker.unref()`.
+    // Node semantics for these are trivially shimmed over the DOM event
+    // model; unpached this dies as `worker.once is not a function` inside
+    // ThreadManager.allocatePoolWorker.
+    const workerPatch = [
+      "if (typeof Worker === 'function' && !Worker.prototype.once) {",
+      " Worker.prototype.once = function(ev, fn) { const h = (e) => { this.removeEventListener(ev, h); fn(e); }; this.addEventListener(ev, h); return this; };",
+      " if (!Worker.prototype.on) Worker.prototype.on = function(ev, fn) { this.addEventListener(ev, fn); return this; };",
+      " if (!Worker.prototype.unref) Worker.prototype.unref = function() { return this; };",
+      " if (!Worker.prototype.ref) Worker.prototype.ref = function() { return this; };",
+      "}",
+    ].join("\n");
+    const prelude =
+      "import { readFileSync as __boloRspackReadFileSync } from 'node:fs';\n" + workerPatch + "\n";
+    return prelude + rewritten;
   },
-};
+});
 
 const nativeAddonVariantPlugin: Plugin = {
   name: "bolo-native-addon-variant",
@@ -1922,7 +1960,7 @@ export const bundleEntry = async (
         createRolldownBrowserAliasPlugin(() => {
           usesRolldownBrowser = true;
         }),
-        rspackWasmUrlPlugin,
+        rspackWasmUrlPlugin(vfs),
         nativeAddonVariantPlugin,
         jsrAliasPlugin(),
         vfsPlugin(vfs, warnings, options.cjsInterop, noteActivity),
