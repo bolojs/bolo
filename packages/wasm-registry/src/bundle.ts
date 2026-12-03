@@ -1232,9 +1232,10 @@ const memoizeVfsHot = (vfs: VfsBus): VfsBus => {
   return { hot } as VfsBus;
 };
 
-const vfsPlugin = (vfs: VfsBus, warnings?: string[], cjsInterop?: "native" | "convert"): Plugin => ({
+const vfsPlugin = (vfs: VfsBus, warnings?: string[], cjsInterop?: "native" | "convert", onActivity?: () => void): Plugin => ({
   name: "bolo-vfs",
   async resolveId(id, importer, options) {
+    onActivity?.();
     const importerDir = importer ? dirname(importer) : "/";
 
     // Wrap resolved ESM files that lack a default export — except files
@@ -1292,6 +1293,7 @@ const vfsPlugin = (vfs: VfsBus, warnings?: string[], cjsInterop?: "native" | "co
     return finish(resolved);
   },
   async load(id) {
+    onActivity?.();
     if (id.startsWith("bolo-empty-stub:")) {
       return { code: "export default {};", map: null };
     }
@@ -1890,71 +1892,116 @@ export const bundleEntry = async (
   entry: string,
   options: BundleEntryOptions,
 ): Promise<BundleEntryResult> => {
-  const rolldownMod = await getRolldown();
-  const rolldown = rolldownMod.rolldown;
-
   const warnings: string[] = [];
   let usesRolldownBrowser = false;
 
   // One memoized VFS view for the whole build — see memoizeVfsHot.
   const vfs = memoizeVfsHot(options.vfs);
-  const bundle = await rolldown({
-    input: entry,
-    cwd: options.cwd ?? "/",
-    treeshake: false,
-    plugins: [
-      createRolldownBrowserAliasPlugin(() => {
-        usesRolldownBrowser = true;
-      }),
-      nativeAddonVariantPlugin,
-      jsrAliasPlugin(),
-      vfsPlugin(vfs, warnings, options.cjsInterop),
-      nodeAliasPlugin(options.getShim, warnings),
-      esmShFallbackPlugin(vfs, warnings),
-    ],
-    transform: {
-      define: {
-        "process.env.NODE_ENV": JSON.stringify("development"),
-        "process.browser": "true",
-        // Free references to the timer globals resolve to the banner's injected
-        // bindings. They are renamed (and only unbound references rewritten) so a
-        // program's own top-level `const { setTimeout } = ...` cannot collide.
-        ...Object.fromEntries(TIMER_GLOBALS.map((n) => [n, `__bc_${n}`])),
-        // Same trick for the injected Node globals — a bundled module that
-        // declares its own `Buffer`/`process`/`console` binding is untouched
-        // (define only rewrites unbound references), and the banner never
-        // claims the well-known name, so no redeclare error is possible.
-        process: "__bc_process",
-        Buffer: "__bc_Buffer",
-        global: "__bc_global",
-        console: "__bc_console",
+  const activityListeners: Array<() => void> = [];
+  const noteActivity = () => { for (const fn of activityListeners) fn(); };
+  const runAttempt = async () => {
+    const rolldown = (await getRolldown()).rolldown;
+    const bundle = await rolldown({
+      input: entry,
+      cwd: options.cwd ?? "/",
+      treeshake: false,
+      plugins: [
+        createRolldownBrowserAliasPlugin(() => {
+          usesRolldownBrowser = true;
+        }),
+        nativeAddonVariantPlugin,
+        jsrAliasPlugin(),
+        vfsPlugin(vfs, warnings, options.cjsInterop, noteActivity),
+        nodeAliasPlugin(options.getShim, warnings),
+        esmShFallbackPlugin(vfs, warnings),
+      ],
+      transform: {
+        define: {
+          "process.env.NODE_ENV": JSON.stringify("development"),
+          "process.browser": "true",
+          // Free references to the timer globals resolve to the banner's injected
+          // bindings. They are renamed (and only unbound references rewritten) so a
+          // program's own top-level `const { setTimeout } = ...` cannot collide.
+          ...Object.fromEntries(TIMER_GLOBALS.map((n) => [n, `__bc_${n}`])),
+          // Same trick for the injected Node globals — a bundled module that
+          // declares its own `Buffer`/`process`/`console` binding is untouched
+          // (define only rewrites unbound references), and the banner never
+          // claims the well-known name, so no redeclare error is possible.
+          process: "__bc_process",
+          Buffer: "__bc_Buffer",
+          global: "__bc_global",
+          console: "__bc_console",
+        },
       },
-    },
-    onLog(level, log, _logger) {
-      if (level !== "warn") return;
-      // Rolldown's EVAL warning ("Use of direct eval") fires for Node core
-      // tests that legitimately probe eval scoping; the bundle still runs —
-      // eval executes in the bundle's function scope, which is the same
-      // limitation indirect eval has always had here. Don't surface it as a
-      // build warning or compat runs fail on an informational notice.
-      const message = String(log);
-      if (message.includes("[EVAL]")) return;
-      warnings.push(message);
-    },
-  });
+      onLog(level, log, _logger) {
+        if (level !== "warn") return;
+        // Rolldown's EVAL warning ("Use of direct eval") fires for Node core
+        // tests that legitimately probe eval scoping; the bundle still runs —
+        // eval executes in the bundle's function scope, which is the same
+        // limitation indirect eval has always had here. Don't surface it as a
+        // build warning or compat runs fail on an informational notice.
+        const message = String(log);
+        if (message.includes("[EVAL]")) return;
+        warnings.push(message);
+      },
+    });
 
-  const result = await bundle.generate({
-    format: "es",
-    banner: GLOBALS_BANNER,
-    // The bundle executes from a single data:/blob: URL — relative chunk
-    // imports (dynamic import() splitting) would be unresolvable.
-    inlineDynamicImports: true,
-    // A hidden source map: not linked from the bundle (no `//# sourceMappingURL`
-    // comment), but returned to the caller so a host can resolve stack frames
-    // back to the original modules. `sourcesContent` carries the original
-    // module texts, so the map is self-contained.
-    sourcemap: "hidden",
-  });
+    const result = await bundle.generate({
+      format: "es",
+      banner: GLOBALS_BANNER,
+      // The bundle executes from a single data:/blob: URL — relative chunk
+      // imports (dynamic import() splitting) would be unresolvable.
+      inlineDynamicImports: true,
+      // A hidden source map: not linked from the bundle (no `//# sourceMappingURL`
+      // comment), but returned to the caller so a host can resolve stack frames
+      // back to the original modules. `sourcesContent` carries the original
+      // module texts, so the map is self-contained.
+      sourcemap: "hidden",
+    });
+    return { bundle, result };
+
+  };
+
+  // Wedge mitigation: the browser bundling pipeline intermittently freezes
+  // mid-resolution with zero further activity (the lost-wake class documented
+  // in docs/internal/vite-build-handoff.md). Detect it via vfs-hook activity:
+  // any resolveId/load resets the watchdog; no activity for 12s after at
+  // least 20s elapsed means wedged. Abandon the attempt and retry once with a
+  // fresh rolldown module instance — the abandonment leaks one wasm instance,
+  // which is why retries are capped.
+  const attemptWithWatchdog = async (): Promise<{ bundle: unknown; result: unknown } | null> => {
+    let lastActivity = Date.now();
+    let elapsed0 = Date.now();
+    activityListeners.push(() => { lastActivity = Date.now(); });
+    const inner = runAttempt() as Promise<{ bundle: unknown; result: unknown }>;
+    try {
+      return await new Promise((resolve) => {
+        inner.then((v) => resolve(v), () => resolve(null));
+        const iv = setInterval(() => {
+          const idle = Date.now() - lastActivity;
+          const total = Date.now() - elapsed0;
+          if (idle > 12000 && total > 20000) {
+            clearInterval(iv);
+            resolve(null);
+          }
+        }, 2000);
+        inner.finally(() => clearInterval(iv));
+      });
+    } finally {
+      activityListeners.pop();
+    }
+  };
+
+  let wedged = false;
+  let attemptOut = await attemptWithWatchdog();
+  if (!attemptOut) {
+    wedged = true;
+    resetBundler();
+    attemptOut = await attemptWithWatchdog();
+  }
+  if (!attemptOut) throw new Error("bundling wedged and retry failed");
+  if (wedged) warnings.push("bundling wedged once; recovered via retry");
+  const { bundle, result } = attemptOut as { bundle: unknown; result: { output: Array<{ type: string; code?: string; map?: unknown }> } };
 
   const chunk = result.output.find((o) => o.type === "chunk");
   if (!chunk) throw new Error(`rolldown produced no output for entry "${entry}"`);
