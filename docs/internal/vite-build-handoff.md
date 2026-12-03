@@ -242,16 +242,40 @@ bisection in this session established:
    Fix: `patches/@rolldown__browser@1.3.4.patch` (branch
    `fix/rolldown-134-async-pool`).
 
-### Open questions for the next lane
+### Instrumented findings (2026-12-03, beacons + RSS/CPU watch)
 
-- Whether the 1.3.4 patch fully eliminates the svelte wedge or merely converts
-  it into slow-but-finite single-threaded bundling (measure per-module progress
-  with the `[bc] modules-loaded` console beacons — console output from the
-  bundling context DOES reach Playwright `page.on('console')`).
-- With the pool disabled, large-graph bundling is single-threaded; if cold
-  bundling of the vite+svelte chain legitimately exceeds minutes, the next lever
-  is the fs bridge: batch-prefetch host files into the rolldown memfs instead of
-  per-file copy-on-read RPC round trips, and memoize negative stat lookups.
-- The `@rolldown/browser-vite` alias (in-container upstream vite) and the
-  registry's own bundler now both need the patch — ideally derive the binding
-  version from vite's rolldown range automatically (still manual).
+With per-module console beacons (`console` output from the bundling context
+reaches Playwright `page.on('console')`) plus per-renderer RSS/CPU sampling:
+
+- Module loading is fast and NOT the problem: 875 modules load in ~0.6s.
+  The freeze always happens AFTER the vfsPlugin load phase, inside rolldown's
+  rust-side transform/link/render work.
+- The freeze point is NONDETERMINISTIC across runs (475, 600, 875-900 modules
+  before silence) and the renderer sits at constant RSS with **zero CPU** for
+  the full timeout — the WASI worker DIES silently; it is neither slow nor
+  live-locked.
+- RSS plateaus around the wasm shared-memory commitment (~1GB initial, growing
+  toward a ceiling near 2.6GB total renderer RSS in some runs) and releases the
+  moment the timeout tears the build down.
+- Ruled out experimentally: treeshake on/off (same wedge), hidden sourcemap
+  on/off (same wedge), probe content trivially large vs real svelte chain
+  (intermittent either way).
+- **Upstream `@rolldown/browser@1.3.4` (patched, pool disabled) bundles the
+  actual minified single-line svelte/compiler module fine in a plain page
+  worker** — and the same content also passed unpatched (pool size 4). The
+  worker death is specific to bolo's execution context, not rolldown itself.
+
+### Leading theory for the next lane
+
+Silent worker death with nondeterministic timing in bolo's nested-worker
+context (page → RuntimeWorker → napi pool/wasi workers). Prime suspects, in
+order: (1) nested worker construction or import.meta.url-derived worker URLs
+failing intermittently deep in the nesting chain; (2) wasm memory growth of the
+shared memory failing once other agents hold it (grow is fragile for shared
+memories), aborting rustland; (3) renderer worker-memory cap in headless
+Chrome. Next-lane entry points: capture browser-process stderr/crash logs
+(`--enable-logging=stderr` + worker error events) to actually see the death;
+retry with `initial` shared memory raised so no growth is needed; test whether
+the wedge reproduces with the bundler driven from a top-level page worker
+instead of the RuntimeWorker nesting.
+
