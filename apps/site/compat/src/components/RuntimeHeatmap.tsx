@@ -35,6 +35,13 @@ const SHORT_LABEL: Record<string, string> = {
   almostnode: "almostnode",
 };
 
+/** One source link per runtime section, restored from the old ParityLayer. */
+const SOURCE_LINKS: Record<string, { href: string; label: string }> = {
+  bolo: { href: "https://bolojs.dev/docs/compat/", label: "docs" },
+  webcontainer: { href: "https://webcontainers.io/api", label: "WebContainers API" },
+  almostnode: { href: "https://www.npmjs.com/package/almostnode", label: "npm" },
+};
+
 /**
  * "Other runtimes" view: the same micro-heatmap language as the bolo
  * package grid, one section per runtime, one cell per parity probe.
@@ -46,6 +53,7 @@ export const RuntimeHeatmap = ({ columns, rows }: RuntimeHeatmapProps) => {
     <div className="heat-calendar runtime-heatmap" aria-label="Runtime parity status grid">
       {runtimes.map((runtime) => {
         const label = SHORT_LABEL[runtime.key] ?? runtime.label;
+        const source = SOURCE_LINKS[runtime.key];
         const pass = rows.filter((r) => r.cells[runtime.key]?.status === "pass").length;
         return (
           <section key={runtime.key} className="heat-calendar-category" data-runtime={runtime.key}>
@@ -55,6 +63,16 @@ export const RuntimeHeatmap = ({ columns, rows }: RuntimeHeatmapProps) => {
                 {pass}/{rows.length} supported
               </span>
               {runtime.version && <span className="heat-calendar-version">{runtime.version}</span>}
+              {source && (
+                <a
+                  className="heat-calendar-link"
+                  href={source.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {source.label}
+                </a>
+              )}
             </h3>
             <div className="heat-calendar-grid">
               {rows.map((probe) => {

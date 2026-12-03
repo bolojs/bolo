@@ -1854,6 +1854,13 @@ body {
 
 /* runtime parity heatmap ("other runtimes" view) reuses .heat-calendar-* */
 
+.runtime-heatmap .heat-calendar-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.5rem;
+}
+
 .runtime-probe-desc {
   color: var(--muted);
   font-size: 0.8125rem;
@@ -1884,4 +1891,20 @@ body {
   letter-spacing: normal;
   color: var(--muted);
   font-family: var(--font-mono);
+}
+
+.heat-calendar-link {
+  margin-left: auto;
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--muted);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.heat-calendar-link:hover {
+  color: var(--fg);
+  text-decoration: underline;
 }
