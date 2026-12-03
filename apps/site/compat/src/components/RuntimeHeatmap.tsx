@@ -51,7 +51,7 @@ export const RuntimeHeatmap = ({ columns, rows }: RuntimeHeatmapProps) => {
 
   return (
     <div className="heat-calendar runtime-heatmap" aria-label="Runtime parity status grid">
-      {runtimes.map((runtime) => {
+      {runtimes.map((runtime, ri) => {
         const label = SHORT_LABEL[runtime.key] ?? runtime.label;
         const source = SOURCE_LINKS[runtime.key];
         const pass = rows.filter((r) => r.cells[runtime.key]?.status === "pass").length;
@@ -75,7 +75,7 @@ export const RuntimeHeatmap = ({ columns, rows }: RuntimeHeatmapProps) => {
               )}
             </h3>
             <div className="heat-calendar-grid">
-              {rows.map((probe) => {
+              {rows.map((probe, pi) => {
                 const cell = probe.cells[runtime.key];
                 const status = cell?.status ?? "none";
                 const ariaLabel = `${probe.id} ${probe.name} — ${label}: ${statusLabel(status)}`;
@@ -107,6 +107,7 @@ export const RuntimeHeatmap = ({ columns, rows }: RuntimeHeatmapProps) => {
                       className="heat-calendar-cell"
                       style={{
                         backgroundColor: STATUS_COLOR[status] ?? STATUS_COLOR.unknown,
+                        animationDelay: `${Math.min((ri * rows.length + pi) * 4, 200)}ms`,
                       }}
                     />
                   </StatusHoverCard>
