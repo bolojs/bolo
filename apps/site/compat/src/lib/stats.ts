@@ -1,7 +1,7 @@
 import data from "../data/packages.json";
 import latestData from "../data/latest.json";
 import parityData from "../data/parity.json";
-import type { LatestMap } from "./latest";
+import { latestEntryFor, type LatestMap } from "./latest";
 
 // ponytail: packages.json cells are inferred as a literal-keyed object, but
 // col.key is a runtime string keyed off the same columns — cast to a record.
@@ -18,23 +18,20 @@ export interface CategorySummary {
 
 const measuredColumns = data.columns.filter((col) => col.measured);
 
-function isSupported(status: string | undefined): boolean {
-  return status === "pass" || status === "partial";
-}
-
+// The headline counts one check per row from latest.json — the same source
+// the heatmap ratios and the listing table read — not per-cell statuses
+// from packages.json, which measure a different thing.
 export function getHeadlineStat() {
-  const total = data.rows.length * measuredColumns.length;
+  const latest = latestData as LatestMap;
+  const total = data.rows.length;
   let supported = 0;
   for (const row of data.rows) {
-    for (const col of measuredColumns) {
-      if (isSupported((row.cells as CellMap)[col.key]?.status)) supported += 1;
-    }
+    if (latestEntryFor(latest, row)?.status === "pass") supported += 1;
   }
   return {
     supported,
     total,
     percent: total === 0 ? 0 : Math.round((supported / total) * 100),
-    columns: measuredColumns.map((c) => c.label),
   };
 }
 
