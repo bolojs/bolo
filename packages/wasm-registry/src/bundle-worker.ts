@@ -60,7 +60,7 @@ const bcPost = (m: string) => {
 import { bundleEntry, type BundleEntryResult } from "./bundle.js";
 
 /** Minimal sync vfs backed by a flat path→contents snapshot. */
-const snapshotVfs = (files: Record<string, string>, dirs: string[]) => {
+const snapshotVfs = (files: Record<string, string | Uint8Array>, dirs: string[]) => {
   const dirSet = new Set(dirs);
   const fileSet = new Set(Object.keys(files));
   const norm = (p: string) => {
@@ -151,7 +151,7 @@ export interface BundleWorkerJob {
   entry: string;
   cwd: string;
   cjsInterop?: "native" | "convert";
-  files: Record<string, string>;
+  files: Record<string, string | Uint8Array>;
   dirs: string[];
   shimShapes: Record<string, unknown>;
   preferLocalBundler?: boolean;
@@ -188,6 +188,25 @@ const run = async (job: BundleWorkerJob): Promise<BundleEntryResult> => {
 };
 
 let __jobStarted = false;
+let __pendingMeta: Omit<BundleWorkerJob, "files"> | null = null;
+
+// Inverse of the host-side packing: index JSON header then utf8 payload slices.
+const unpackFiles = (packed: ArrayBuffer): Record<string, string | Uint8Array> => {
+  const view = new Uint8Array(packed);
+  const indexLen = new DataView(packed).getUint32(0, true);
+  const decoder = new TextDecoder();
+  const index = JSON.parse(decoder.decode(view.subarray(4, 4 + indexLen))) as Record<
+    string,
+    [number, number, number?]
+  >;
+  const base = 4 + indexLen;
+  const files: Record<string, string | Uint8Array> = {};
+  for (const [path, [offset, length, binary]] of Object.entries(index)) {
+    const slice = view.subarray(base + offset, base + offset + length);
+    files[path] = binary ? new Uint8Array(slice) : decoder.decode(slice);
+  }
+  return files;
+};
 bcPost("[bw] worker eval");
 self.addEventListener("message", (event: MessageEvent) => {
   if ((event.data as { ping?: boolean }).ping) {
@@ -198,6 +217,42 @@ self.addEventListener("message", (event: MessageEvent) => {
     bcPost("[bw] tiny received");
     return;
   }
+  const data = event.data as Record<string, unknown>;
+  // Chunked transfer protocol: large trees exceed structured-clone memory
+  // limits in a single message, so the host posts metadata first and file
+  // contents in bounded chunks. A fresh meta resets accumulation, which makes
+  // host reposts idempotent under FIFO ordering.
+  if (data.meta) {
+    __pendingMeta = data.meta as Omit<BundleWorkerJob, "files">;
+    bcPost("[bw] meta received");
+    return;
+  }
+  if (data.packed instanceof ArrayBuffer) {
+    if (!__pendingMeta) return;
+    if (__jobStarted) {
+      (self as unknown as Worker).postMessage({ ack: true });
+      return;
+    }
+    __jobStarted = true;
+    const files = unpackFiles(data.packed);
+    bcPost("[bw] job assembled " + Object.keys(files).length + " files");
+    (self as unknown as Worker).postMessage({ ack: true });
+    const job = { ...__pendingMeta, files } as BundleWorkerJob;
+    startJob(job);
+    return;
+  }
+  // Legacy unchunked single-message job (small payloads / direct posts).
+  if (typeof data.entry === "string" && data.files) {
+    if (__jobStarted) {
+      (self as unknown as Worker).postMessage({ ack: true });
+      return;
+    }
+    __jobStarted = true;
+    bcPost("[bw] job received direct");
+    (self as unknown as Worker).postMessage({ ack: true });
+    startJob(event.data as BundleWorkerJob);
+    return;
+  }
   if (__jobStarted) {
     (self as unknown as Worker).postMessage({ ack: true });
     return;
@@ -206,6 +261,10 @@ self.addEventListener("message", (event: MessageEvent) => {
   bcPost("[bw] msg received keys:" + Object.keys(event.data || {}).length);
   (self as unknown as Worker).postMessage({ ack: true });
   const job = event.data as BundleWorkerJob;
+  startJob(job);
+});
+
+function startJob(job: BundleWorkerJob) {
   try {
     run(job).then(
       (result) => {
@@ -227,7 +286,7 @@ self.addEventListener("message", (event: MessageEvent) => {
     bcPost("[bw] sync error: " + String(syncErr).slice(0, 200));
     (self as unknown as Worker).postMessage({ ok: false, error: "sync: " + String(syncErr) });
   }
-});
+}
 
 // Handshake: module-worker message queuing is unreliable in practice,
 // so the host waits for this signal before posting the job.
