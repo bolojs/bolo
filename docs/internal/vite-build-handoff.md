@@ -311,3 +311,34 @@ instead of the RuntimeWorker nesting.
   Fix: `require-corp` everywhere (validated zero blocked subresources across
   all catalog surfaces in both engines). WebKit then runs `node index.js`
   to completion.
+
+## 2026-12-03 — wedge root-cause candidate: napi condvar Atomics.wait on main thread
+
+Evidence chain, strongest to weakest:
+
+1. Compat matrix run died with `Uncaught RuntimeError: Atomics.wait cannot be
+   called in this context` thrown from `emnapi-core.js` **in the harness page**
+   (vite-served, main thread). The same throw is documented in
+   `shell-service.ts` (`BUNDLE_TIMEOUT_MS` comment) as leaving the napi promise
+   **unsettled forever** — the exact wedge signature.
+2. `@napi-rs/wasm-runtime` inconsistency: the async-work mutex lock is
+   main-thread-aware (busy-spins), but the async-work condvar `wait()` calls
+   `Atomics.wait` unconditionally — throws on browser main. TSFN condvar is
+   guarded by its caller (returns 21); AWMT is not. Upstream bug, upstreamable.
+3. Nondeterminism explained: whether the async-work scheduling path executes
+   on the main-thread napi instance vs a pool worker is timing-dependent.
+
+Fix shipped in PR #238: spin on the shared cell when on browser main instead
+of `Atomics.wait` (signaler runs in a pool worker, so the spin terminates;
+worst case burns CPU visibly instead of wedging silently). Patched both
+installed versions: `@napi-rs/wasm-runtime` 1.2.6 and 1.2.7, all peer instances.
+
+Validation: 12-run fastify wedge battery (fastify previously wedged
+intermittently). Rates to be recorded here after the battery completes.
+Note the patch cannot make things *worse* in the failure case: the pre-patch
+behavior on that path was a guaranteed unsettled promise.
+
+Also corrected: earlier sections of this doc claimed measurements ran "with
+the napi async pool ACTIVE (pool=4)" — disproven later; the live path always
+used the patched copy. Treat those measurements as pool-patched-state-unknown.
+
