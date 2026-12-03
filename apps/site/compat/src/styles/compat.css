@@ -17,7 +17,16 @@ body {
 }
 
 .compat-page {
-  padding-block: 2rem;
+  padding-block: 0;
+}
+
+.compat-hero {
+  padding-top: 130px;
+  padding-bottom: 2.5rem;
+}
+
+.compat-hero.bento {
+  padding: 130px 1px 2.5rem;
 }
 
 .eyebrow {
@@ -32,10 +41,9 @@ body {
 }
 
 .compat-hero.bento h1 {
-  font-size: clamp(2.5rem, 6vw, 4rem);
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  text-transform: uppercase;
+  font-size: clamp(2.75rem, 4.7vw, 3.5rem);
+  font-weight: 560;
+  letter-spacing: -0.045em;
   line-height: 1;
   margin-bottom: 0.75rem;
 }
@@ -1835,6 +1843,7 @@ body {
 
 .compat-layers {
   margin-top: 1.25rem;
+  padding-bottom: 3rem;
 }
 
 .compat-layers .segmented {
@@ -1863,11 +1872,31 @@ body {
   font-size: 0.875rem;
 }
 
+.parity-layer-grid th,
+.parity-layer-grid td {
+  border-bottom: 1px solid var(--border);
+}
+
 .parity-layer-grid thead th {
   text-align: left;
   padding: 0.5rem 0.75rem;
   border-bottom: 1px solid var(--border);
   vertical-align: bottom;
+}
+
+/* bolo column visually narrower than the compared runtimes */
+.parity-layer-grid thead th[data-runtime],
+.parity-layer-grid td[data-runtime] {
+  width: 17rem;
+}
+
+.parity-layer-grid thead th[data-runtime='bolo'],
+.parity-layer-grid td[data-runtime='bolo'] {
+  width: 8rem;
+}
+
+.parity-layer-grid thead th {
+  border-bottom: 0;
 }
 
 .parity-layer-col-name {

@@ -49,6 +49,7 @@ const listingRows = rows.map((r) => ({
   </header>
 
   <CompatLayers
+    id="compat-grid"
     client:visible
     categories={categories}
     rows={rows}
@@ -58,36 +59,5 @@ const listingRows = rows.map((r) => ({
     generatedAt={parity.meta.generatedAt}
   />
 
-  <div class="compat-main" id="compat-grid">
-    <div class="compat-legend" role="list" aria-label="Status legend">
-      <span class="legend-item" role="listitem">
-        <span class="legend-swatch" style="background:var(--status-pass)" aria-hidden="true" /> pass
-      </span>
-      <span class="legend-item" role="listitem">
-        <span class="legend-swatch" style="background:var(--status-partial)" aria-hidden="true" /> partial — works, but
-        deviates
-      </span>
-      <span class="legend-item" role="listitem">
-        <span class="legend-swatch" style="background:var(--status-fail)" aria-hidden="true" /> fail
-      </span>
-      <span class="legend-item" role="listitem">
-        <span class="legend-swatch" style="background:var(--status-unsupported)" aria-hidden="true" /> unsupported — won't
-        work in the browser
-      </span>
-      <span class="legend-item" role="listitem">
-        <span class="legend-swatch" style="background:var(--status-unknown)" aria-hidden="true" /> not measured
-      </span>
-    </div>
-    <div class="bezel-outer">
-      <div class="grid-wrapper">
-        <HeatCalendar
-          client:visible
-          categories={categories}
-          rows={rows}
-          latest={latest}
-        />
-      </div>
-    </div>
-  </div>
   <SearchCommand client:visible rows={listingRows} latest={latest} />
 </CompatLayout>

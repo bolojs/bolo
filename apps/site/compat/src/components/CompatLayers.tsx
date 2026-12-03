@@ -9,6 +9,7 @@ type CompatLayersProps = React.ComponentProps<typeof HeatCalendar> &
   Omit<React.ComponentProps<typeof ParityLayer>, "rows" | "columns"> & {
     parityColumns: React.ComponentProps<typeof ParityLayer>["columns"];
     parityRows: React.ComponentProps<typeof ParityLayer>["rows"];
+    id?: string;
   };
 
 /**
@@ -16,6 +17,7 @@ type CompatLayersProps = React.ComponentProps<typeof HeatCalendar> &
  * the runtime parity tile grid (ParityLayer) share one visual language.
  */
 export const CompatLayers = ({
+  id,
   categories,
   rows,
   latest,
@@ -26,7 +28,7 @@ export const CompatLayers = ({
   const [layer, setLayer] = useState<Layer>("packages");
 
   return (
-    <div className="compat-layers">
+    <div className="compat-layers" id={id}>
       <Segmented<Layer>
         label="Comparison layer"
         value={layer}

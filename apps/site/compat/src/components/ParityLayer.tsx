@@ -77,7 +77,7 @@ export const ParityLayer = ({ columns, rows, generatedAt }: ParityLayerProps) =>
               {runtimeKeys.map((key) => {
                 const src = SOURCE_LINKS[key];
                 return (
-                  <th key={key} scope="col">
+                  <th key={key} scope="col" data-runtime={key}>
                     <span className="parity-layer-col-name">{SHORT_LABEL[key] ?? key}</span>
                     <span className="parity-layer-col-version">{byKey[key]?.version}</span>
                     {src && (
@@ -101,7 +101,7 @@ export const ParityLayer = ({ columns, rows, generatedAt }: ParityLayerProps) =>
                   const cell = row.cells[key];
                   if (!cell) {
                     return (
-                      <td key={key} className="parity-layer-cell" data-status="none">
+                      <td key={key} className="parity-layer-cell" data-runtime={key} data-status="none">
                         <span className="visually-hidden">not measured</span>
                       </td>
                     );
@@ -110,6 +110,7 @@ export const ParityLayer = ({ columns, rows, generatedAt }: ParityLayerProps) =>
                     <td
                       key={key}
                       className="parity-layer-cell"
+                      data-runtime={key}
                       data-status={cell.status}
                       title={`${SHORT_LABEL[key]}: ${statusLabel(cell.status)}${cell.note ? ` — ${cell.note}` : ""}`}
                     >
