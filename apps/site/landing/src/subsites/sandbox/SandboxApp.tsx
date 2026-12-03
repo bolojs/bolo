@@ -340,6 +340,7 @@ export default function SandboxApp() {
               class="landing-sandbox-cmd"
               disabled={bootState() !== "ready"}
               title={chip.note}
+              aria-label={chip.label}
               onClick={() => runChip(chip)}
             >
               <span>{chip.label}</span>
