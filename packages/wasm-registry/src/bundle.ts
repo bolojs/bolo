@@ -979,6 +979,114 @@ const maybeWrapNamespaceDefault = (vfs: VfsBus, file: string): string => {
  *
  * Returns `undefined` when the file cannot be converted safely.
  */
+
+/**
+ * Extracts the depth-1 keys of an object literal assigned wholesale to
+ * `module.exports` (`module.exports = { a, b: fn, "c": x }` — the dominant
+ * CJS export shape; property-expr, semver internals, most small utils).
+ * The `exports.x =` regex misses them entirely, so `import { a }` fails
+ * rolldown's static analysis with MISSING_EXPORT even though Node's
+ * cjs-module-lexer detects the same keys.
+ *
+ * A small depth-tracking scan: strings, template literals and line/block
+ * comments are skipped so braces/commas inside them do not corrupt the
+ * depth count. Only keys at exactly depth 1 count; spread elements and
+ * computed keys are skipped (they cannot be named statically, matching
+ * cjs-module-lexer). Shorthand methods (`foo() {}`) are exported too.
+ */
+const extractObjectLiteralKeys = (source: string, literalStart: number) => {
+  const keys = [];
+  let i = literalStart;
+  let depth = 0;
+  const n = source.length;
+  // At depth 1: after `{` or `,` we expect a key (expectKey); after the
+  // key's colon we are in a value until the next depth-1 comma.
+  let expectKey = false;
+  const isIdStart = (c: number) =>
+    (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c === 95 || c === 36;
+  const isIdChar = (c: number) => isIdStart(c) || (c >= 48 && c <= 57);
+  while (i < n) {
+    const ch = source[i];
+    if (ch === '"' || ch === "'" || ch === "`") {
+      const quote = ch;
+      const strStart = i;
+      i++;
+      while (i < n && source[i] !== quote) {
+        if (source[i] === "\\") i++;
+        i++;
+      }
+      if (depth === 1 && expectKey) {
+        let j = i + 1;
+        while (j < n && /\s/.test(source[j])) j++;
+        if (source[j] === ":") {
+          keys.push(source.slice(strStart + 1, i));
+          expectKey = false;
+        }
+      }
+      i++;
+      continue;
+    }
+    if (ch === "/" && source[i + 1] === "/") {
+      while (i < n && source[i] !== "\n") i++;
+      continue;
+    }
+    if (ch === "/" && source[i + 1] === "*") {
+      i += 2;
+      while (i < n && !(source[i] === "*" && source[i + 1] === "/")) i++;
+      i += 2;
+      continue;
+    }
+    if (ch === "{" || ch === "[" || ch === "(") {
+      if (depth === 0 && ch === "{") expectKey = true;
+      depth++;
+      i++;
+      continue;
+    }
+    if (ch === "}" || ch === "]" || ch === ")") {
+      depth--;
+      if (depth === 0) return keys;
+      i++;
+      continue;
+    }
+    if (depth === 1 && expectKey) {
+      const cc = source.charCodeAt(i);
+      if (isIdStart(cc)) {
+        let j = i;
+        while (j < n && isIdChar(source.charCodeAt(j))) j++;
+        const word = source.slice(i, j);
+        let k = j;
+        while (k < n && /\s/.test(source[k])) k++;
+        const next = source[k];
+        if (next === ":") {
+          keys.push(word);
+          expectKey = false;
+          i = k;
+          continue;
+        }
+        if (next === "," || next === "}") {
+          // shorthand property — the word is the key, and the value ends here.
+          keys.push(word);
+          i = k;
+          continue; // keep expectKey: the comma re-enters key position
+        }
+        // method shorthand (`foo() {}`) or computed — capture as export too:
+        // cjs-module-lexer reports shorthand methods as named exports.
+        if (next === "(") {
+          keys.push(word);
+          expectKey = false;
+          i = k;
+          continue;
+        }
+        i = j;
+        continue;
+      }
+    }
+    if (depth === 1 && ch === ",") expectKey = true;
+    i++;
+  }
+  return keys;
+};
+
 const cjsToEsm = (
   source: string,
   id: string,
@@ -1020,6 +1128,17 @@ const cjsToEsm = (
   const named = [...body.matchAll(/\bexports\s*\.\s*([A-Za-z_$][\w$]*)\s*=/g)]
     .map((m) => m[1])
     .filter((n, i, a) => a.indexOf(n) === i && n !== "default");
+  // `module.exports = { ... }` wholesale object-literal assignment — the
+  // dominant small-util CJS shape the `exports.x =` scan cannot see
+  // (property-expr: `import { getter }` died with MISSING_EXPORT).
+  for (const assign of body.matchAll(/\bmodule\s*\.\s*exports\s*=\s*\{/g)) {
+    const braceIndex = assign.index! + assign[0].length - 1;
+    for (const key of extractObjectLiteralKeys(body, braceIndex)) {
+      if (/^[A-Za-z_$][\w$]*$/.test(key) && key !== "default" && !named.includes(key)) {
+        named.push(key);
+      }
+    }
+  }
   return [
     ...imports,
     // `var` (not `const`): CommonJS files reassign `exports` directly
