@@ -235,10 +235,8 @@
     .nav-pill {
       gap: 0.875rem;
     }
-    .nav-link:nth-of-type(2) {
-      display: none;
-    }
-    .nav-cta span {
+    /* Keep every nav link reachable on phones; the footer carries the repo link. */
+    .nav-cta {
       display: none;
     }
   }
