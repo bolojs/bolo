@@ -1,3 +1,4 @@
+const bcPost = (m: string) => { try { new BroadcastChannel("wedgebc").postMessage(m); } catch { /* no-op */ } };
 /**
  * Dedicated bundling worker: runs `bundleEntry` off the main thread.
  *
@@ -104,6 +105,7 @@ export interface BundleWorkerJob {
 }
 
 const run = async (job: BundleWorkerJob): Promise<BundleEntryResult> => {
+  bcPost("[bw] job received " + job.entry + " " + Object.keys(job.files).length + " files");
   if (job.preferLocalBundler) {
     globalThis.__preferLocalBundler = true;
     globalThis.__preferLocalRolldown = true;
@@ -120,25 +122,47 @@ const run = async (job: BundleWorkerJob): Promise<BundleEntryResult> => {
     }
     return shimObjects.get(builtin);
   };
-  return bundleEntry(job.entry, {
+  bcPost("[bw] vfs ready, bundling");
+  const out = await bundleEntry(job.entry, {
     vfs,
     cwd: job.cwd,
     cjsInterop: job.cjsInterop,
     getShim,
   });
+  bcPost("[bw] bundle done");
+  return out;
 };
 
+let __jobStarted = false;
+bcPost("[bw] worker eval");
 self.addEventListener("message", (event: MessageEvent) => {
+  if ((event.data as { ping?: boolean }).ping) { bcPost("[bw] ping received"); return; }
+  if ((event.data as { tiny?: number }).tiny) { bcPost("[bw] tiny received"); return; }
+  if (__jobStarted) { (self as unknown as Worker).postMessage({ ack: true }); return; }
+  __jobStarted = true;
+  bcPost("[bw] msg received keys:" + Object.keys(event.data || {}).length);
+  (self as unknown as Worker).postMessage({ ack: true });
   const job = event.data as BundleWorkerJob;
-  run(job).then(
-    (result) => {
-      (self as unknown as Worker).postMessage({ ok: true, result });
-    },
-    (error) => {
-      (self as unknown as Worker).postMessage({
-        ok: false,
-        error: String(error && (error as Error).message ? (error as Error).message : error),
-      });
-    },
-  );
+  try {
+    run(job).then(
+      (result) => {
+        (self as unknown as Worker).postMessage({ ok: true, result });
+      },
+      (error) => {
+        const err = error as Error;
+        bcPost("[bw] run error: " + String(err && err.message ? err.message : error).slice(0, 200));
+        (self as unknown as Worker).postMessage({
+          ok: false,
+          error: String(err && err.message ? err.message : error) + "\n" + String(err && err.stack ? err.stack : "").slice(0, 500),
+        });
+      },
+    );
+  } catch (syncErr) {
+    bcPost("[bw] sync error: " + String(syncErr).slice(0, 200));
+    (self as unknown as Worker).postMessage({ ok: false, error: "sync: " + String(syncErr) });
+  }
 });
+
+// Handshake: module-worker message queuing is unreliable in practice,
+// so the host waits for this signal before posting the job.
+(self as unknown as Worker).postMessage({ ready: true });
