@@ -124,6 +124,9 @@ jobs:
           pnpm --filter @bolojs/site-compat sync-parity
 
       - name: Commit updated results
+        # Only main may publish results: workflow_dispatch can target any ref,
+        # and a branch run must never commit or push.
+        if: github.ref == 'refs/heads/main'
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email 'github-actions[bot]@users.noreply.github.com'
