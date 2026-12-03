@@ -100,6 +100,11 @@ export const itemOutcome = (item, record) => {
         detail: `skipped: ${result.expectation?.reason ?? (firstLine(result.output) || "no reason")}`,
       };
     }
+    if (result.status === "partial") {
+      const { passed, total } = result.features ?? {};
+      const ratio = total ? `${passed}/${total} features passed` : "some features passed";
+      return { outcome: "partial", detail: ratio };
+    }
     return { outcome: "fail", detail: firstLine(result.error) || "probe failed" };
   }
   const [mod] = record.report.modules;
@@ -111,6 +116,12 @@ export const itemOutcome = (item, record) => {
   };
 };
 
+/** One row per `FEATURE <name> pass|fail` line a probe printed. */
+const featureRows = (output) =>
+  [...String(output ?? "").matchAll(/^FEATURE[ \t]+(\S+)[ \t]+(pass|fail)[ \t\r]*$/gim)].map(
+    ([, name, result]) => `| feature ${cell(name)} | ${result.toLowerCase()} |  |  |`,
+  );
+
 const checkRows = (item, record) => {
   if (item.kind === "pkg") {
     const [result] = record.report.packages;
@@ -119,6 +130,7 @@ const checkRows = (item, record) => {
       "| Check | Result | Duration | Detail |",
       "|---|---|---|---|",
       `| install and import probe | ${result.status} | ${seconds} | ${cell(result.error ?? (result.status === "skip" ? result.output : ""))} |`,
+      ...featureRows(result.output),
     ];
   }
   const [mod] = record.report.modules;

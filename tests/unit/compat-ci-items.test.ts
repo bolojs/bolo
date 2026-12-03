@@ -92,6 +92,20 @@ describe("compat CI outcomes", () => {
     expect(itemOutcome(axios, pkgRecord("fail", { error: "x" })).outcome).toBe("fail");
   });
 
+  it("keeps a partially passing package green and lists its features", () => {
+    const record = pkgRecord("partial", {
+      features: { passed: 1, total: 2 },
+      output: "FEATURE render pass\nFEATURE escaping fail",
+    });
+    expect(itemOutcome(axios, record)).toEqual({
+      outcome: "partial",
+      detail: "1/2 features passed",
+    });
+    const summary = itemSummary(axios, record);
+    expect(summary).toContain("| feature render | pass |  |  |");
+    expect(summary).toContain("| feature escaping | fail |  |  |");
+  });
+
   it("headlines the error rather than the bundler warnings above it", () => {
     const warning = '[bundle warning] "ts-node" is not installed';
     const error = `${warning}\nUncaught SecurityError: blocked`;
