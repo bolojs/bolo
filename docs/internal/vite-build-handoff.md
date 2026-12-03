@@ -279,3 +279,35 @@ retry with `initial` shared memory raised so no growth is needed; test whether
 the wedge reproduces with the bundler driven from a top-level page worker
 instead of the RuntimeWorker nesting.
 
+
+## 2026-12-03 — /compat 18% collapse + WebKit clone failure: findings
+
+### /compat collapse (18%)
+- The published 22/123 number comes from ONE nightly run (2026-12-01, sha 63a7289
+  #224) whose failures are uniform ~30s per-package timeouts — wedge deaths, not
+  assertion failures. The publish pipeline then RE-DATED that stale data as fresh
+  for 12-02 and 12-03 (history rows for those dates are copies with new dates).
+- Local full-matrix run on current main (2026-12-03): ~81% pass mid-run —
+  the collapse is not present locally. Failing packages are the known lane-B set
+  (webpack, jest, pug, yup, semver, crypto-js) plus nondeterministic 60s-timeout
+  wedge deaths (fastify, winston, undici, zod flake).
+- The wedge death is nondeterministic per-run: `got` timed out once then passed
+  in 1.1s on retry with identical code. It hits mid-size dependency graphs
+  probabilistically; big graphs (svelte compiler) nearly always.
+- IMPORTANT environmental note: main's node_modules had the 1.3.4 async-pool
+  patch NOT applied (install predated #233) — all these measurements ran with
+  the napi async pool ACTIVE (pool=4), so pool=4 does not prevent the deaths.
+  Compare after reinstall: patch state must be verified with
+  `grep -o '__asyncWorkPoolSize = [0-9]' node_modules/.pnpm/@rolldown+browser@1.3.4/*/dist/rolldown-binding.wasi-browser.js`.
+
+### WebKit "The object can not be cloned" — SOLVED (PR #234)
+- Reproduced exactly on production with playwright WebKit.
+- The failing payload is the emnapi worker-boot message carrying the shared
+  wasm memory. `WebAssembly.Memory` is not structured-cloneable in WebKit in a
+  non-isolated context (it clones fine in isolated contexts in BOTH engines;
+  `WebAssembly.Module` clones fine everywhere).
+- bolojs.dev served `COEP: credentialless` — a Chromium-only extension WebKit
+  never implemented — so only Chromium achieved cross-origin isolation.
+  Fix: `require-corp` everywhere (validated zero blocked subresources across
+  all catalog surfaces in both engines). WebKit then runs `node index.js`
+  to completion.
