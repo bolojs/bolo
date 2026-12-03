@@ -83,3 +83,17 @@ Additional lanes (2026-12-02 evening):
 | yup | PASS — fixed by native CJS interop (#237) + object-literal keys (#236) |
 | semver | PASS (2026-12-03, #237) — was circular-require init failure in `__bc_cjsNs`; fixed by native CJS interop |
 | sucrase | PASS (2026-12-03, exit 0 in-browser) |
+
+## 2026-12-03 off-thread bundling census update
+
+The bundling wedge investigation produced several durable compatibility findings:
+
+**Event-loop/threading lane additions:**
+- `Atomics.wait` throws on the browser main thread regardless of cross-origin isolation and can block forever in nested workers when the nested boot fails — both produce identical silent-wedge signatures. Node-reference behavior (concurrent loop during module evaluation) is the safe execution model; bundling and other heavy WASM work belongs in dedicated top-level workers where blocking synchronization is legal.
+- Worker-message lifecycle: module workers silently drop messages posted during evaluation in practice (spec says queue); ready-handshake plus ack/repost is the reliable pattern. Lifecycle messages must be discriminated from result messages — a host that treats the handshake as a result terminates the worker and black-holes the channel (the actual root cause of a multi-day investigation).
+
+**Interop lane additions (measured via npm matrix):**
+- Function-valued builtin shims (`events` IS `EventEmitter`) carry exports as own properties; any serialization/remote-projection layer must preserve them, including primitive-valued keys (`errorMonitor` is a symbol).
+- Class identity must survive projection when downstream logic probes `isClassValue` — legacy `util.inherits` consumers (winston, light-my-request, readable-stream) depend on `Ctor.call(this)` working, which real ES classes reject. Node itself keeps these constructors function-style deliberately; the compat wrapper `__bc_callCompat` mirrors that.
+- `http.ServerResponse` in Node is a function constructor, not a class — verified empirically against Node 24 (`http.ServerResponse.call({}, {})` does not throw).
+
