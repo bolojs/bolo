@@ -2,6 +2,7 @@
 import SiteLayout from '../layouts/SiteLayout.astro';
 import '../styles/landing.css';
 import HeroDemo from '../demo/HeroDemo';
+import HeroDemoSkeleton from '../demo/HeroDemoSkeleton.astro';
 import { HeroRoller } from '../components/landing/HeroRoller';
 import { HowStage } from '../components/motion/HowStage';
 import { HowItWorksHeading, HowItWorksProof } from '../components/landing/HowItWorks';
@@ -43,6 +44,7 @@ const total = entries.length;
         </div>
       </div>
       <div class="landing-hero-demo">
+        <HeroDemoSkeleton />
         <HeroDemo client:only="solid-js" />
       </div>
     </section>

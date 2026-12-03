@@ -1,0 +1,30 @@
+---
+// SSR fallback for the HeroDemo island (client:only). Reuses the real
+// .landing-hero-shell chrome classes so the box, grid rows and pane radii
+// match the hydrated component pixel-for-pixel — no layout shift on swap.
+// Hidden by CSS once the astro-island has rendered children.
+---
+
+<div class="landing-hero-shell hero-demo-skeleton" aria-hidden="true">
+  <section class="landing-hero-pane" aria-hidden="true">
+    <header class="landing-hero-pane-head">server.js</header>
+    <div class="min-h-0 flex-1 p-3">
+      <div class="skeleton h-full w-full"></div>
+    </div>
+  </section>
+  <section class="landing-hero-pane landing-hero-pane-term" aria-hidden="true">
+    <div class="min-h-0 flex-1 p-3">
+      <div class="skeleton h-full w-full"></div>
+    </div>
+  </section>
+  <div class="landing-hero-cmds">
+    <div class="landing-hero-cmd">
+      <span class="skeleton block h-3 w-2/5"></span>
+      <span class="skeleton mt-2 block h-3.5 w-3/5"></span>
+    </div>
+    <div class="landing-hero-cmd">
+      <span class="skeleton block h-3 w-1/2"></span>
+      <span class="skeleton mt-2 block h-3.5 w-2/5"></span>
+    </div>
+  </div>
+</div>

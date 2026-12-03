@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import { NavPill } from '../../../shared/components/site/NavPill';
 import { SiteFooter } from '../../../shared/components/site/SiteFooter';
+import { SiteProgress } from '../../../shared/components/site/SiteProgress';
 import type { NavKey } from '../../../shared/components/site/NavPill';
 
 interface Props {
@@ -33,6 +34,7 @@ const {
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>
   <body>
+    <SiteProgress />
     <slot name="navbar">
       <NavPill current={nav} />
     </slot>
