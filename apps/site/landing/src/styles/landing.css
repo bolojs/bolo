@@ -10,7 +10,8 @@
   grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
   gap: 4.5vw;
   align-items: center;
-  padding: 150px 0 96px;
+  /* Vertical only: inline padding comes from .site-wrap. */
+  padding-block: 150px 96px;
 }
 .landing-hero h1 {
   font-family: var(--font-display);

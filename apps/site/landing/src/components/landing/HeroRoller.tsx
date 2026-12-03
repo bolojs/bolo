@@ -1,4 +1,4 @@
-import IconExpress from "~icons/logos/express";
+import IconExpress from "~icons/simple-icons/express";
 import IconNpm from "~icons/logos/npm-icon";
 import IconNodeJs from "~icons/logos/nodejs-icon";
 import IconTypeScript from "~icons/logos/typescript-icon";
