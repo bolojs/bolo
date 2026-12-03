@@ -1524,7 +1524,22 @@ const rspackWasmUrlPlugin = (vfs: VfsBus): Plugin => ({
       /new URL\(['"]\.\/wasi-worker-browser\.mjs['"],\s*import\.meta\.url\)/g,
       workerBlobExpr,
     );
-    const prelude = "import { readFileSync as __boloRspackReadFileSync } from 'node:fs';\n";
+    // emnapi's wasi-thread manager detects Node (correctly — bolo emulates
+    // it) and then uses node-style worker refs on what are, in the browser
+    // build, DOM Worker instances: `worker.once(...)`, `worker.unref()`.
+    // Node semantics for these are trivially shimmed over the DOM event
+    // model; unpached this dies as `worker.once is not a function` inside
+    // ThreadManager.allocatePoolWorker.
+    const workerPatch = [
+      "if (typeof Worker === 'function' && !Worker.prototype.once) {",
+      " Worker.prototype.once = function(ev, fn) { const h = (e) => { this.removeEventListener(ev, h); fn(e); }; this.addEventListener(ev, h); return this; };",
+      " if (!Worker.prototype.on) Worker.prototype.on = function(ev, fn) { this.addEventListener(ev, fn); return this; };",
+      " if (!Worker.prototype.unref) Worker.prototype.unref = function() { return this; };",
+      " if (!Worker.prototype.ref) Worker.prototype.ref = function() { return this; };",
+      "}",
+    ].join("\n");
+    const prelude =
+      "import { readFileSync as __boloRspackReadFileSync } from 'node:fs';\n" + workerPatch + "\n";
     return prelude + rewritten;
   },
 });
