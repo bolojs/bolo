@@ -68,16 +68,21 @@ export function getValidated() {
   return data.meta.validated === true;
 }
 
-// "Last updated" comes only from JSON the nightly workflow commits
-// (latest.json run dates, parity.json generation timestamp) — never
-// packages.json meta.generatedAt and never the build time.
-export function getLastUpdated(): string | null {
+// "Last updated" is per view and comes only from JSON the nightly workflow
+// commits — never packages.json meta.generatedAt and never the build time.
+// - bolo view: the CI run date stamped into latest.json by build-data.js,
+//   which derives it from the results files' generatedAt.
+// - other runtimes: parity.json meta.generatedAt (the parity harness run).
+export function getLastUpdatedBolo(): string | null {
   const dates: string[] = [];
   for (const entry of Object.values(latestData as LatestMap)) {
     if (entry?.date) dates.push(entry.date.slice(0, 10));
   }
-  const parityGeneratedAt = (parityData as { meta?: { generatedAt?: string } }).meta?.generatedAt;
-  if (parityGeneratedAt) dates.push(parityGeneratedAt.slice(0, 10));
   if (dates.length === 0) return null;
   return dates.sort().at(-1) ?? null;
+}
+
+export function getLastUpdatedRuntimes(): string | null {
+  const generatedAt = (parityData as { meta?: { generatedAt?: string } }).meta?.generatedAt;
+  return generatedAt ? generatedAt.slice(0, 10) : null;
 }

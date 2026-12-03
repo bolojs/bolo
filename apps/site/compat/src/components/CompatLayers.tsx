@@ -8,7 +8,8 @@ type View = "bolo" | "runtimes";
 type CompatLayersProps = React.ComponentProps<typeof HeatCalendar> & {
   parityColumns: React.ComponentProps<typeof RuntimeHeatmap>["columns"];
   parityRows: React.ComponentProps<typeof RuntimeHeatmap>["rows"];
-  lastUpdated: string | null;
+  lastUpdatedBolo: string | null;
+  lastUpdatedRuntimes: string | null;
   id?: string;
 };
 
@@ -31,7 +32,8 @@ export const CompatLayers = ({
   latest,
   parityColumns,
   parityRows,
-  lastUpdated,
+  lastUpdatedBolo,
+  lastUpdatedRuntimes,
 }: CompatLayersProps) => {
   const [view, setView] = useState<View>("bolo");
 
@@ -63,7 +65,11 @@ export const CompatLayers = ({
       ) : (
         <RuntimeHeatmap columns={parityColumns} rows={parityRows} />
       )}
-      {lastUpdated && <p className="compat-last-updated">Last updated: {lastUpdated}</p>}
+      {(view === "bolo" ? lastUpdatedBolo : lastUpdatedRuntimes) && (
+        <p className="compat-last-updated">
+          Last updated: {view === "bolo" ? lastUpdatedBolo : lastUpdatedRuntimes}
+        </p>
+      )}
     </div>
   );
 };

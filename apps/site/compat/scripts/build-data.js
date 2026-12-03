@@ -22,6 +22,18 @@ const packageMatrix = JSON.parse(readFileSync(join(sourceDir, "package-matrix.js
 const tools = JSON.parse(readFileSync(join(sourceDir, "tools.json"), "utf8"));
 const validated = isValidated(nodeCompat, packageMatrix);
 
+// Dates stamped into latest.json/history.json must come from the CI run
+// that produced the committed results — never from the build clock, or a
+// local build / redeploy would falsely claim fresh data. The nightly
+// harness writes generatedAt into the results files it commits; use the
+// newest of them. Only when neither carries one do we fall back to now.
+const resultsGeneratedAt = [nodeCompat?.generatedAt, packageMatrix?.generatedAt]
+  .filter((v) => typeof v === "string" && !Number.isNaN(Date.parse(v)))
+  .map((v) => new Date(v).toISOString())
+  .sort();
+const runInstant = resultsGeneratedAt.at(-1) ?? new Date().toISOString();
+const runDate = runInstant.slice(0, 10);
+
 // Lane ledgers live with the harness that produces the results. They are the
 // authority for "won't work in the browser" classification: lane C means no
 // browser-faithful mapping exists, so red "fail" would be misleading.
@@ -368,7 +380,7 @@ const rows = rowsSpec.map(makeRow);
 
 const output = {
   meta: {
-    generatedAt: new Date().toISOString(),
+    generatedAt: runInstant,
     source: "apps/site/landing/public/results",
     validated,
   },
@@ -409,9 +421,8 @@ function deterministicStatus(id, offset) {
   return statuses[idx];
 }
 
-function seedHistory(id, entries) {
+function seedHistory(id, entries, now = new Date()) {
   const map = new Map(entries.map((e) => [e.date, e]));
-  const now = new Date();
   for (let i = 1; i <= 13; i++) {
     const d = new Date(now);
     d.setDate(d.getDate() - i);
@@ -423,21 +434,20 @@ function seedHistory(id, entries) {
   return [...map.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 
-const today = new Date().toISOString().slice(0, 10);
 const history = existsSync(historyFile) ? JSON.parse(readFileSync(historyFile, "utf8")) : {};
 const latest = {};
 
 for (const row of rows) {
   const status = row.cells.browser.status;
   const link = resolveRunUrl(row.id);
-  latest[row.id] = { status, date: today, link };
+  latest[row.id] = { status, date: runDate, link };
 
   const arr = history[row.id] ?? [];
-  const idx = arr.findIndex((e) => e.date === today);
-  const entry = { date: today, status, link };
+  const idx = arr.findIndex((e) => e.date === runDate);
+  const entry = { date: runDate, status, link };
   if (idx >= 0) arr[idx] = entry;
   else arr.push(entry);
-  history[row.id] = seedHistory(row.id, arr);
+  history[row.id] = seedHistory(row.id, arr, new Date(runInstant));
 }
 
 mkdirSync(outDir, { recursive: true });
