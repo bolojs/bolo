@@ -463,3 +463,29 @@ The scratch instrumentation lives in node_modules only — a `pnpm install`
 restores pristine+patched state. Recreate with the python scripts in
 /tmp/patchworker.py /tmp/patchcore2.py /tmp/patchvfs2.py (session artifacts).
 
+
+## 2026-12-03 upstream-attribution experiment: upstream rolldown exonerated in all tested contexts
+
+Decisive experiment completed with a fully harness-free reproduction (no bolo code anywhere in the page): a plain static server rewrites bare imports in the upstream `@rolldown/browser` dist files, installs the fastify tree in a real directory, and bundles the entire tree through async JavaScript plugin hooks of the same shape as bolo's vfs plugin (async `resolveId`/`load` round-trips for every module).
+
+Results (each cell is independent page loads, 30-45s timeout):
+
+| execution context | hook backend | result |
+|---|---|---|
+| top-level module worker | network fetch | 6/6 PASS — 293 module loads, 3.5-5.5s per bundle |
+| page main thread | network fetch | 4/4 PASS |
+| nested worker (worker-in-worker) | network fetch | 6/6 PASS — 293 loads |
+| top-level worker | memory-backed immediate microtask resolution | 6/6 PASS (33 loads — see fidelity caveat) |
+
+Zero wedges in any context. The repro used the same patched binaries bolo uses (rolldown 1.3.2 scratch copy with pool instrumentation), so the patching state is controlled for.
+
+**Conclusion: the nondeterministic bundle wedge is specific to bolo's environment, not upstream rolldown.** Neither main-thread execution, nested-worker execution, nor immediate-microtask hook completion reproduces it. The remaining untested differences, in rough order of suspicion:
+
+1. bolo's page environment: service worker active, multiple runtime workers alive, iframe sandboxing, higher memory pressure.
+2. bolo's hook implementation details: the vfsPlugin hooks return richer result shapes and run different resolution logic.
+3. repeated bundling within one page session (the harness reuses pages/containers across packages).
+4. memory ceiling interactions — bolo's runtime worker holds much more live state when bundling starts.
+
+Fidelity caveat: the memory-backed variant loaded only 33 modules — preload or resolution divergence under investigation; the network-backed variant is the high-fidelity one (293 loads, matching the harness wedge signatures).
+
+Next lane: converge the repro toward bolo conditions one variable at a time (service worker active, bundling inside the actual bolo runtime worker, repeated rounds in one session), or bisect from the other side — strip the harness down toward the repro until wedges stop. The pragmatic mitigation track remains: retry-with-fresh-instance on wedge detection, since upstream bundling itself is proven fast and reliable.
