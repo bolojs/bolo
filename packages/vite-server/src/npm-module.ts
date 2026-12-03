@@ -114,7 +114,11 @@ export const bundleNpmModule = async (
   if (!canBundleNpmPackage(resolution.packageJson)) {
     throw new Error(`npm package ${specifier} requires external React resolution`);
   }
-  try { new BroadcastChannel("wedgebc").postMessage("[npm] bundling " + specifier); } catch { /* noop */ }
+  try {
+    new BroadcastChannel("wedgebc").postMessage("[npm] bundling " + specifier);
+  } catch {
+    /* noop */
+  }
   const useOffthread = typeof Worker === "function" && typeof document === "object";
   const result = useOffthread
     ? await bundleEntryOffthread(resolution.entryPath, { vfs, cwd: root, cjsInterop: "convert" })

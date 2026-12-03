@@ -30,11 +30,20 @@ const shimShape = (value: unknown, depth = 0): unknown => {
     // Function-valued shims (events IS EventEmitter) carry their export keys
     // as own properties — a bare "function" marker would drop them all.
     const keys = Object.keys(value as unknown as Record<string, unknown>);
-    if (keys.length === 0 || depth > 5) return "function";
+    let isClass = false;
+    try {
+      isClass = /^class[\s{]/.test(Function.prototype.toString.call(value));
+    } catch {
+      /* keep */
+    }
+    if ((keys.length === 0 && !isClass) || depth > 5)
+      return isClass ? { __fnShape: true, __classShape: true } : "function";
     const out: Record<string, unknown> = { __fnShape: true };
+    if (isClass) out.__classShape = true;
     for (const k of keys) {
       const child = shimShape((value as unknown as Record<string, unknown>)[k], depth + 1);
       if (child !== undefined) out[k] = child;
+      else out[k] = "value";
     }
     return out;
   }
@@ -102,11 +111,25 @@ export const bundleEntryOffthread = async (
   entry: string,
   options: BundleEntryOffthreadOptions,
 ): Promise<BundleEntryResult> => {
-  const bcp = (m: string) => { try { new BroadcastChannel("wedgebc").postMessage(m); } catch { /* noop */ } };
+  const bcp = (m: string) => {
+    try {
+      new BroadcastChannel("wedgebc").postMessage(m);
+    } catch {
+      /* noop */
+    }
+  };
   bcp("[off] snapshot start");
   const t0 = Date.now();
   const { files, dirs } = snapshotVfsTree(options.vfs);
-  bcp("[off] snapshot done " + Object.keys(files).length + " files " + dirs.length + " dirs " + (Date.now() - t0) + "ms");
+  bcp(
+    "[off] snapshot done " +
+      Object.keys(files).length +
+      " files " +
+      dirs.length +
+      " dirs " +
+      (Date.now() - t0) +
+      "ms",
+  );
   const shimShapes: Record<string, unknown> = {};
   if (options.getShim) {
     for (const builtin of NODE_BUILTIN_NAMES) {
@@ -131,7 +154,16 @@ export const bundleEntryOffthread = async (
     // delivery to the worker entirely (messages never dispatch). The dist
     // files sit side by side in both dev and production layouts.
     const workerUrl = import.meta.url.replace(/[^/]+\.js(\?.*)?$/, "bundle-worker.js");
-    bcp("[off] ctx: window=" + typeof window + " document=" + typeof document + " self=" + typeof self + " isSecureCtx=" + (typeof self !== "undefined" && self.isSecureContext));
+    bcp(
+      "[off] ctx: window=" +
+        typeof window +
+        " document=" +
+        typeof document +
+        " self=" +
+        typeof self +
+        " isSecureCtx=" +
+        (typeof self !== "undefined" && self.isSecureContext),
+    );
     bcp("[off] worker url: " + workerUrl.slice(-100));
     const worker = new Worker(workerUrl, { type: "module" });
     const timer = setTimeout(() => {
@@ -139,7 +171,13 @@ export const bundleEntryOffthread = async (
       reject(new Error("off-thread bundling timed out"));
     }, timeoutMs);
     worker.onmessage = (event: MessageEvent) => {
-      const data = event.data as { ok?: boolean; result?: BundleEntryResult; error?: string; ready?: boolean; ack?: boolean };
+      const data = event.data as {
+        ok?: boolean;
+        result?: BundleEntryResult;
+        error?: string;
+        ready?: boolean;
+        ack?: boolean;
+      };
       // Ignore lifecycle messages (ready handshake, ack) — only result
       // messages carry the ok boolean.
       if (typeof data.ok !== "boolean") return;
@@ -159,19 +197,27 @@ export const bundleEntryOffthread = async (
       if (!(globalThis as { __offPings?: boolean }).__offPings) {
         (globalThis as { __offPings?: boolean }).__offPings = true;
       }
-      try { worker.postMessage({ tiny: 1 }); bcp("[off] tiny posted"); } catch (e) { bcp("[off] tiny post error " + String(e).slice(0, 80)); }
+      try {
+        worker.postMessage({ tiny: 1 });
+        bcp("[off] tiny posted");
+      } catch (e) {
+        bcp("[off] tiny post error " + String(e).slice(0, 80));
+      }
       bcp("[off] posting job");
       try {
         try {
-      structuredClone(job);
-    } catch (cloneErr) {
-      for (const key of Object.keys(job)) {
-        try { structuredClone((job as unknown as Record<string, unknown>)[key]); }
-        catch { bcp("[off] UNCLONEABLE key: " + key); }
-      }
-      bcp("[off] clone error: " + String(cloneErr).slice(0, 120));
-    }
-    worker.postMessage(job);
+          structuredClone(job);
+        } catch (cloneErr) {
+          for (const key of Object.keys(job)) {
+            try {
+              structuredClone((job as unknown as Record<string, unknown>)[key]);
+            } catch {
+              bcp("[off] UNCLONEABLE key: " + key);
+            }
+          }
+          bcp("[off] clone error: " + String(cloneErr).slice(0, 120));
+        }
+        worker.postMessage(job);
         bcp("[off] job posted");
         return true;
       } catch (err) {
@@ -184,13 +230,30 @@ export const bundleEntryOffthread = async (
     };
     let acked = false;
     let jobPosted = false;
-    const tryPost = () => { if (!jobPosted) { jobPosted = postJob(); } };
+    const tryPost = () => {
+      if (!jobPosted) {
+        jobPosted = postJob();
+      }
+    };
     const repostIv = setInterval(() => {
-      if (acked) { clearInterval(repostIv); return; }
-      if (jobPosted) { try { worker.postMessage(job); bcp("[off] repost"); } catch { /* noop */ } }
+      if (acked) {
+        clearInterval(repostIv);
+        return;
+      }
+      if (jobPosted) {
+        try {
+          worker.postMessage(job);
+          bcp("[off] repost");
+        } catch {
+          /* noop */
+        }
+      }
     }, 1000);
     worker.addEventListener("message", (event) => {
-      if ((event.data as { ack?: boolean }).ack) { acked = true; clearInterval(repostIv); }
+      if ((event.data as { ack?: boolean }).ack) {
+        acked = true;
+        clearInterval(repostIv);
+      }
     });
     worker.addEventListener("message", (event) => {
       if ((event.data as { ready?: boolean }).ready) tryPost();

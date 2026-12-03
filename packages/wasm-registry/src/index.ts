@@ -53,4 +53,8 @@ export type {
   TransformScriptOptions,
   TransformScriptResult,
 } from "./bundle.js";
-export { bundleEntryOffthread, snapshotVfsTree, type BundleEntryOffthreadOptions } from "./bundle-offthread.js";
+export {
+  bundleEntryOffthread,
+  snapshotVfsTree,
+  type BundleEntryOffthreadOptions,
+} from "./bundle-offthread.js";
