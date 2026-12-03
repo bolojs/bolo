@@ -1,3 +1,8 @@
+---
+title: Real upstream Vite build handoff
+description: Ownership evidence, pipeline state, and next blockers for the in-browser upstream vite lane.
+---
+
 # Real upstream Vite in bolo — `vite.build()` handoff
 
 Status as of 2026-12-02, branch `spike/real-vite-wasm` (PR #228).
