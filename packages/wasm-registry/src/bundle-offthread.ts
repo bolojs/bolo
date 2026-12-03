@@ -203,11 +203,16 @@ export const bundleEntryOffthread = async (
   };
   const timeoutMs = options.timeoutMs ?? 180000;
   return await new Promise<BundleEntryResult>((resolve, reject) => {
-    // Computed as a plain string so vite's worker-import-meta-url transform
-    // does not rewrite the construction — in dev the rewrite breaks message
-    // delivery to the worker entirely (messages never dispatch). The dist
-    // files sit side by side in both dev and production layouts.
-    const workerUrl = import.meta.url.replace(/[^/]+\.js(\?.*)?$/, "bundle-worker.js");
+    // `new Worker(new URL(..., import.meta.url))` is the pattern vite/rolldown
+    // detects at build time: it emits bundle-worker as its own chunk next to
+    // the hashed entry chunks. The previous string-replace on import.meta.url
+    // produced `/_astro/bundle-worker.js`, a file the bundler never emits, so
+    // production workers 404'd into HTML and every bundle failed with
+    // "bundling worker error" (issue #263). In dev and in raw dist/ layouts
+    // the URL resolves to the sibling bundle-worker.js on disk, same as
+    // runtime-worker.ts / node-process.ts. The constructor must stay inline —
+    // assigning the URL to a variable first makes the bundler emit the raw
+    // file as a static asset instead of a bundled worker chunk.
     bcp(
       "[off] ctx: window=" +
         typeof window +
@@ -218,8 +223,9 @@ export const bundleEntryOffthread = async (
         " isSecureCtx=" +
         (typeof self !== "undefined" && self.isSecureContext),
     );
-    bcp("[off] worker url: " + workerUrl.slice(-100));
-    const worker = new Worker(workerUrl, { type: "module" });
+    const worker = new Worker(new URL("./bundle-worker.js", import.meta.url), {
+      type: "module",
+    });
     const timer = setTimeout(() => {
       worker.terminate();
       reject(new Error("off-thread bundling timed out"));
