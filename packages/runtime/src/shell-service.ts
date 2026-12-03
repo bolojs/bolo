@@ -3,6 +3,7 @@ import type { PackageManager } from "@bolojs/pm";
 import type { SWSandbox } from "@bolojs/sandbox";
 import {
   bundleEntry,
+  bundleEntryOffthread,
   type RawBundleSourceMap,
   resetBundler,
   bundleHasNativeAddon,
@@ -219,12 +220,19 @@ const bundleWithCache = async (
   const mtime = mtimeOf(vfs, filename);
   const cached = bundleCache.get(filename);
   if (cached && cached.mtimeMs === mtime) return { code: cached.code };
-  const { code } = await bundleEntry(filename, {
-    vfs,
-    cwd,
-    getShim: (builtin) =>
-      globalThis.__browserContainers?.shims[builtin] as Record<string, unknown> | undefined,
-  });
+  const getShim = (builtin: string) =>
+    globalThis.__browserContainers?.shims[builtin] as Record<string, unknown> | undefined;
+  // Bundling runs in a dedicated worker when the platform supports module
+  // workers: on the main thread the wasm/napi completion machinery wedges
+  // with a near-deterministic per-page signature in real harness pages
+  // (docs/internal/vite-build-handoff.md), while dedicated-worker bundling
+  // passes consistently in upstream reproductions. The snapshot cost is
+  // negligible next to the bundle itself. Falls back to main-thread bundling
+  // outside browsers (unit tests run in Node).
+  const useOffthread = typeof Worker === "function" && typeof document === "object";
+  const { code } = useOffthread
+    ? await bundleEntryOffthread(filename, { vfs, cwd, getShim })
+    : await bundleEntry(filename, { vfs, cwd, getShim });
   bundleCache.set(filename, { code, mtimeMs: mtime });
   return { code };
 };
