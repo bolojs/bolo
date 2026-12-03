@@ -65,6 +65,7 @@ const usage = () =>
   `  --source <path>     Path to package-matrix.json source to override\n` +
   `  --packages <names>  Comma-separated or JSON-array package names to filter\n` +
   `  --tests <regex>     node-tests mode: only run test files matching this regex\n` +
+  `  --module <name>     node-tests mode: only run this manifest module\n` +
   `  --shard-index <n>   Zero-based shard index for parallel runs\n` +
   `  --shard-total <n>   Total number of shards\n` +
   `  --resume            Skip packages already recorded in <output>.partial.jsonl\n` +
@@ -84,6 +85,7 @@ const parseArgs = () => {
     shardTotal: parseInt(process.env.SHARD_TOTAL || "1", 10),
     resume: false,
     tests: process.env.NODE_TESTS_FILTER,
+    module: process.env.NODE_TESTS_MODULE,
   };
 
   for (let i = 0; i < args.length; i++) {
@@ -102,6 +104,8 @@ const parseArgs = () => {
       options.source = args[++i];
     } else if (arg === "--tests") {
       options.tests = args[++i];
+    } else if (arg === "--module") {
+      options.module = args[++i];
     } else if (arg === "--packages" || arg === "-p") {
       options.packages = args[++i];
     } else if (arg === "--shard-index") {
@@ -469,8 +473,13 @@ const main = async () => {
       // recreated after a crash) before retrying.
       const manifest = await readManifest();
       const filterRe = options.tests ? new RegExp(options.tests) : null;
-      const wanted = Object.entries(manifest.modules).filter(([, { files }]) =>
-        filterRe ? files.some((f) => filterRe.test(f)) : true,
+      if (options.module && !Object.hasOwn(manifest.modules, options.module)) {
+        throw new Error(`unknown node-tests module: ${options.module}`);
+      }
+      const wanted = Object.entries(manifest.modules).filter(
+        ([name, { files }]) =>
+          (!options.module || name === options.module) &&
+          (filterRe ? files.some((f) => filterRe.test(f)) : true),
       );
 
       let nodePageCrashed = false;
