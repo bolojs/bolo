@@ -15,6 +15,7 @@ const HoverCardContent = React.forwardRef<
       side="top"
       sideOffset={6}
       align="center"
+      collisionPadding={12}
       {...props}
     >
       {children}
