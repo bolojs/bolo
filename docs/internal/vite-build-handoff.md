@@ -387,3 +387,22 @@ Complete causal chain, evidence-backed:
 5. PR #238 ships ONLY the analysis + the main-thread-detection consistency
    patch reverted — see the PR for final scope. Do not merge spin-on-main.
 
+## 2026-12-03 (experiment in flight) — loud-timeout spawn patch: first battery inconclusive
+
+Scratch-patched (uncommitted, directly in node_modules) the unbounded spawn
+waits to 10s timed waits that throw loudly: `@emnapi/wasi-threads` 1.2.2
+(dist/wasi-threads.mjs, .cjs.js, .esm-bundler.js) + `@emnapi/core`
+emnapi-core.full.js (beta.2, alpha.6) and emnapi-core.js (1.11.x). Harness
+restarted with cleared vite cache. First 2 runs of the fastify battery still
+SILENT-wedge with zero console output — either the wedge is NOT in the spawn
+handshake (mechanism refuted) or the patched code isn't what executes
+(possible paths: the binding may inline its own copy, or rolldown's wasi
+execution never reaches the spawn path in the wedged runs — e.g. it dies
+earlier, in wasm instantiation itself). Battery continues in
+/tmp/wedgetrial2.log. Next diagnostic step if it stays silent: CDP-level
+target discovery to capture nested-worker console/exceptions, or instrument
+the WASI instantiation path itself. Key open question: does the harness's
+`import('@rolldown/browser')` serve the patched 1.3.2 copy raw via @fs or a
+vite-optimized blob, and does the binding inline emnapi/wasi-threads or
+import them as separate modules at runtime?
+
