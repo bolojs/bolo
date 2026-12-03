@@ -26,7 +26,18 @@ export interface BundleEntryOffthreadOptions {
  * `globalThis.__browserContainers.shims`.
  */
 const shimShape = (value: unknown, depth = 0): unknown => {
-  if (typeof value === "function") return "function";
+  if (typeof value === "function") {
+    // Function-valued shims (events IS EventEmitter) carry their export keys
+    // as own properties — a bare "function" marker would drop them all.
+    const keys = Object.keys(value as unknown as Record<string, unknown>);
+    if (keys.length === 0 || depth > 5) return "function";
+    const out: Record<string, unknown> = { __fnShape: true };
+    for (const k of keys) {
+      const child = shimShape((value as unknown as Record<string, unknown>)[k], depth + 1);
+      if (child !== undefined) out[k] = child;
+    }
+    return out;
+  }
   if (!value || typeof value !== "object" || depth > 6) return undefined;
   if (Array.isArray(value)) return undefined;
   const out: Record<string, unknown> = {};

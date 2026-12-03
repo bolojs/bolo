@@ -117,8 +117,16 @@ const snapshotVfs = (files: Record<string, string>, dirs: string[]) => {
 const materializeShape = (shape: unknown): unknown => {
   if (shape === "function") return () => undefined;
   if (shape && typeof shape === "object" && !Array.isArray(shape)) {
+    const record = shape as Record<string, unknown>;
+    if (record.__fnShape) {
+      const fn = (() => undefined) as unknown as Record<string, unknown>;
+      for (const [k, v] of Object.entries(record)) {
+        if (k !== "__fnShape") fn[k] = materializeShape(v);
+      }
+      return fn;
+    }
     const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(shape as Record<string, unknown>)) out[k] = materializeShape(v);
+    for (const [k, v] of Object.entries(record)) out[k] = materializeShape(v);
     return out;
   }
   return shape;
