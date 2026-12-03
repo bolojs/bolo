@@ -8,10 +8,17 @@ import type { Plugin } from "vite";
  * for cross-origin isolation (SharedArrayBuffer, the sw-sandbox worker
  * bridge). Apply to both the dev server and any static host serving the
  * build output.
+ *
+ * COEP is `require-corp`, not `credentialless`: WebKit never implemented the
+ * `credentialless` extension, so a document served with it is only isolated
+ * in Chromium. Without isolation Safari hides SharedArrayBuffer, and the
+ * emnapi worker boot fails with DataCloneError ("The object can not be
+ * cloned") because wasm memory cannot be posted across workers. The stricter
+ * value is honored by Safari 15.2+ and every Chromium.
  */
 export const coopCoepHeaders: Record<string, string> = {
   "Cross-Origin-Opener-Policy": "same-origin",
-  "Cross-Origin-Embedder-Policy": "credentialless",
+  "Cross-Origin-Embedder-Policy": "require-corp",
 };
 
 /**

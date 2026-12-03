@@ -251,7 +251,7 @@ export class RuntimeBuilder {
             throw new Error("not handled");
           }
           const headers = new Headers(response.headers);
-          headers.set("Cross-Origin-Embedder-Policy", "credentialless");
+          headers.set("Cross-Origin-Embedder-Policy", "require-corp");
           headers.set("Cross-Origin-Opener-Policy", "same-origin");
           headers.set("Cross-Origin-Resource-Policy", "cross-origin");
           if (registration.cors) {
