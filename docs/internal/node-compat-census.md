@@ -45,7 +45,7 @@ In-browser upstream-vite probe results (apps/compat-harness/probes/real-vite):
 | TS+CSS build | PASS | — |
 | react build | PASS (with explicit transitive deps) | npm installer does not pull transitive deps (`scheduler`) |
 | vue build | PASS (2026-12-02 later) | fixed by exports-map resolution + realpath canonicalization + flat hoisting |
-| svelte build | FAIL | bundler scaling wall: bundling vite+svelte-compiler chain exceeds the 180s in-browser bundle budget even with warm module cache resets disabled; needs wasm-registry bundler performance work, not a compat fix |
+| svelte build | FAIL (scaling) | bundler scaling wall: bundling vite+svelte-compiler chain exceeds the 180s in-browser bundle budget even with warm module cache resets disabled; needs wasm-registry bundler performance work, not a compat fix |
 
 Resolved since first measurement:
 - exports-map resolution implemented in module-shim (require/node/default
@@ -67,3 +67,10 @@ New census candidates:
 - npm installer transitive-dependency walking for explicit install specs.
 - memory/time budget for large toolchain bundles (90s BUNDLE_TIMEOUT_MS is
   now the ceiling; svelte exceeds the memory budget before it).
+
+Additional lanes (2026-12-02 evening):
+
+| workflow | status | blocker class |
+|---|---|---|
+| backend SSR build (vite build --ssr, node target) | PASS | — |
+| unplugin virtual-module plugin | FAIL | runtime shim gap: `path.resolve` called with undefined inside the bundled unplugin/vite chain — needs diagnosis, likely a missing `import.meta`/`process` fidelity item rather than an unplugin-specific issue |
