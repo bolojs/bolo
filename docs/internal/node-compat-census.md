@@ -80,6 +80,6 @@ Additional lanes (2026-12-02 evening):
 | package | lane status |
 |---|---|
 | zod | PASS in-browser probe (was matrix-fail before the exports-map/realpath/hoisting fixes) |
-| yup | FAIL — MISSING_EXPORT class: rolldown static analysis cannot see `property-expr` CJS exports (`getter`) — repro in `apps/compat-harness/probes/interop/` |
-| semver | FAIL — CJS-wrapper runtime bug: `Cannot read properties of undefined (reading 'module.exports')` at `__bc_cjsNs` — circular-require initialization order |
-| sucrase | measurement pending |
+| yup | PASS — fixed by native CJS interop (#237) + object-literal keys (#236) |
+| semver | PASS (2026-12-03, #237) — was circular-require init failure in `__bc_cjsNs`; fixed by native CJS interop |
+| sucrase | PASS (2026-12-03, exit 0 in-browser) |

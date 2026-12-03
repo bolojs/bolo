@@ -244,6 +244,16 @@ export interface BundleEntryOptions {
    * warning rather than failing the whole bundle.
    */
   readonly getShim?: (builtin: string) => Record<string, unknown> | undefined;
+  /**
+   * How exports-writing CommonJS is handled. `"native"` (default) passes it
+   * through to rolldown's own interop — correct circular semantics within the
+   * bundle graph, but the entry's named exports only exist at runtime inside
+   * the default-exported module object. `"convert"` rewrites it to ESM with
+   * statically declared named exports; required when the output is served as
+   * a standalone browser module that consumers import with named imports
+   * (browsers have no CJS interop).
+   */
+  readonly cjsInterop?: "native" | "convert";
 }
 
 export interface BundleEntryResult {
@@ -919,6 +929,16 @@ const LOOKS_ESM = /^\s*(?:import|export)\s/m;
 // `type` decides, and `type: commonjs` is the default).
 const LOOKS_CJS = /\brequire\s*\(|\bmodule\s*\.\s*exports\b|\bexports\s*\.\s*\w/;
 
+// A file that WRITES its exports (`module.exports = ...`, `exports.x = ...`,
+// `module.exports.x = ...`) is unambiguously CommonJS, and rolldown >=1.3
+// detects and wraps it natively: lazy per-module init functions with
+// Node-exact circular semantics (partial exports mid-cycle) and correct
+// object-literal named-export detection. Routing those files through the
+// cjsToEsm conversion instead would lose both — the conversion's static
+// import linking cannot represent circular requires at all (`__bc_cjsNs`
+// receiving undefined in semver's internal cycle).
+const HAS_EXPORTS_WRITE = /\bmodule\s*\.\s*exports\s*(?:\.|\[|=)|\bexports\s*\.\s*[A-Za-z_$][\w$]*\s*=/;
+
 // `require("./x")` — the specifier is relative, so it names a sibling file.
 const CJS_REQUIRE_CALL = /\brequire\s*\(\s*(['"])(\.[^'"\n]*)\1\s*\)/g;
 
@@ -1212,7 +1232,7 @@ const memoizeVfsHot = (vfs: VfsBus): VfsBus => {
   return { hot } as VfsBus;
 };
 
-const vfsPlugin = (vfs: VfsBus, warnings?: string[]): Plugin => ({
+const vfsPlugin = (vfs: VfsBus, warnings?: string[], cjsInterop?: "native" | "convert"): Plugin => ({
   name: "bolo-vfs",
   async resolveId(id, importer, options) {
     const importerDir = importer ? dirname(importer) : "/";
@@ -1353,16 +1373,21 @@ const vfsPlugin = (vfs: VfsBus, warnings?: string[]): Plugin => ({
     if (contents.includes("import.meta.filename")) {
       contents = replaceImportMetaKey(contents, "filename", id);
     }
-    // A `.js` file with CommonJS markers is CommonJS. Rolldown's own CJS
-    // detection needs a `module.exports`/`exports.foo` write or a top-level
-    // `return` — a file that only *requires* (parcel's `lib/bin.js`:
-    // `require('./cli')`) is classified "unknown", and `import x from
-    // "<that file>"` then fails the build with MISSING_EXPORT "default".
-    // Convert such files to ESM here: relative `require()` calls become
-    // static imports (the bundler resolves them statically), and the
-    // `module`/`exports` bindings become locals whose final value is the
-    // module's default export.
-    if (ext === ".js" && LOOKS_CJS.test(contents) && !HAS_DEFAULT_EXPORT.test(contents)) {
+    // A `.js` file with CommonJS markers is CommonJS. Files that write
+    // their exports (HAS_EXPORTS_WRITE) are left raw: rolldown >=1.3 wraps
+    // them natively with Node-exact circular and object-literal semantics
+    // (proven against upstream: circular pairs return partial exports, and
+    // `import { getter }` of a `module.exports = { getter }` module works).
+    // Rolldown's own detection still misses files that only *require* —
+    // no exports writes (parcel's `lib/bin.js`: `require('./cli')`) — those
+    // classify "unknown", and `import x from "<that file>"` then fails the
+    // build with MISSING_EXPORT "default". Convert only those here.
+    if (
+      ext === ".js" &&
+      LOOKS_CJS.test(contents) &&
+      !HAS_DEFAULT_EXPORT.test(contents) &&
+      (cjsInterop === "convert" || !HAS_EXPORTS_WRITE.test(contents))
+    ) {
       const converted = cjsToEsm(contents, id, (spec) =>
         resolveFile(vfs, joinPath(resolveDir, spec)),
       );
@@ -1883,7 +1908,7 @@ export const bundleEntry = async (
       }),
       nativeAddonVariantPlugin,
       jsrAliasPlugin(),
-      vfsPlugin(vfs, warnings),
+      vfsPlugin(vfs, warnings, options.cjsInterop),
       nodeAliasPlugin(options.getShim, warnings),
       esmShFallbackPlugin(vfs, warnings),
     ],
