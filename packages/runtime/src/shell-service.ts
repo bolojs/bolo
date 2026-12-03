@@ -706,7 +706,11 @@ export class ShellService {
       code = WORKER_EVAL_PRELUDE + spec.code;
       filename = "<worker eval>";
     } else {
-      filename = spec.filename ? this.resolvePath(spec.filename) : "<worker>";
+      // `new Worker(new URL("./job.ts", import.meta.url))` hands us a
+      // `file://` URL; the VFS only knows paths, so strip the scheme before
+      // resolving against cwd.
+      const raw = spec.filename?.replace(/^file:\/\//, "");
+      filename = raw ? this.resolvePath(raw) : "<worker>";
       const bundle = await bundleWithCache(this.deps.vfs, filename, spec.cwd ?? this.cwd);
       code = bundle.code;
     }

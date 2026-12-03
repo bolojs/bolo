@@ -1,6 +1,6 @@
 /** @jsxImportSource solid-js */
 import "../../demo/client-globals";
-import { createEffect, createSignal, onMount } from "solid-js";
+import { createEffect, createSignal, For, onMount } from "solid-js";
 import { getLogger } from "@bolojs/log/browser";
 import type { BrowserContainer, ReplResult } from "@bolojs/runtime";
 import { bootSubsite } from "../shared/boot";
@@ -10,6 +10,7 @@ import Terminal from "../ui/Terminal";
 import Editor, { type EditorDocument } from "../ui/Editor";
 import Preview from "../ui/Preview";
 import SplitPane from "../ui/SplitPane";
+import { exampleById, SANDBOX_EXAMPLES, type SandboxExample } from "../../examples/registry";
 
 declare global {
   var __preferLocalRolldown: boolean | undefined;
@@ -28,37 +29,10 @@ const statusLabels: Record<BootState, string> = {
   error: "error",
 };
 
-const EDITOR_PATH = "/home/web/index.js";
+const editorPathFor = (example: SandboxExample) => `/home/web/${example.entry}`;
 
-const STARTER_FILES: Record<string, string> = {
-  "package.json": JSON.stringify({ name: "bolo-sandbox", private: true, type: "module" }, null, 2),
-  "index.js":
-    'console.log("Hello from the bolo sandbox");\nconsole.log("node " + process.version);\n',
-  "chalk-demo.js":
-    'import chalk from "chalk";\nconsole.log("chalk says " + chalk.green("hello"));\n',
-  "server.js":
-    'import { createServer } from "node:http";\n\nconst server = createServer((_req, res) => {\n  res.writeHead(200, { "content-type": "text/plain" });\n  res.end("hello from the sandbox server");\n});\nserver.listen(3000, () => console.log("sandbox server listening on 3000"));\n',
-};
-
-interface ExampleChip {
-  label: string;
-  command: string;
-  note: string;
-  repl?: boolean;
-}
-
-const CHIPS: ExampleChip[] = [
-  { label: "Run index.js", command: "node index.js", note: "run a script" },
-  { label: "Install chalk", command: "npm install chalk", note: "npm install" },
-  { label: "Try chalk", command: "node chalk-demo.js", note: "use the package" },
-  { label: "Start HTTP server", command: "node server.js", note: "http server" },
-  {
-    label: "REPL: open a function",
-    command: "const twice = (n) => {",
-    repl: true,
-    note: "repl continuation",
-  },
-];
+const initialExample = () =>
+  exampleById(new URLSearchParams(globalThis.location?.search ?? "").get("example"));
 
 export default function SandboxApp() {
   const [bootState, setBootState] = createSignal<BootState>("booting");
@@ -67,8 +41,12 @@ export default function SandboxApp() {
   const [terminalLines, setTerminalLines] = createSignal<string[]>([]);
   const [replActive, setReplActive] = createSignal(false);
   const [terminalInput, setTerminalInput] = createSignal({ value: "", trigger: 0 });
+  const [example, setExample] = createSignal<SandboxExample>(initialExample());
   const [documents, setDocuments] = createSignal<EditorDocument[]>([
-    { path: EDITOR_PATH, contents: STARTER_FILES["index.js"] ?? "" },
+    {
+      path: editorPathFor(initialExample()),
+      contents: initialExample().files[initialExample().entry] ?? "",
+    },
   ]);
   let container: BrowserContainer | undefined;
   let replStartPromise: Promise<void> | null = null;
@@ -102,8 +80,8 @@ export default function SandboxApp() {
       const proc = container.spawn(command, args);
       currentProcess = proc;
       outputMidline = false;
-      const exitCode = await runToCompletion(proc);
-      appendTerminal(`${outputMidline ? "\r\n" : ""}\x1b[2mexit ${exitCode}\x1b[0m\r\n`);
+      await runToCompletion(proc);
+      if (outputMidline) appendTerminal("\r\n");
       outputMidline = false;
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -166,22 +144,43 @@ export default function SandboxApp() {
     setTimeout(() => enqueueInput(command), 50);
   };
 
-  const runChip = (chip: ExampleChip) => {
-    if (!chip.repl) {
-      enqueueShellCommand(chip.command);
-      return;
-    }
-    if (!replActive()) enqueueInput("node");
-    // Queue behind the `node` submission; the terminal keeps injected lines
-    // in order while the REPL starts and republishes its prompt.
-    setTimeout(() => enqueueInput(chip.command), 50);
-  };
-
   const submitTerminalLine = (line: string) => {
     if (replActive()) return submitReplLine(line);
     const [command, ...args] = splitShellWords(line);
     if (command === "node" && args.length === 0) return startRepl();
     return runScriptCommand(line);
+  };
+
+  const mountExampleFiles = async (next: SandboxExample) => {
+    if (!container) return;
+    await container.mount(
+      Object.fromEntries(
+        Object.entries(next.files).map(([name, contents]) => [name, { file: { contents } }]),
+      ),
+    );
+  };
+
+  const runExampleCommands = (next: SandboxExample) => {
+    // The terminal serializes submissions, so queued commands run in order:
+    // installs first, then the command that executes the editor's entry file.
+    for (const command of next.commands) enqueueShellCommand(command);
+  };
+
+  const selectExample = async (next: SandboxExample) => {
+    if (next.id === example().id) return;
+    setExample(next);
+    history.replaceState(null, "", `?example=${next.id}`);
+    const path = editorPathFor(next);
+    setDocuments([{ path, contents: next.files[next.entry] ?? "" }]);
+    if (bootState() !== "ready") return;
+    try {
+      await mountExampleFiles(next);
+      runExampleCommands(next);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      appendTerminal(`\x1b[31mCould not load example "${next.title}": ${message}\x1b[0m\r\n`);
+      logger.error("example load failed", { example: next.id, error: message });
+    }
   };
 
   onMount(() => {
@@ -190,15 +189,12 @@ export default function SandboxApp() {
       try {
         container = await bootSubsite("sandbox");
         observePreviewUrl(container, setPreviewUrl);
-        await container.mount(
-          Object.fromEntries(
-            Object.entries(STARTER_FILES).map(([name, contents]) => [name, { file: { contents } }]),
-          ),
-        );
+        await mountExampleFiles(example());
         appendTerminal(
-          "\x1b[2mWelcome to the bolo sandbox. Pick an example below or type a command; `node` starts a REPL.\x1b[0m\r\n",
+          "\x1b[2mWelcome to the bolo sandbox. Pick an example or type a command; `node` starts a REPL.\x1b[0m\r\n",
         );
         setBootState("ready");
+        runExampleCommands(example());
       } catch (err) {
         logger.error("sandbox boot failed", {
           error: err instanceof Error ? err.message : String(err),
@@ -229,7 +225,10 @@ export default function SandboxApp() {
 
   const runEditorFile = () => {
     if (bootState() !== "ready") return;
-    enqueueShellCommand("node index.js");
+    const doc = documents()[0];
+    if (!doc) return;
+    const name = doc.path.split("/").pop() ?? doc.path;
+    enqueueShellCommand(`node ${name}`);
   };
 
   const editorPane = () => (
@@ -237,22 +236,58 @@ export default function SandboxApp() {
       data-panel="editor"
       class="flex h-full min-h-0 flex-col overflow-hidden border-r border-border"
     >
-      <div class="flex h-9 shrink-0 items-center gap-2 border-b border-border px-3">
-        <span class="font-mono text-[11.5px] text-muted">index.js</span>
+      <div class="flex h-9 shrink-0 items-center gap-2 border-b border-border px-2">
+        <select
+          data-example-picker
+          aria-label="Example"
+          disabled={bootState() !== "ready"}
+          class="min-w-0 flex-1 truncate rounded border border-border bg-[var(--surface)] px-1.5 py-1 text-[11.5px] leading-none text-[var(--fg)] disabled:opacity-50"
+          value={example().id}
+          onChange={(event) => void selectExample(exampleById(event.currentTarget.value))}
+        >
+          <For each={SANDBOX_EXAMPLES}>
+            {(item) => <option value={item.id}>{item.title}</option>}
+          </For>
+        </select>
+        <span class="hidden shrink-0 font-mono text-[11.5px] text-muted sm:inline">
+          {example().entry}
+        </span>
         <button
           type="button"
           data-run-editor
           disabled={bootState() !== "ready"}
-          class="ml-auto rounded-md bg-[var(--accent)] px-2.5 py-1 text-[11.5px] font-medium leading-none text-[var(--color-ground)] transition-opacity hover:opacity-90 disabled:opacity-40"
+          class="shrink-0 rounded-md bg-[var(--accent)] px-2.5 py-1 text-[11.5px] font-medium leading-none text-[var(--color-ground)] transition-opacity hover:opacity-90 disabled:opacity-40"
           onClick={runEditorFile}
         >
           Run
         </button>
+        <span class="flex shrink-0 items-center gap-1.5 text-[11px] leading-none text-muted">
+          <span
+            class={`size-1.5 rounded-full ${
+              bootState() === "ready"
+                ? "bg-[var(--success)]"
+                : bootState() === "error"
+                  ? "bg-[var(--danger)]"
+                  : "animate-pulse bg-muted"
+            }`}
+          />
+          {statusLabels[bootState()]}
+        </span>
+        {previewUrl() && (
+          <button
+            type="button"
+            data-preview-toggle
+            class="shrink-0 rounded border border-border px-1.5 py-0.5 text-[11px] leading-none text-muted transition-colors hover:border-[var(--accent)] hover:text-[var(--fg)]"
+            onClick={() => setPreviewHidden((v) => !v)}
+          >
+            {previewHidden() ? "Show preview" : "Hide preview"}
+          </button>
+        )}
       </div>
       <div class="min-h-0 flex-1 overflow-hidden">
         <Editor
           documents={documents()}
-          activePath={EDITOR_PATH}
+          activePath={documents()[0]?.path ?? null}
           showTabs={false}
           onSelect={() => {}}
           onClose={() => {}}
@@ -284,30 +319,10 @@ export default function SandboxApp() {
       data-panels="editor terminal"
       data-boot-state={bootState()}
       data-terminal-mode={replActive() ? "repl" : "shell"}
+      data-example={example().id}
       class="flex h-full min-h-0 flex-col overflow-hidden"
     >
       <div class="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-[var(--surface-2)] shadow-sm">
-        {/* Panel header: session tabs on the left, cwd + runtime status + preview toggle on the right. */}
-        <header class="flex h-9 shrink-0 items-center gap-2 border-b border-border bg-[color-mix(in_srgb,var(--fg)_3%,transparent)] px-2">
-          <span class="font-mono text-[11.5px] text-muted">sandbox</span>
-          <span class="ml-auto hidden items-center font-mono text-[11px] leading-none text-muted sm:flex">
-            ~/project
-          </span>
-          <span class="ml-auto flex items-center text-[11px] leading-none text-muted sm:ml-0">
-            {statusLabels[bootState()]}
-          </span>
-          {previewUrl() && (
-            <button
-              type="button"
-              data-preview-toggle
-              class="rounded border border-border px-1.5 py-0.5 text-[11px] leading-none text-muted transition-colors hover:border-[var(--accent)] hover:text-[var(--fg)]"
-              onClick={() => setPreviewHidden((v) => !v)}
-            >
-              {previewHidden() ? "Show preview" : "Hide preview"}
-            </button>
-          )}
-        </header>
-
         <div class="flex min-h-0 flex-1 overflow-hidden">
           <SplitPane
             direction="row"
@@ -331,23 +346,6 @@ export default function SandboxApp() {
             }
           />
         </div>
-
-        {/* Example command cards, styled like the hero. */}
-        <footer class="landing-sandbox-cmds" aria-label="Example commands">
-          {CHIPS.map((chip) => (
-            <button
-              type="button"
-              class="landing-sandbox-cmd"
-              disabled={bootState() !== "ready"}
-              title={chip.note}
-              aria-label={chip.label}
-              onClick={() => runChip(chip)}
-            >
-              <span>{chip.label}</span>
-              <code>{chip.command}</code>
-            </button>
-          ))}
-        </footer>
       </div>
     </div>
   );

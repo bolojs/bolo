@@ -1,80 +1,18 @@
 import { useState } from "react";
 import IconNodejs from "~icons/logos/nodejs-icon";
-import IconExpress from "~icons/simple-icons/express";
 import IconNpm from "~icons/logos/npm";
 import IconTypescript from "~icons/logos/typescript-icon";
+import IconCode from "~icons/lucide/code";
+import IconBot from "~icons/lucide/bot";
+import IconPanelsTopLeft from "~icons/lucide/panels-top-left";
+import { SANDBOX_EXAMPLES, type SandboxExample } from "../../examples/registry";
 
-export type ExampleEnv = "/sandbox" | "/app" | "/ide" | "/vibe";
-
-export interface Example {
-  title: string;
-  description: string;
-  /** Command shown on the card, run when the environment opens. */
-  command: string;
-  snippet: string;
-  /** Filter group. */
-  group: "servers" | "packages" | "tooling";
-  /** Real environment the card opens. */
-  href: ExampleEnv;
-  icon: React.ReactNode;
-}
-
-const EXAMPLES: Example[] = [
-  {
-    title: "HTTP server",
-    description: "A Node http server answering on localhost.",
-    command: "node server.js",
-    snippet: 'createServer((req, res) =>\n  res.end("hello"))\n  .listen(3000)',
-    group: "servers",
-    href: "/sandbox",
-    icon: <IconNodejs />,
-  },
-  {
-    title: "Express API",
-    description: "Routes, JSON and middleware, served in the tab.",
-    command: "node app.js",
-    snippet: 'const app = express()\napp.get("/", (q, r) =>\n  r.json({ ok: true }))',
-    group: "servers",
-    href: "/sandbox",
-    icon: <IconExpress />,
-  },
-  {
-    title: "Install a package",
-    description: "Resolve and install from the npm registry.",
-    command: "npm install chalk",
-    snippet: 'import chalk from "chalk"\nconsole.log(\n  chalk.green("ok"))',
-    group: "packages",
-    href: "/sandbox",
-    icon: <IconNpm />,
-  },
-  {
-    title: "TypeScript",
-    description: "Type-check and run .ts files directly.",
-    command: "tsc && node out.js",
-    snippet: 'const greet = (n: string)\n  => `hi ${n}`\nconsole.log(greet("tab"))',
-    group: "tooling",
-    href: "/sandbox",
-    icon: <IconTypescript />,
-  },
-  {
-    title: "Worker threads",
-    description: "Parallel work with node:worker_threads.",
-    command: "node workers.js",
-    snippet: 'new Worker("./job.js", {\n  workerData: 42\n})',
-    group: "tooling",
-    href: "/app",
-    icon: <IconNodejs />,
-  },
-  {
-    title: "Test suite",
-    description: "Run a vitest suite and read the report.",
-    command: "vitest run",
-    snippet: 'test("adds", () =>\n  expect(1 + 1)\n    .toBe(2))',
-    group: "tooling",
-    href: "/ide",
-    icon: <IconNpm />,
-  },
-];
+const EXAMPLE_ICONS: Record<string, React.ReactNode> = {
+  "hello-typescript": <IconTypescript />,
+  "http-server": <IconNodejs />,
+  "npm-package": <IconNpm />,
+  "worker-threads": <IconNodejs />,
+};
 
 const FILTERS = [
   { value: "all", label: "All" },
@@ -85,10 +23,44 @@ const FILTERS = [
 
 type Filter = (typeof FILTERS)[number]["value"];
 
-/** `/examples`: card catalog of things that already run in the tab. */
+interface CatalogApp {
+  title: string;
+  description: string;
+  href: string;
+  icon: React.ReactNode;
+}
+
+const APPS: CatalogApp[] = [
+  {
+    title: "App workbench",
+    description:
+      "An API client over the in-browser backend: routes live as files in the runtime, requests run against them through the service worker, and responses are inspected beside the editor.",
+    href: "/app/",
+    icon: <IconPanelsTopLeft />,
+  },
+  {
+    title: "IDE",
+    description:
+      "A full project workspace — file tree, editor tabs, shell and live preview. Start from a Vite or Next.js template and build a real app without leaving the tab.",
+    href: "/ide/",
+    icon: <IconCode />,
+  },
+  {
+    title: "Vibe",
+    description:
+      "An agentic workspace: an AI assistant writes into the same VFS the explorer, editor, terminal and preview expose, so every change is visible live.",
+    href: "/vibe/",
+    icon: <IconBot />,
+  },
+];
+
+const exampleHref = (example: SandboxExample) => `/sandbox/?example=${example.id}`;
+
+/** `/examples`: runnable sandbox snippets plus the catalog apps, honestly labelled. */
 export const ExamplesGrid = () => {
   const [filter, setFilter] = useState<Filter>("all");
-  const visible = filter === "all" ? EXAMPLES : EXAMPLES.filter((e) => e.group === filter);
+  const visible =
+    filter === "all" ? SANDBOX_EXAMPLES : SANDBOX_EXAMPLES.filter((e) => e.group === filter);
 
   return (
     <>
@@ -108,16 +80,35 @@ export const ExamplesGrid = () => {
       </div>
       <div className="landing-ecards">
         {visible.map((e) => (
-          <a key={e.title} className="landing-ecard" href={`${e.href}/`}>
+          <a key={e.id} className="landing-ecard" href={exampleHref(e)}>
             <div className="snip">{e.snippet}</div>
             <div className="eb">
-              <h3>
-                {e.icon}
+              <h3>{EXAMPLE_ICONS[e.id]}
                 {e.title}
               </h3>
               <p>{e.description}</p>
               <div className="row">
-                <span className="run">{e.command}</span>
+                <span className="run">{e.commands.join(" && ")}</span>
+                <span className="open">Open &rarr;</span>
+              </div>
+            </div>
+          </a>
+        ))}
+      </div>
+
+      <h2 className="landing-apps-title">Apps</h2>
+      <p className="landing-apps-sub">
+        Full workspaces rather than single scripts — each opens its own environment.
+      </p>
+      <div className="landing-ecards">
+        {APPS.map((app) => (
+          <a key={app.href} className="landing-ecard" href={app.href}>
+            <div className="eb">
+              <h3>{app.icon}
+                {app.title}
+              </h3>
+              <p>{app.description}</p>
+              <div className="row">
                 <span className="open">Open &rarr;</span>
               </div>
             </div>

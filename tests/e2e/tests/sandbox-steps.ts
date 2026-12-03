@@ -3,18 +3,44 @@ import { currentPage } from "./hooks";
 
 /**
  * SandboxSteps - drives the /sandbox subsite's terminal-first UI: the
- * example chip row, Node REPL mode, and terminal assertions. Reuses
+ * example picker in the editor header, Node REPL mode, and terminal
+ * assertions. Reuses
  * the generic "I run <cmd> in the terminal" / "The terminal output contains"
  * steps from BrowserSteps for typed input and output checks.
  */
 export default class SandboxSteps {
   /**
-   * Step: Click an example chip. Chips are static (no marquee), so a plain
-   * role-based click settles immediately.
+   * Step: Pick a ready-made example from the editor header picker. Loading an
+   * example mounts its files and queues its run command in the terminal.
    */
-  @Step("I click the example chip <label>")
-  async clickExampleChip(label: string) {
-    await currentPage.getByRole("button", { name: label, exact: true }).click({ timeout: 10000 });
+  @Step("I pick the sandbox example <label>")
+  async pickExample(label: string) {
+    await currentPage.locator("[data-example-picker]").selectOption({ label }, { timeout: 10000 });
+  }
+
+  /** Step: Assert the CodeMirror editor buffer contains text. */
+  @Step("The editor contains <text>")
+  async editorContains(text: string) {
+    await currentPage.waitForFunction(
+      (t) => document.querySelector(".cm-content")?.textContent?.includes(t) ?? false,
+      text,
+      { timeout: 10000 },
+    );
+  }
+
+  /**
+   * Step: Assert the terminal stream never shows text. Gives async output a
+   * beat to land before checking the mirrored buffer and visible rows.
+   */
+  @Step("The terminal output does not contain <text>")
+  async terminalOutputDoesNotContain(text: string) {
+    await currentPage.waitForTimeout(800);
+    const found = await currentPage.evaluate((t) => {
+      const buffer = document.querySelector("[data-terminal-buffer]");
+      if (buffer?.textContent?.includes(t)) return true;
+      return document.querySelector(".xterm-rows")?.textContent?.includes(t) ?? false;
+    }, text);
+    if (found) throw new Error(`Terminal output unexpectedly contains "${text}"`);
   }
 
   /** Step: Click the editor pane's primary Run action. */
