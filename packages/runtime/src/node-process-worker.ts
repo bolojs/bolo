@@ -36,6 +36,69 @@ import { installStructuredCloneFallback, snapshotEnv, wrapEnv } from "./env-snap
 // process.env is a coercion Proxy (process-shim); make structuredClone tolerate it.
 installStructuredCloneFallback();
 
+/**
+ * node-semantics bridge for DOM Workers inside process realms.
+ *
+ * bolo emulates Node, so `process.versions.node` is present and isomorphic
+ * native-addon runtimes (emnapi/wasi-threads — the chain inside rolldown,
+ * `@rspack/browser`, svelte's compiler consumers) correctly detect Node and
+ * take their Node code paths. Those paths use `worker_threads` semantics on
+ * whatever `Worker` constructor the realm exposes — but inside the browser
+ * the spawned objects are DOM Workers, whose event model differs in one
+ * silent-fatal way: node `.on("message", fn)` delivers the *raw* posted
+ * value, while DOM `addEventListener("message", fn)` delivers a MessageEvent
+ * wrapping it in `.data`. emnapi normalizes this exact difference
+ * (`ENVIRONMENT_IS_NODE ? e : e.data`), so a shim that forwards the event
+ * object wedges the spawn handshake invisibly — no throw, just never
+ * resolving promises (measured 2026-12-03 as the rspack compile wedge).
+ * `.off`, `.ref`/`.unref` complete the surface emnapi touches; ref/unref
+ * are no-ops because browser workers have no process-liveness concept.
+ */
+export const installNodeWorkerSemantics = (): void => {
+  if (typeof globalThis.Worker !== "function") return;
+  const proto = globalThis.Worker.prototype as unknown as Record<string, unknown>;
+  if (typeof proto.once === "function") return;
+  const wrapped = new WeakMap<object, Map<unknown, unknown>>();
+  const wrap = (fn: (data: unknown) => void) =>
+    function (this: object, event: MessageEvent) {
+      fn.call(this, event.data);
+    };
+  const track = (worker: object, fn: unknown, w: unknown) => {
+    if (!wrapped.has(worker)) wrapped.set(worker, new Map());
+    wrapped.get(worker)!.set(fn, w);
+  };
+  proto.on = function (this: object, event: string, fn: (data: unknown) => void) {
+    const w = wrap(fn);
+    track(this, fn, w);
+    (this as unknown as Worker).addEventListener(event, w as EventListener);
+    return this;
+  };
+  proto.once = function (this: object, event: string, fn: (data: unknown) => void) {
+    const target = this as unknown as Worker;
+    const w = function (this: object, e: MessageEvent) {
+      target.removeEventListener(event, w as EventListener);
+      fn.call(this, e.data);
+    };
+    target.addEventListener(event, w as EventListener);
+    return this;
+  };
+  proto.off = function (this: object, event: string, fn: unknown) {
+    const w = wrapped.get(this)?.get(fn);
+    if (w) (this as unknown as Worker).removeEventListener(event, w as EventListener);
+    return this;
+  };
+  if (typeof proto.unref !== "function")
+    proto.unref = function () {
+      return this;
+    };
+  if (typeof proto.ref !== "function")
+    proto.ref = function () {
+      return this;
+    };
+};
+
+installNodeWorkerSemantics();
+
 // ponytail: see worker-script.ts — fire-and-forget to stay TLA-free.
 configureBrowserLogging().catch(() => {});
 const logger = getLogger(["bolo", "runtime", "node-process-worker"]);

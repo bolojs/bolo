@@ -16,6 +16,7 @@ export interface ResolvedPackage {
   integrity: string;
   dependencies: Record<string, string>;
   peerDependencies: Record<string, string>;
+  peerDependenciesMeta: Record<string, { optional?: boolean }>;
   optionalDependencies: Record<string, string>;
   bin: Record<string, string>;
 }
@@ -31,6 +32,7 @@ interface NpmVersion {
   dist: { tarball: string; integrity?: string };
   dependencies?: Record<string, string>;
   peerDependencies?: Record<string, string>;
+  peerDependenciesMeta?: Record<string, { optional?: boolean }>;
   optionalDependencies?: Record<string, string>;
   bin?: Record<string, string> | string;
 }
@@ -111,6 +113,7 @@ export const resolvePackage = async (
     integrity: entry.dist.integrity ?? "",
     dependencies: entry.dependencies ?? {},
     peerDependencies: entry.peerDependencies ?? {},
+    peerDependenciesMeta: entry.peerDependenciesMeta ?? {},
     optionalDependencies: entry.optionalDependencies ?? {},
     bin: normalizeBin(name, entry.bin),
   };

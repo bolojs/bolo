@@ -110,6 +110,15 @@ export const walkDependencies = async (
         for (const [depName, depRange] of Object.entries(resolved.optionalDependencies)) {
           queue.push({ name: depName, range: depRange, optional: true, parentKey: key });
         }
+        // npm v7+ semantics: peer dependencies are auto-installed, except
+        // those marked optional in peerDependenciesMeta. Without this,
+        // peer-driven plugin ecosystems (the vercel `ai` sdk -> zod, react
+        // plugins, test runners) fail to resolve at runtime even though a
+        // real npm install of the same root package works.
+        for (const [depName, depRange] of Object.entries(resolved.peerDependencies)) {
+          if (resolved.peerDependenciesMeta?.[depName]?.optional) continue;
+          queue.push({ name: depName, range: depRange, optional: false, parentKey: key });
+        }
       }),
     );
   }

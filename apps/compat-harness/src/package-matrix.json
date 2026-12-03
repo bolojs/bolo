@@ -581,6 +581,27 @@
       "name": "ws",
       "class": "HTTP server",
       "source": "import * as wsNs from 'ws';\nconst WebSocketServer = wsNs.WebSocketServer || (wsNs.default && wsNs.default.WebSocketServer);\nconst WebSocket = wsNs.WebSocket || (wsNs.default && wsNs.default.WebSocket);\ntry {\n  if (typeof WebSocketServer !== 'function' || typeof WebSocket !== 'function') {\n    console.log('FAIL: ws exports missing (browser-stub resolution regression)');\n    process.exit(1);\n  }\n  const wss = new WebSocketServer({ port: 18090 });\n  wss.on('connection', (sock) => {\n    sock.on('message', (msg) => sock.send('echo:' + msg));\n  });\n  const client = new WebSocket('ws://127.0.0.1:18090');\n  const timeout = setTimeout(() => { console.log('FAIL: roundtrip timed out'); process.exit(2); }, 10000);\n  client.on('open', () => client.send('ping'));\n  client.on('message', (msg) => {\n    clearTimeout(timeout);\n    if (String(msg) === 'echo:ping') {\n      console.log('PASS');\n      process.exit(0);\n    }\n    console.log('FAIL: unexpected echo ' + msg);\n    process.exit(3);\n  });\n  client.on('error', (e) => { clearTimeout(timeout); console.log('FAIL: ' + String(e.message).slice(0, 120)); process.exit(4); });\n} catch (err) {\n  console.log('FAIL: ' + String(err && err.message ? err.message : err).slice(0, 150));\n  process.exit(1);\n}"
+    },
+    {
+      "name": "@tensorflow/tfjs",
+      "class": "AI/ML",
+      "source": "import * as tf from '@tensorflow/tfjs';\nconst feature = async (name, fn) => {\n  try {\n    const out = await fn();\n    console.log('FEATURE ' + name + (out ? ' pass' : ' fail'));\n    return !!out;\n  } catch (e) {\n    console.log('FEATURE ' + name + ' fail');\n    return false;\n  }\n};\n\nconst t1 = await feature('tensor-create', () => tf.tensor2d([[1, 2], [3, 4]]).shape[0] === 2);\nconst t2 = await feature('tensor-math', async () => {\n  const a = tf.tensor2d([[1, 2], [3, 4]]);\n  const b = tf.tensor2d([[5, 6], [7, 8]]);\n  const c = a.matMul(b);\n  const data = await c.data();\n  return data[0] === 19 && data[3] === 50;\n});\nawait feature('tensor-ops', () => {\n  const x = tf.tensor1d([1, 2, 3]);\n  return x.square().dataSync()[2] === 9;\n});\nawait feature('backend-ready', async () => { await tf.ready(); return typeof tf.getBackend() === 'string'; });\nawait feature('model-fit', async () => {\n  const model = tf.sequential();\n  model.add(tf.layers.dense({ units: 1, inputShape: [1] }));\n  model.compile({ loss: 'meanSquaredError', optimizer: 'sgd' });\n  const xs = tf.tensor2d([1, 2, 3, 4], [4, 1]);\n  const ys = tf.tensor2d([2, 4, 6, 8], [4, 1]);\n  const h = await model.fit(xs, ys, { epochs: 5, verbose: 0 });\n  return Array.isArray(h.history.loss) && h.history.loss.length === 5;\n});\nif (t1 && t2) console.log('PASS');\n"
+    },
+    {
+      "name": "ai",
+      "class": "Agent",
+      "source": "import * as ai from 'ai';\nconst feature = async (name, fn) => {\n  try {\n    const out = await fn();\n    console.log('FEATURE ' + name + (out ? ' pass' : ' fail'));\n    return !!out;\n  } catch (e) {\n    console.log('FEATURE ' + name + ' fail');\n    return false;\n  }\n};\n\nconst f1 = await feature('import-surface', () => typeof ai.generateText === 'function' && typeof ai.streamText === 'function');\nawait feature('tool-helper', () => typeof ai.tool === 'function');\nawait feature('schema-helpers', () => typeof ai.generateObject === 'function' && typeof ai.embed === 'function');\nawait feature('provider-registry', async () => {\n  try {\n    const { createProviderRegistry } = await import('ai');\n    const registry = createProviderRegistry({});\n    return typeof registry.languageModel === 'function';\n  } catch { return false; }\n});\nif (f1) console.log('PASS');\n"
+    },
+    {
+      "name": "@mastra/core",
+      "class": "Agent",
+      "source": "const feature = async (name, fn) => {\n  try {\n    const out = await fn();\n    console.log('FEATURE ' + name + (out ? ' pass' : ' fail'));\n    return !!out;\n  } catch (e) {\n    console.log('FEATURE ' + name + ' fail');\n    return false;\n  }\n};\n\nconst f1 = await feature('import', async () => {\n  const m = await import('@mastra/core');\n  return typeof m === 'object' && m !== null;\n});\nawait feature('agent-construct', async () => {\n  try {\n    const { Agent } = await import('@mastra/core/agent');\n    const agent = new Agent({ name: 'test', instructions: 'hi', model: { modelId: 'x', provider: 'y' } });\n    return typeof agent === 'object';\n  } catch { return false; }\n});\nawait feature('create-tool', async () => {\n  try {\n    const { createTool } = await import('@mastra/core/tools');\n    return typeof createTool === 'function';\n  } catch { return false; }\n});\nif (f1) console.log('PASS');\n"
+    },
+    {
+      "name": "@mariozechner/pi-agent",
+      "class": "Agent",
+      "bind": "import * as pi from '@mariozechner/pi-agent'",
+      "probe": "typeof pi === 'object' && pi !== null"
     }
   ]
 }
