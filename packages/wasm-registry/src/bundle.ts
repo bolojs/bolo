@@ -1975,8 +1975,10 @@ export const bundleEntry = async (
     activityListeners.push(() => { lastActivity = Date.now(); });
     const inner = runAttempt() as Promise<{ bundle: unknown; result: unknown }>;
     try {
-      return await new Promise((resolve) => {
-        inner.then((v) => resolve(v), () => resolve(null));
+      return await new Promise((resolve, reject) => {
+        // A genuine bundling error (resolution failure, syntax error) rejects
+        // straight through — only a timeout resolves null (wedged).
+        inner.then((v) => resolve(v), reject);
         const iv = setInterval(() => {
           const idle = Date.now() - lastActivity;
           const total = Date.now() - elapsed0;
