@@ -1,0 +1,11 @@
+--- a/dist/rolldown-binding.wasi-browser.js
++++ b/dist/rolldown-binding.wasi-browser.js
+@@ -29849,7 +29849,7 @@
+ 	maximum: 65536,
+ 	shared: true
+ });
+-const __asyncWorkPoolSize = 4;
++const __asyncWorkPoolSize = 0; // ponytail: disable napi async-work pool — pool workers die opaquely in cross-origin module-worker context, so async napi calls hang on a dead queue and wedge the bundler.
+ const __workerPoolSize = Math.max(2, globalThis.navigator?.hardwareConcurrency ?? 4);
+ let __emnapiContext;
+ const __wasiDisposeSymbol = Symbol.for("napi.rs.wasi.dispose");

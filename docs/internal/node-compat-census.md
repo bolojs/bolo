@@ -45,7 +45,7 @@ In-browser upstream-vite probe results (apps/compat-harness/probes/real-vite):
 | TS+CSS build | PASS | — |
 | react build | PASS (with explicit transitive deps) | npm installer does not pull transitive deps (`scheduler`) |
 | vue build | PASS (2026-12-02 later) | fixed by exports-map resolution + realpath canonicalization + flat hoisting |
-| svelte build | FAIL (scaling) | bundler scaling wall: probe bundling (vite+svelte+plugin chain, several MB of compiler JS) exceeds the 180s BUNDLE_TIMEOUT_MS even with the harness exec ceiling lifted; unknown whether slow-but-finite or genuinely wedged — needs wasm-registry bundler profiling (fs-proxy round-trips and per-module transform cost are the prime suspects), not a compat fix |
+| svelte build | FAIL — wedge root-caused to napi async-work pool in the unpatched rolldown 1.3.4 binding (see handoff); fix in flight on `fix/rolldown-134-async-pool` |
 
 Resolved since first measurement:
 - exports-map resolution implemented in module-shim (require/node/default
@@ -74,3 +74,12 @@ Additional lanes (2026-12-02 evening):
 |---|---|---|
 | backend SSR build (vite build --ssr, node target) | PASS | — |
 | unplugin virtual-module plugin | PASS (2026-12-02 later) | fixed: bundler now rewrites `import.meta.dirname`/`import.meta.filename` (Node 20.11+) alongside `import.meta.url` |
+
+## npm-matrix interop lanes (measured 2026-12-03, post-#229)
+
+| package | lane status |
+|---|---|
+| zod | PASS in-browser probe (was matrix-fail before the exports-map/realpath/hoisting fixes) |
+| yup | FAIL — MISSING_EXPORT class: rolldown static analysis cannot see `property-expr` CJS exports (`getter`) — repro in `apps/compat-harness/probes/interop/` |
+| semver | FAIL — CJS-wrapper runtime bug: `Cannot read properties of undefined (reading 'module.exports')` at `__bc_cjsNs` — circular-require initialization order |
+| sucrase | measurement pending |

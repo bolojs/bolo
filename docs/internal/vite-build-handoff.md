@@ -213,3 +213,69 @@ output is served/executed in-browser.
 Known not-yet-done lanes after build passes: HMR/WebSocket behavior, file-edit
 synchronization into rolldown memfs for long-lived dev servers, dep
 pre-bundling, HTML middleware.
+
+## Svelte-lane wedge: ownership evidence chain (2026-12-03)
+
+The svelte lane was originally mis-characterized as a "scaling wall". Systematic
+bisection in this session established:
+
+1. **Not slow-but-finite**: zero CPU across all renderers during the wedge, and a
+   600s bundle deadline still produced `bundleEntry timed out — bundler wedged`.
+2. **Not content-specific**: a trivial 2.8MB generated module (30k statements, no
+   exotic syntax) wedged identically to the svelte compiler chain — but only
+   intermittently; a single 2.8MB string literal and 3000 statements both pass
+   in ~1.4s.
+3. **Not upstream**: standalone `@rolldown/browser@1.3.4` in a plain page worker
+   bundles the same 30k-statement module fine, even with bolo's exact options
+   (`treeshake: false`, `define`, `sourcemap: hidden`, `inlineDynamicImports`).
+4. **The wedge enters `generate()`**: rolldown's `inlineDynamicImports`
+   deprecation warning (emitted during output-option normalization inside
+   `generate()`) reaches the console in wedged runs, so initialization and
+   plugin setup complete.
+5. **Smoking gun**: one wedged run surfaced `Atomics.wait cannot be called in
+   this context` as a pageerror — the exact failure mode the existing
+   `@rolldown/browser@1.3.2` patch was created for: napi async-work pool size 4
+   spawns pool workers that die opaquely in cross-origin module-worker context.
+6. **Root cause candidate**: `wasm-registry` depends on `@rolldown/browser ^1.3.2`,
+   which resolves 1.3.4 — but the async-pool-disable patch only existed for
+   1.3.2 (`patches/@rolldown__browser@1.3.2.patch`), so 1.3.4 ran UNPATCHED.
+   Fix: `patches/@rolldown__browser@1.3.4.patch` (branch
+   `fix/rolldown-134-async-pool`).
+
+### Instrumented findings (2026-12-03, beacons + RSS/CPU watch)
+
+With per-module console beacons (`console` output from the bundling context
+reaches Playwright `page.on('console')`) plus per-renderer RSS/CPU sampling:
+
+- Module loading is fast and NOT the problem: 875 modules load in ~0.6s.
+  The freeze always happens AFTER the vfsPlugin load phase, inside rolldown's
+  rust-side transform/link/render work.
+- The freeze point is NONDETERMINISTIC across runs (475, 600, 875-900 modules
+  before silence) and the renderer sits at constant RSS with **zero CPU** for
+  the full timeout — the WASI worker DIES silently; it is neither slow nor
+  live-locked.
+- RSS plateaus around the wasm shared-memory commitment (~1GB initial, growing
+  toward a ceiling near 2.6GB total renderer RSS in some runs) and releases the
+  moment the timeout tears the build down.
+- Ruled out experimentally: treeshake on/off (same wedge), hidden sourcemap
+  on/off (same wedge), probe content trivially large vs real svelte chain
+  (intermittent either way).
+- **Upstream `@rolldown/browser@1.3.4` (patched, pool disabled) bundles the
+  actual minified single-line svelte/compiler module fine in a plain page
+  worker** — and the same content also passed unpatched (pool size 4). The
+  worker death is specific to bolo's execution context, not rolldown itself.
+
+### Leading theory for the next lane
+
+Silent worker death with nondeterministic timing in bolo's nested-worker
+context (page → RuntimeWorker → napi pool/wasi workers). Prime suspects, in
+order: (1) nested worker construction or import.meta.url-derived worker URLs
+failing intermittently deep in the nesting chain; (2) wasm memory growth of the
+shared memory failing once other agents hold it (grow is fragile for shared
+memories), aborting rustland; (3) renderer worker-memory cap in headless
+Chrome. Next-lane entry points: capture browser-process stderr/crash logs
+(`--enable-logging=stderr` + worker error events) to actually see the death;
+retry with `initial` shared memory raised so no growth is needed; test whether
+the wedge reproduces with the bundler driven from a top-level page worker
+instead of the RuntimeWorker nesting.
+
