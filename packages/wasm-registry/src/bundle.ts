@@ -937,7 +937,8 @@ const LOOKS_CJS = /\brequire\s*\(|\bmodule\s*\.\s*exports\b|\bexports\s*\.\s*\w/
 // cjsToEsm conversion instead would lose both — the conversion's static
 // import linking cannot represent circular requires at all (`__bc_cjsNs`
 // receiving undefined in semver's internal cycle).
-const HAS_EXPORTS_WRITE = /\bmodule\s*\.\s*exports\s*(?:\.|\[|=)|\bexports\s*\.\s*[A-Za-z_$][\w$]*\s*=/;
+const HAS_EXPORTS_WRITE =
+  /\bmodule\s*\.\s*exports\s*(?:\.|\[|=)|\bexports\s*\.\s*[A-Za-z_$][\w$]*\s*=/;
 
 // `require("./x")` — the specifier is relative, so it names a sibling file.
 const CJS_REQUIRE_CALL = /\brequire\s*\(\s*(['"])(\.[^'"\n]*)\1\s*\)/g;
@@ -1232,7 +1233,12 @@ const memoizeVfsHot = (vfs: VfsBus): VfsBus => {
   return { hot } as VfsBus;
 };
 
-const vfsPlugin = (vfs: VfsBus, warnings?: string[], cjsInterop?: "native" | "convert", onActivity?: () => void): Plugin => ({
+const vfsPlugin = (
+  vfs: VfsBus,
+  warnings?: string[],
+  cjsInterop?: "native" | "convert",
+  onActivity?: () => void,
+): Plugin => ({
   name: "bolo-vfs",
   async resolveId(id, importer, options) {
     onActivity?.();
@@ -1898,7 +1904,9 @@ export const bundleEntry = async (
   // One memoized VFS view for the whole build — see memoizeVfsHot.
   const vfs = memoizeVfsHot(options.vfs);
   const activityListeners: Array<() => void> = [];
-  const noteActivity = () => { for (const fn of activityListeners) fn(); };
+  const noteActivity = () => {
+    for (const fn of activityListeners) fn();
+  };
   const runAttempt = async () => {
     const rolldown = (await getRolldown()).rolldown;
     const bundle = await rolldown({
@@ -1959,7 +1967,6 @@ export const bundleEntry = async (
       sourcemap: "hidden",
     });
     return { bundle, result };
-
   };
 
   // Wedge mitigation: the browser bundling pipeline intermittently freezes
@@ -1972,7 +1979,9 @@ export const bundleEntry = async (
   const attemptWithWatchdog = async (): Promise<{ bundle: unknown; result: unknown } | null> => {
     let lastActivity = Date.now();
     let elapsed0 = Date.now();
-    activityListeners.push(() => { lastActivity = Date.now(); });
+    activityListeners.push(() => {
+      lastActivity = Date.now();
+    });
     const inner = runAttempt() as Promise<{ bundle: unknown; result: unknown }>;
     try {
       return await new Promise((resolve, reject) => {
@@ -1990,8 +1999,14 @@ export const bundleEntry = async (
         // no dangling rejection paths (a finally-derived promise would itself
         // reject unobserved when the bundle errors).
         inner.then(
-          (v) => { clearInterval(iv); resolve(v); },
-          (e) => { clearInterval(iv); reject(e); },
+          (v) => {
+            clearInterval(iv);
+            resolve(v);
+          },
+          (e) => {
+            clearInterval(iv);
+            reject(e);
+          },
         );
       });
     } finally {
@@ -2008,7 +2023,10 @@ export const bundleEntry = async (
   }
   if (!attemptOut) throw new Error("bundling wedged and retry failed");
   if (wedged) warnings.push("bundling wedged once; recovered via retry");
-  const { bundle, result } = attemptOut as { bundle: unknown; result: { output: Array<{ type: string; code?: string; map?: unknown }> } };
+  const { bundle, result } = attemptOut as {
+    bundle: unknown;
+    result: { output: Array<{ type: string; code?: string; map?: unknown }> };
+  };
 
   const chunk = result.output.find((o) => o.type === "chunk");
   if (!chunk) throw new Error(`rolldown produced no output for entry "${entry}"`);
