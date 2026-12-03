@@ -235,10 +235,6 @@
     .nav-pill {
       gap: 0.875rem;
     }
-    /* Keep every nav link reachable on phones; the footer carries the repo link. */
-    .nav-cta {
-      display: none;
-    }
   }
 
   .site-footer {
@@ -315,5 +311,13 @@
     font-size: clamp(2.125rem, 3.7vw, 3.375rem);
     line-height: 1.03;
     text-wrap: balance;
+  }
+}
+
+/* Unlayered: daisyUI sets .btn display in the utilities layer, which wins over
+   @layer components. Phones hide the repo CTA so every nav link fits. */
+@media (max-width: 640px) {
+  .nav-cta {
+    display: none;
   }
 }
