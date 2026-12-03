@@ -1,3 +1,34 @@
+/**
+ * Threaded WASI chains construct workers internally (`new Worker(url)`).
+ * Worker construction is strictly same-origin, so when rolldown loads from a
+ * CDN fallback (esm.sh) those constructions fail with a SecurityError. Module
+ * workers may still *import* cross-origin modules under CORS, so cross-origin
+ * construction is shimmed by wrapping the target in a same-origin blob module
+ * that re-imports it. Installed before any rolldown import.
+ */
+const installCrossOriginWorkerShim = () => {
+  const NativeWorker = globalThis.Worker;
+  if (!NativeWorker || (NativeWorker as { __boloXOrigin?: boolean }).__boloXOrigin) return;
+  const shim = class extends NativeWorker {
+    constructor(url: string | URL, options?: WorkerOptions) {
+      const raw = String(url);
+      let crossOrigin = false;
+      try {
+        crossOrigin = /^https?:/.test(raw) && new URL(raw).origin !== globalThis.location?.origin;
+      } catch { /* keep */ }
+      if (crossOrigin) {
+        const blob = new Blob([`import ${JSON.stringify(raw)};`], { type: "text/javascript" });
+        super(URL.createObjectURL(blob), { ...options, type: "module" });
+      } else {
+        super(url, options);
+      }
+    }
+  };
+  (shim as unknown as { __boloXOrigin: boolean }).__boloXOrigin = true;
+  globalThis.Worker = shim as unknown as typeof Worker;
+};
+installCrossOriginWorkerShim();
+
 const bcPost = (m: string) => { try { new BroadcastChannel("wedgebc").postMessage(m); } catch { /* no-op */ } };
 /**
  * Dedicated bundling worker: runs `bundleEntry` off the main thread.
