@@ -75,6 +75,32 @@ h3 { font-size: 1.25rem; }
   letter-spacing: -.02em;
 }
 
+/* Header + footer logomarks: same light idle tilt as the landing site,
+   transform-only so it stays on the compositor. */
+.logo-link img.logo,
+.footer-brand .logo-link img.logo {
+  transform-origin: 50% 65%;
+  animation: brand-tilt 7s ease-in-out infinite;
+}
+@keyframes brand-tilt {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-4deg); }
+}
+
+/* Complete footer: the mark gets the same lockup treatment as the header. */
+.footer-brand .logo-link,
+.footer-brand .logo-link:any-link { gap: 10px; }
+.footer-brand .logo-link::after {
+  content: "bolo" / "";
+  font: 600 19px/1 var(--display);
+  letter-spacing: -.02em;
+  color: #1a1a1a;
+}
+.footer-brand .logo-link img.logo {
+  height: 34px;
+  width: auto;
+}
+
 /* Links stay dark. Accent has too little contrast for text on off-white. */
 .main-content :is(p, li, td, blockquote) a:any-link {
   text-decoration: underline;

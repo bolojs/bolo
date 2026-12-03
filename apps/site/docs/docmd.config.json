@@ -10,14 +10,15 @@
     "dark": "assets/mark.svg",
     "alt": "bolo home",
     "href": "https://bolojs.dev/",
-    "height": "26px"
+    "height": "34px"
   },
   "theme": {
     "appearance": "light",
     "customCss": ["assets/theme.css"]
   },
   "layout": {
-    "optionsMenu": { "components": { "themeSwitch": false } }
+    "optionsMenu": { "components": { "themeSwitch": false } },
+    "footer": { "style": "complete" }
   },
   "markdown": { "typographer": false, "headingIds": "github" },
   "navigation": [

@@ -222,6 +222,10 @@
     height: 1.8rem;
     display: block;
   }
+  .nav-brand .brand-mark {
+    width: 2.375rem;
+    height: 2.375rem;
+  }
   .nav-link {
     font-size: 0.8125rem;
     color: var(--color-muted);
@@ -255,8 +259,8 @@
     gap: 0.5625rem;
   }
   .site-footer-brand .brand-mark {
-    width: 1.25rem;
-    height: 1.25rem;
+    width: 1.75rem;
+    height: 1.75rem;
   }
   .site-footer nav {
     display: flex;
@@ -335,6 +339,29 @@
       animation: none;
       background: var(--color-accent, #e0834c);
       opacity: 0.55;
+    }
+  }
+
+  /* Light idle tilt on the header/footer logomark, like bun.sh's logo.
+     transform/opacity only, so it stays on the compositor. */
+  .nav-brand .brand-mark,
+  .site-footer-brand .brand-mark {
+    transform-origin: 50% 65%;
+    animation: brand-tilt 7s ease-in-out infinite;
+  }
+  @keyframes brand-tilt {
+    0%,
+    100% {
+      transform: rotate(0deg);
+    }
+    50% {
+      transform: rotate(-4deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nav-brand .brand-mark,
+    .site-footer-brand .brand-mark {
+      animation: none;
     }
   }
 
