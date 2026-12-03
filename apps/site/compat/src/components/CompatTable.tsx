@@ -514,7 +514,7 @@ export function CompatTable({ rows, latest }: CompatTableProps) {
               ) : (
                 <tr className="compat-table-empty">
                   <td colSpan={6}>
-                    No checks match.
+                    No checks match.{" "}
                     <button type="button" className="compat-table-inline-btn" onClick={resetAll}>
                       Reset the filters
                     </button>

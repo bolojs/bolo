@@ -773,16 +773,28 @@ body {
 }
 
 .compat-table-status {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
   font-size: 0.875rem;
+}
+
+/* Keep this a real table-cell: display:flex here broke border-collapse and
+   left the row's bottom line 1px off the other columns. The dot inlines with
+   the status text instead. */
+.compat-table-status > .compat-table-dot {
+  display: inline-block;
+  margin-right: 0.5rem;
+  vertical-align: -0.5px;
 }
 
 .compat-table-grid td:nth-child(5) a,
 .compat-table-grid td:nth-child(6) a {
   color: var(--color-accent-ink);
   font-weight: 500;
+}
+
+/* "Run"/"npm" must never break mid-word in the narrow CI/docs columns. */
+.compat-table-grid td:nth-child(5),
+.compat-table-grid td:nth-child(6) {
+  white-space: nowrap;
 }
 
 .compat-table-empty td {
