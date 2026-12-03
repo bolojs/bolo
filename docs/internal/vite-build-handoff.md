@@ -213,3 +213,45 @@ output is served/executed in-browser.
 Known not-yet-done lanes after build passes: HMR/WebSocket behavior, file-edit
 synchronization into rolldown memfs for long-lived dev servers, dep
 pre-bundling, HTML middleware.
+
+## Svelte-lane wedge: ownership evidence chain (2026-12-03)
+
+The svelte lane was originally mis-characterized as a "scaling wall". Systematic
+bisection in this session established:
+
+1. **Not slow-but-finite**: zero CPU across all renderers during the wedge, and a
+   600s bundle deadline still produced `bundleEntry timed out — bundler wedged`.
+2. **Not content-specific**: a trivial 2.8MB generated module (30k statements, no
+   exotic syntax) wedged identically to the svelte compiler chain — but only
+   intermittently; a single 2.8MB string literal and 3000 statements both pass
+   in ~1.4s.
+3. **Not upstream**: standalone `@rolldown/browser@1.3.4` in a plain page worker
+   bundles the same 30k-statement module fine, even with bolo's exact options
+   (`treeshake: false`, `define`, `sourcemap: hidden`, `inlineDynamicImports`).
+4. **The wedge enters `generate()`**: rolldown's `inlineDynamicImports`
+   deprecation warning (emitted during output-option normalization inside
+   `generate()`) reaches the console in wedged runs, so initialization and
+   plugin setup complete.
+5. **Smoking gun**: one wedged run surfaced `Atomics.wait cannot be called in
+   this context` as a pageerror — the exact failure mode the existing
+   `@rolldown/browser@1.3.2` patch was created for: napi async-work pool size 4
+   spawns pool workers that die opaquely in cross-origin module-worker context.
+6. **Root cause candidate**: `wasm-registry` depends on `@rolldown/browser ^1.3.2`,
+   which resolves 1.3.4 — but the async-pool-disable patch only existed for
+   1.3.2 (`patches/@rolldown__browser@1.3.2.patch`), so 1.3.4 ran UNPATCHED.
+   Fix: `patches/@rolldown__browser@1.3.4.patch` (branch
+   `fix/rolldown-134-async-pool`).
+
+### Open questions for the next lane
+
+- Whether the 1.3.4 patch fully eliminates the svelte wedge or merely converts
+  it into slow-but-finite single-threaded bundling (measure per-module progress
+  with the `[bc] modules-loaded` console beacons — console output from the
+  bundling context DOES reach Playwright `page.on('console')`).
+- With the pool disabled, large-graph bundling is single-threaded; if cold
+  bundling of the vite+svelte chain legitimately exceeds minutes, the next lever
+  is the fs bridge: batch-prefetch host files into the rolldown memfs instead of
+  per-file copy-on-read RPC round trips, and memoize negative stat lookups.
+- The `@rolldown/browser-vite` alias (in-container upstream vite) and the
+  registry's own bundler now both need the patch — ideally derive the binding
+  version from vite's rolldown range automatically (still manual).

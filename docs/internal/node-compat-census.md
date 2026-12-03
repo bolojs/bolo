@@ -45,7 +45,7 @@ In-browser upstream-vite probe results (apps/compat-harness/probes/real-vite):
 | TS+CSS build | PASS | — |
 | react build | PASS (with explicit transitive deps) | npm installer does not pull transitive deps (`scheduler`) |
 | vue build | PASS (2026-12-02 later) | fixed by exports-map resolution + realpath canonicalization + flat hoisting |
-| svelte build | FAIL (scaling) | bundler scaling wall: probe bundling (vite+svelte+plugin chain, several MB of compiler JS) exceeds the 180s BUNDLE_TIMEOUT_MS even with the harness exec ceiling lifted; unknown whether slow-but-finite or genuinely wedged — needs wasm-registry bundler profiling (fs-proxy round-trips and per-module transform cost are the prime suspects), not a compat fix |
+| svelte build | FAIL — wedge root-caused to napi async-work pool in the unpatched rolldown 1.3.4 binding (see handoff); fix in flight on `fix/rolldown-134-async-pool` |
 
 Resolved since first measurement:
 - exports-map resolution implemented in module-shim (require/node/default
