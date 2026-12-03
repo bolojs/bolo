@@ -230,7 +230,13 @@ const bundleWithCache = async (
   // negligible next to the bundle itself. Falls back to main-thread bundling
   // outside browsers (unit tests run in Node).
   const useOffthread = typeof Worker === "function" && typeof document === "object";
-  try { new BroadcastChannel("wedgebc").postMessage("[shell] bundling path: " + (useOffthread ? "offthread" : "main")); } catch { /* noop */ }
+  try {
+    new BroadcastChannel("wedgebc").postMessage(
+      "[shell] bundling path: " + (useOffthread ? "offthread" : "main"),
+    );
+  } catch {
+    /* noop */
+  }
   const { code } = useOffthread
     ? await bundleEntryOffthread(filename, { vfs, cwd, getShim })
     : await bundleEntry(filename, { vfs, cwd, getShim });
@@ -832,7 +838,13 @@ export class ShellService {
   ): Promise<{ code: string; warnings: string[]; map?: RawBundleSourceMap }> {
     let bundleTimer: ReturnType<typeof setTimeout> | undefined;
     const useOffthread = typeof Worker === "function" && typeof document === "object";
-    try { new BroadcastChannel("wedgebc").postMessage("[shell] bundleEntryTimed " + (useOffthread ? "offthread" : "main")); } catch { /* noop */ }
+    try {
+      new BroadcastChannel("wedgebc").postMessage(
+        "[shell] bundleEntryTimed " + (useOffthread ? "offthread" : "main"),
+      );
+    } catch {
+      /* noop */
+    }
     const getShim = (builtin: string) =>
       globalThis.__browserContainers?.shims[builtin] as Record<string, unknown> | undefined;
     return Promise.race([
