@@ -244,6 +244,16 @@ export interface BundleEntryOptions {
    * warning rather than failing the whole bundle.
    */
   readonly getShim?: (builtin: string) => Record<string, unknown> | undefined;
+  /**
+   * How exports-writing CommonJS is handled. `"native"` (default) passes it
+   * through to rolldown's own interop — correct circular semantics within the
+   * bundle graph, but the entry's named exports only exist at runtime inside
+   * the default-exported module object. `"convert"` rewrites it to ESM with
+   * statically declared named exports; required when the output is served as
+   * a standalone browser module that consumers import with named imports
+   * (browsers have no CJS interop).
+   */
+  readonly cjsInterop?: "native" | "convert";
 }
 
 export interface BundleEntryResult {
@@ -1222,7 +1232,7 @@ const memoizeVfsHot = (vfs: VfsBus): VfsBus => {
   return { hot } as VfsBus;
 };
 
-const vfsPlugin = (vfs: VfsBus, warnings?: string[]): Plugin => ({
+const vfsPlugin = (vfs: VfsBus, warnings?: string[], cjsInterop?: "native" | "convert"): Plugin => ({
   name: "bolo-vfs",
   async resolveId(id, importer, options) {
     const importerDir = importer ? dirname(importer) : "/";
@@ -1376,7 +1386,7 @@ const vfsPlugin = (vfs: VfsBus, warnings?: string[]): Plugin => ({
       ext === ".js" &&
       LOOKS_CJS.test(contents) &&
       !HAS_DEFAULT_EXPORT.test(contents) &&
-      !HAS_EXPORTS_WRITE.test(contents)
+      (cjsInterop === "convert" || !HAS_EXPORTS_WRITE.test(contents))
     ) {
       const converted = cjsToEsm(contents, id, (spec) =>
         resolveFile(vfs, joinPath(resolveDir, spec)),
@@ -1898,7 +1908,7 @@ export const bundleEntry = async (
       }),
       nativeAddonVariantPlugin,
       jsrAliasPlugin(),
-      vfsPlugin(vfs, warnings),
+      vfsPlugin(vfs, warnings, options.cjsInterop),
       nodeAliasPlugin(options.getShim, warnings),
       esmShFallbackPlugin(vfs, warnings),
     ],

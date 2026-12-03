@@ -114,7 +114,7 @@ export const bundleNpmModule = async (
   if (!canBundleNpmPackage(resolution.packageJson)) {
     throw new Error(`npm package ${specifier} requires external React resolution`);
   }
-  const result = await bundleEntry(resolution.entryPath, { vfs, cwd: root });
+  const result = await bundleEntry(resolution.entryPath, { vfs, cwd: root, cjsInterop: "convert" });
   const warningComment = result.warnings.length
     ? `// bolo npm bundle warnings:\n${result.warnings.map((w) => `// - ${w}`).join("\n")}\n`
     : "";
