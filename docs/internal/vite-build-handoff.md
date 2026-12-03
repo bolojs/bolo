@@ -406,3 +406,60 @@ the WASI instantiation path itself. Key open question: does the harness's
 vite-optimized blob, and does the binding inline emnapi/wasi-threads or
 import them as separate modules at runtime?
 
+## 2026-12-03 (evening) — wedge narrowed to the hook-completion round trip: the lost-wake theory
+
+Methodology traps that invalidated earlier measurements (do not repeat):
+
+1. Multiple stale vite processes can serve port 5199 — `pkill -f 'vite --port'`
+   kills the invoking shell mid-chain, leaving the oldest process bound to the
+   port. Kill by PID, verify with curl. A stale server from BEFORE scratch
+   patches invalidates every negative result.
+2. vite does not log requests — `fetch()` beacons are invisible. BroadcastChannel
+   beacons work from any worker to a page-side listener (proven, including blob
+   workers) — pattern: `new BroadcastChannel('wedgebc').postMessage('x')` with
+   `page.addInitScript` attaching a console-logging listener.
+3. vite transform cache (in-memory and `.vite`) does not reliably invalidate on
+   node_modules hand-edits — always restart + clear `.vite`, then verify the
+   SERVED bytes contain the patch (`curl the @fs URL | grep`) before trusting
+   a battery.
+
+Established with beacon-instrumented execution (scratch patches, uncommitted):
+
+- Wedged runs complete the entire wasm/napi boot successfully: binding evaluates,
+  12MB wasm fetches, 8-12 workers eval, receive the module, instantiate
+  (instantiate_ok xN), and the napi callback completes (cb_after). The
+  spawn-handshake and instantiation phases are exonerated.
+- pool size is irrelevant: identical wedge behavior with asyncWorkPoolSize 0
+  and 4 (valid measurement this time).
+- The freeze happens mid-bundling: hundreds of plugin hook calls complete
+  (`hook_resolveid` x~600, `hook_load` x~250 in fastify) then activity stops at
+  a nondeterministic point — the last beacons are ordinary `resolveId` calls
+  for unremarkable modules (ajv/fast-uri internals).
+- The hooks themselves cannot block (async wrappers around synchronous memfs
+  reads). Therefore either the hook results stop being delivered back into the
+  wasm, or the wasm-side scheduler parks and never resumes. Both point at the
+  completion/wakeup plumbing: rolldown resolves modules in parallel across
+  threads; each hook round-trips through the napi async/TSFN machinery; a lost
+  wake (notify-before-wait or memory-visibility race) parks a wasm thread
+  forever — consistent with every observed property: nondeterministic freeze
+  point, total silence, zero CPU, memory plateau, independence of pool sizing.
+
+Open next steps, in order:
+
+1. Decisive upstream-attribution experiment: bundle the same fastify tree with
+   @rolldown/browser in a plain harness-less page/worker (extend the /tmp/rrepro
+   driver). If it wedges there too, this is an upstream emnapi/napi-rs-wasm
+   race — file with the beacon evidence. If not, the difference is bolo's
+   environment (cross-origin isolation, COEP/COOP, worker nesting depth) —
+   bisect those.
+2. Instrument the completion path itself: how a resolved hook promise wakes
+   the parked wasm thread in @napi-rs/wasm-runtime (TSFN call mechanics) —
+   look for the wait/notify pairing and whether notify can precede wait.
+3. Consider the architectural mitigation regardless: retry-with-fresh-instance
+   at the shell-service bundle layer is cheap since the wedge is detectable
+   via inactivity timeout.
+
+The scratch instrumentation lives in node_modules only — a `pnpm install`
+restores pristine+patched state. Recreate with the python scripts in
+/tmp/patchworker.py /tmp/patchcore2.py /tmp/patchvfs2.py (session artifacts).
+
