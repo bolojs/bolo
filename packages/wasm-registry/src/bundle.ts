@@ -1978,7 +1978,6 @@ export const bundleEntry = async (
       return await new Promise((resolve, reject) => {
         // A genuine bundling error (resolution failure, syntax error) rejects
         // straight through — only a timeout resolves null (wedged).
-        inner.then((v) => resolve(v), reject);
         const iv = setInterval(() => {
           const idle = Date.now() - lastActivity;
           const total = Date.now() - elapsed0;
@@ -1987,7 +1986,13 @@ export const bundleEntry = async (
             resolve(null);
           }
         }, 2000);
-        inner.finally(() => clearInterval(iv));
+        // Single chain: handles both outcomes, clears the timer, and leaves
+        // no dangling rejection paths (a finally-derived promise would itself
+        // reject unobserved when the bundle errors).
+        inner.then(
+          (v) => { clearInterval(iv); resolve(v); },
+          (e) => { clearInterval(iv); reject(e); },
+        );
       });
     } finally {
       activityListeners.pop();
