@@ -62,7 +62,7 @@ describe("wasm-registry: bundleEntry", () => {
     expect(warnings.some((w) => w.includes("node:tls"))).toBe(true);
   });
 
-  it("resolves a package via a nested conditional `exports` map (browser > import > default) (A5)", async () => {
+  it("resolves a package via a nested conditional `exports` map with node winning over browser (A5)", async () => {
     const vfs = new VfsBus();
     seed(
       vfs,
@@ -72,20 +72,22 @@ describe("wasm-registry: bundleEntry", () => {
         exports: {
           ".": {
             browser: { import: "./browser.mjs", default: "./browser.cjs" },
-            node: "./node.cjs",
+            node: "./node.mjs",
             default: "./fallback.js",
           },
         },
       }),
     );
     seed(vfs, "/node_modules/pkg/browser.mjs", 'export const via = "browser-mjs";');
-    seed(vfs, "/node_modules/pkg/node.cjs", 'export const via = "node-cjs";');
+    seed(vfs, "/node_modules/pkg/node.mjs", 'export const via = "node-mjs";');
     seed(vfs, "/src/entry.ts", "import { via } from 'pkg'; console.log(via);");
 
     const { code, warnings } = await bundleEntry("/src/entry.ts", { vfs });
 
     expect(warnings).toEqual([]);
-    expect(code).toContain("browser-mjs");
+    // bolo emulates Node: the node condition always wins and browser is a
+    // last resort — Node never resolves browser-conditioned branches.
+    expect(code).toContain("node-mjs");
   });
 
   it("resolves a wildcard `exports` subpath pattern (A5)", async () => {
@@ -106,7 +108,7 @@ describe("wasm-registry: bundleEntry", () => {
     expect(code).not.toMatch(/from\s+["']pkg\/features\/foo["']/);
   });
 
-  it("honors a string `browser` field as the main-entry override (A5)", async () => {
+  it("ignores a string `browser` field — Node never applies it (A5)", async () => {
     const vfs = new VfsBus();
     seed(
       vfs,
@@ -119,11 +121,11 @@ describe("wasm-registry: bundleEntry", () => {
 
     const { code } = await bundleEntry("/src/entry.ts", { vfs });
 
-    expect(code).toContain('"browser"');
-    expect(code).not.toContain('"node"');
+    expect(code).toContain('"node"');
+    expect(code).not.toContain('"browser"');
   });
 
-  it("honors an object `browser` field remap, including stubbing a module to `false` (A5)", async () => {
+  it("ignores an object `browser` field remap — Node never applies it (A5)", async () => {
     const vfs = new VfsBus();
     seed(
       vfs,
@@ -131,13 +133,13 @@ describe("wasm-registry: bundleEntry", () => {
       JSON.stringify({
         name: "pkg",
         main: "index.js",
-        browser: { "./server-only.js": "./client-only.js", fs: false },
+        browser: { "./server-only.js": "./client-only.js" },
       }),
     );
     seed(
       vfs,
       "/node_modules/pkg/index.js",
-      "import fs from 'fs'; import { via } from './server-only.js'; export const result = { via, hasFs: typeof fs };",
+      "import { via } from './server-only.js'; export const result = { via };",
     );
     seed(vfs, "/node_modules/pkg/server-only.js", 'export const via = "server";');
     seed(vfs, "/node_modules/pkg/client-only.js", 'export const via = "client";');
@@ -146,8 +148,8 @@ describe("wasm-registry: bundleEntry", () => {
     const { code, warnings } = await bundleEntry("/src/entry.ts", { vfs });
 
     expect(warnings).toEqual([]);
-    expect(code).toContain('"client"');
-    expect(code).not.toContain('"server"');
+    expect(code).toContain('"server"');
+    expect(code).not.toContain('"client"');
   });
 
   it("resolves a package-internal `#subpath` import via the `imports` field (A5)", async () => {
