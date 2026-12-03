@@ -380,14 +380,18 @@ const readPackageJson = (vfs: VfsBus, pkgDir: string): Record<string, unknown> =
   return JSON.parse(vfs.hot.readFileSync(pkgJsonPath, "utf8") as string);
 };
 
-// Condition priority for `exports`/`imports` resolution. The bundle executes
-// in the runtime's process-worker realm, which has no DOM — so `worker`
-// (which dual packages use to serve their DOM-free build, e.g.
-// decode-named-character-reference's pure-JS decoder) wins over `browser`
-// (whose builds may touch `document` at module scope), then `import`/`module`,
-// then `default` — `require`/`node` are never picked since we never want the
-// CJS or server-only branch of a dual package.
-const CONDITIONS = ["worker", "browser", "import", "module", "default"];
+// Condition priority for `exports`/`imports` resolution. bolo emulates Node,
+// which always applies the `node` condition and never the `browser` condition
+// — picking `browser` here replaced server-side entries with browser stubs
+// (ws's exports map routes `browser` to a throwing one-function stub, which
+// is exactly what bundled programs received). `import` precedes `require`
+// because this pipeline emits ESM either way and the ESM branch of a dual
+// package keeps its live bindings; both precede `default`.
+// `browser` is retained as a last resort before default: packages that
+// publish ONLY a browser alternative still get it (the pre-existing behavior
+// lanes like process-browser swaps depend on), but a package that also ships
+// node/import/require branches resolves those first, matching Node semantics.
+const CONDITIONS = ["node", "worker", "import", "require", "module", "browser", "default"];
 
 // Resolves an `exports`/`imports` target, which per spec can be a string, a
 // conditions object (checked in `CONDITIONS` order, recursing into nested
@@ -493,59 +497,6 @@ const findOwningPackageDir = (vfs: VfsBus, fromDir: string): string | undefined 
   }
 };
 
-/**
- * Applies a package's `browser` field remap to a specifier written inside one
- * of its own files (bare deps and relative paths alike) — the standard
- * browserify/webpack convention most bundler-aware packages still ship for
- * platform-specific swaps (e.g. `"./node-only.js": "./browser-only.js"` or
- * `"fs": false` to stub a module out entirely). Returns `false` for an
- * explicit stub, a replacement specifier, or `undefined` if unmapped.
- */
-const applyBrowserFieldRemap = (
-  vfs: VfsBus,
-  importerFile: string,
-  specifier: string,
-): string | false | undefined => {
-  const owningDir = findOwningPackageDir(vfs, dirname(importerFile));
-  if (!owningDir) return undefined;
-  const browserField = readPackageJson(vfs, owningDir).browser;
-  if (!browserField || typeof browserField !== "object") return undefined;
-  const map = browserField as Record<string, unknown>;
-
-  // `browser` map keys are either bare specifiers ("fs", "graceful-fs") or
-  // package-root-relative paths ("./lib/util/process-browser.js"). A relative
-  // require must therefore be expressed as a `./`-key relative to the
-  // PACKAGE ROOT — not to the importer — before lookup, and with the usual
-  // extension guesses since keys are written with the extension on.
-  const candidates: string[] = specifier.startsWith(".")
-    ? (() => {
-        const abs = joinPath(dirname(importerFile), specifier);
-        if (!abs.startsWith(`${owningDir}/`)) return [specifier];
-        const rel = `.${abs.slice(owningDir.length)}`;
-        return [
-          rel,
-          ...RESOLVE_EXTENSIONS.filter((e) => e).map((e) => rel + e),
-          `${rel}/index.js`,
-          specifier,
-        ];
-      })()
-    : [specifier];
-  for (const candidate of candidates) {
-    if (candidate in map) {
-      const value = map[candidate];
-      if (value === false) return false;
-      if (typeof value !== "string") return undefined;
-      // A relative replacement is rooted at the package directory, not the
-      // importer — resolve it eagerly to an absolute path so the caller's
-      // `isRelative` handling lands on the right file. This is what
-      // enhanced-resolve's `"process": "./lib/util/process-browser.js"`
-      // (a browser-field remap of a NODE BUILTIN) needs.
-      return value.startsWith(".") ? joinPath(owningDir, value) : value;
-    }
-  }
-  return undefined;
-};
-
 /** Package name portion of a bare specifier (`@scope/name/sub` → `@scope/name`). */
 const barePackageName = (specifier: string): string => {
   const parts = specifier.split("/");
@@ -592,9 +543,11 @@ const resolveBarePackage = (
     }
   }
 
-  const browserMain = typeof pkgJson.browser === "string" ? pkgJson.browser : undefined;
-  const mainField =
-    browserMain ?? (pkgJson.module as string) ?? (pkgJson.main as string) ?? "index.js";
+  // The `browser` field (string or object form) is a bundler-for-browsers
+  // convention — Node ignores it entirely, and so does bolo: applying it
+  // replaces server-side entries with browser stubs (ws's `browser.js`
+  // throws and strips every export).
+  const mainField = (pkgJson.module as string) ?? (pkgJson.main as string) ?? "index.js";
   return (
     resolveFile(vfs, joinPath(pkgDir, mainField)) ?? resolveFile(vfs, joinPath(pkgDir, "index"))
   );
@@ -1257,7 +1210,7 @@ const vfsPlugin = (
       if (resolved) return finish(resolved);
     }
 
-    const remap = importer ? applyBrowserFieldRemap(vfs, importer, id) : undefined;
+    const remap = undefined as string | false | undefined;
     if (remap === false) return `bolo-empty-stub:${id}`;
     const path = typeof remap === "string" ? remap : id;
 
@@ -1912,6 +1865,9 @@ export const bundleEntry = async (
     const bundle = await rolldown({
       input: entry,
       cwd: options.cwd ?? "/",
+      // bolo emulates Node, not a browser: resolve must not apply package
+      // "browser" field redirections (ws's browser stub throws and strips
+      // every export) and should prefer Node main fields/conditions.
       treeshake: false,
       plugins: [
         createRolldownBrowserAliasPlugin(() => {
