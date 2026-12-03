@@ -451,9 +451,28 @@
 }
 
 /* Unlayered for the same reason: the thumb is the active plate, so the
-   checked button must stay transparent or it paints over the slide.
-   Text keeps the neutral-content color via btn-neutral. */
+   buttons must stay transparent or they paint over the slide. The pill
+   outline lives on .segmented itself — per-button borders (and the
+   invalid --border width fallback) left square notches on the thumb's
+   inner edge. Text keeps the neutral-content color via btn-neutral. */
+.segmented {
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-surface);
+}
+
+.segmented .join-item {
+  border: 0;
+  margin-inline-start: 0;
+  background: transparent;
+}
+
 .segmented .btn[aria-checked="true"],
 .segmented .btn[aria-checked="true"]:hover {
   background: transparent;
+}
+
+.segmented .btn[aria-checked="false"]:hover {
+  background: rgb(0 0 0 / 0.05);
+  border-radius: 999px;
 }
