@@ -1,0 +1,21 @@
+diff --git a/dist/emnapi-plugins.js b/dist/emnapi-plugins.js
+index 24424cc4d90d9025edcd3dbeef1a3ea65d09e9d8..156e1b50343ecee1f268b0b67b8f38417f0d1482 100644
+--- a/dist/emnapi-plugins.js
++++ b/dist/emnapi-plugins.js
+@@ -345,7 +345,15 @@ function asyncWork(emnapiPluginCtx) {
+ 						const i32a = new Int32Array(emnapiAWMT.ensureBufferFor(index + 4), index, 1);
+ 						const value = Atomics.load(i32a, 0);
+ 						mutex.unlock();
+-						Atomics.wait(i32a, 0, value);
++						const isBrowserMain = typeof window !== "undefined" && typeof document !== "undefined" && !emscripten_runtime.ENVIRONMENT_IS_NODE;
++						if (isBrowserMain) {
++							// Atomics.wait throws on the browser main thread. The signaler
++							// runs in a pool worker, so spinning on the shared cell terminates;
++							// throwing here instead leaves the napi promise unsettled forever.
++							while (Atomics.load(i32a, 0) === value) {}
++						} else {
++							Atomics.wait(i32a, 0, value);
++						}
+ 						mutex.lock();
+ 					},
+ 					signal() {
