@@ -675,27 +675,23 @@ body {
 }
 
 .compat-table-col-name {
-  width: 30%;
+  width: 32%;
 }
 
 .compat-table-col-status {
-  width: 16%;
+  width: 17%;
 }
 
 .compat-table-col-kind {
-  width: 12%;
+  width: 13%;
 }
 
 .compat-table-col-cat {
-  width: 22%;
+  width: 20%;
 }
 
-.compat-table-col-ci {
-  width: 10%;
-}
-
-.compat-table-col-docs {
-  width: 10%;
+.compat-table-col-sources {
+  width: 18%;
 }
 
 .compat-table-grid th,
@@ -785,16 +781,28 @@ body {
   vertical-align: -0.5px;
 }
 
-.compat-table-grid td:nth-child(5) a,
-.compat-table-grid td:nth-child(6) a {
+.compat-table-sources a {
   color: var(--color-accent-ink);
   font-weight: 500;
 }
 
-/* "Run"/"npm" must never break mid-word in the narrow CI/docs columns. */
-.compat-table-grid td:nth-child(5),
-.compat-table-grid td:nth-child(6) {
+/* "CI run"/"npm" must never break mid-word; the cell scrolls instead. Each
+   link keeps a full-height touch target on narrow screens. */
+.compat-table-sources {
   white-space: nowrap;
+}
+
+.compat-table-sources a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-inline: -0.25rem;
+  padding-inline: 0.25rem;
+}
+
+.compat-table-sources-sep {
+  color: var(--muted);
+  padding-inline: 0.25rem;
 }
 
 .compat-table-empty td {
@@ -919,19 +927,15 @@ body {
   }
 
   .compat-table-col-name {
-    width: 40%;
+    width: 34%;
   }
 
   .compat-table-col-status {
-    width: 32%;
+    width: 30%;
   }
 
-  .compat-table-col-ci {
-    width: 12%;
-  }
-
-  .compat-table-col-docs {
-    width: 16%;
+  .compat-table-col-sources {
+    width: 36%;
   }
 
   .compat-table-grid th,

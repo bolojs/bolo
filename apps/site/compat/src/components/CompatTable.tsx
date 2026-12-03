@@ -338,17 +338,18 @@ export function CompatTable({ rows, latest }: CompatTableProps) {
       </td>
       <td className="compat-table-col-kind">{entry.kindLabel}</td>
       <td className="compat-table-col-cat">{entry.categoryLabel}</td>
-      <td>
+      <td className="compat-table-sources">
         <a
           href={entry.ciLink}
           target="_blank"
           rel="noopener"
           aria-label={`CI run for ${entry.name}`}
         >
-          Run
+          CI run
         </a>
-      </td>
-      <td>
+        <span className="compat-table-sources-sep" aria-hidden="true">
+          ·
+        </span>
         <a
           href={entry.docsLink}
           target="_blank"
@@ -447,8 +448,7 @@ export function CompatTable({ rows, latest }: CompatTableProps) {
             <col className="compat-table-col-status" />
             <col className="compat-table-col-kind" />
             <col className="compat-table-col-cat" />
-            <col className="compat-table-col-ci" />
-            <col className="compat-table-col-docs" />
+            <col className="compat-table-col-sources" />
           </colgroup>
           <thead>
             <tr>
@@ -472,8 +472,7 @@ export function CompatTable({ rows, latest }: CompatTableProps) {
                   Category
                 </button>
               </th>
-              <th>CI</th>
-              <th>Docs</th>
+              <th className="compat-table-col-sources">Sources</th>
             </tr>
           </thead>
           <tbody>
@@ -481,7 +480,7 @@ export function CompatTable({ rows, latest }: CompatTableProps) {
             {sorted.length === 0 ? (
               unfilteredNameMatches.length > 0 ? (
                 <tr className="compat-table-empty">
-                  <td colSpan={6}>
+                  <td colSpan={5}>
                     &quot;{term}&quot; has a check ({hiddenStatusLabel}), hidden by the current
                     filters.{" "}
                     <button
@@ -495,7 +494,7 @@ export function CompatTable({ rows, latest }: CompatTableProps) {
                 </tr>
               ) : termLower !== "" ? (
                 <tr className="compat-table-empty compat-table-empty--report">
-                  <td colSpan={6}>
+                  <td colSpan={5}>
                     <strong>No check for &quot;{term}&quot; yet.</strong>
                     <br />
                     <a
@@ -513,7 +512,7 @@ export function CompatTable({ rows, latest }: CompatTableProps) {
                 </tr>
               ) : (
                 <tr className="compat-table-empty">
-                  <td colSpan={6}>
+                  <td colSpan={5}>
                     No checks match.{" "}
                     <button type="button" className="compat-table-inline-btn" onClick={resetAll}>
                       Reset the filters
@@ -523,7 +522,7 @@ export function CompatTable({ rows, latest }: CompatTableProps) {
               )
             ) : (
               <tr className="compat-table-report">
-                <td colSpan={6}>
+                <td colSpan={5}>
                   {termLower !== "" && !exactMatch ? (
                     <>
                       None of these is &quot;{term}&quot;?{" "}
