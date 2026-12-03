@@ -222,6 +222,10 @@
     height: 1.8rem;
     display: block;
   }
+  .nav-brand .brand-mark {
+    width: 2.375rem;
+    height: 2.375rem;
+  }
   .nav-link {
     font-size: 0.8125rem;
     color: var(--color-muted);
@@ -255,8 +259,8 @@
     gap: 0.5625rem;
   }
   .site-footer-brand .brand-mark {
-    width: 1.25rem;
-    height: 1.25rem;
+    width: 1.75rem;
+    height: 1.75rem;
   }
   .site-footer nav {
     display: flex;
@@ -264,6 +268,101 @@
   }
   .site-footer a:hover {
     color: var(--color-ink);
+  }
+
+  /* Skeleton blocks for client-only islands: neutral ink tint with a light
+     sheen, visible on the light surfaces the site chrome uses. */
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--color-ink, #1a1a1a) 8%, transparent);
+    border-radius: 0.5rem;
+  }
+  .skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+    transform: translateX(-100%);
+    animation: skeleton-shimmer 1.5s ease-in-out infinite;
+  }
+  @keyframes skeleton-shimmer {
+    to {
+      transform: translateX(100%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton::after {
+      animation: none;
+    }
+  }
+
+  /* Thin top progress bar shown while any client-only astro-island on the
+     page is still empty (JS downloaded but not yet hydrated). CSS-only:
+     hydrated islands always contain their rendered root, pending ones are
+     :empty, so no script is needed. */
+  .site-progress {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 100;
+    height: 3px;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+  body:has(astro-island:empty) .site-progress {
+    opacity: 1;
+  }
+  .site-progress::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, var(--color-accent, #e0834c) 50%, transparent);
+    background-size: 40% 100%;
+    background-repeat: no-repeat;
+    animation: site-progress-slide 1.1s ease-in-out infinite;
+  }
+  @keyframes site-progress-slide {
+    from {
+      background-position: -40% 0;
+    }
+    to {
+      background-position: 140% 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .site-progress {
+      transition: none;
+    }
+    .site-progress::before {
+      animation: none;
+      background: var(--color-accent, #e0834c);
+      opacity: 0.55;
+    }
+  }
+
+  /* Light idle tilt on the header/footer logomark, like bun.sh's logo.
+     transform/opacity only, so it stays on the compositor. */
+  .nav-brand .brand-mark,
+  .site-footer-brand .brand-mark {
+    transform-origin: 50% 65%;
+    animation: brand-tilt 7s ease-in-out infinite;
+  }
+  @keyframes brand-tilt {
+    0%,
+    100% {
+      transform: rotate(0deg);
+    }
+    50% {
+      transform: rotate(-4deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nav-brand .brand-mark,
+    .site-footer-brand .brand-mark {
+      animation: none;
+    }
   }
 
   .section-heading {

@@ -1,0 +1,109 @@
+---
+// SSR fallback for the client-only subsite apps. Fills .subsite-main with a
+// generic workbench silhouette (titlebar / sidebar / editor / terminal)
+// until the island hydrates; hidden by CSS in SubsiteLayout.
+---
+
+<div class="subsite-skeleton" aria-hidden="true">
+  <div class="ss-titlebar">
+    <span class="skeleton ss-mark"></span>
+    <span class="skeleton ss-mark ss-mark-sm"></span>
+  </div>
+  <div class="ss-body">
+    <div class="ss-side">
+      <span class="skeleton ss-line"></span>
+      <span class="skeleton ss-line ss-line-inset"></span>
+      <span class="skeleton ss-line"></span>
+      <span class="skeleton ss-line ss-line-inset"></span>
+      <span class="skeleton ss-line"></span>
+      <span class="skeleton ss-line ss-line-inset"></span>
+    </div>
+    <div class="ss-editor">
+      <span class="skeleton ss-line ss-line-lg"></span>
+      <span class="skeleton ss-line ss-line-lg ss-line-inset"></span>
+      <span class="skeleton ss-line ss-line-md"></span>
+      <span class="skeleton ss-line ss-line-lg"></span>
+      <span class="skeleton ss-line ss-line-sm"></span>
+      <span class="skeleton ss-line ss-line-lg ss-line-inset"></span>
+      <span class="skeleton ss-line ss-line-md"></span>
+      <span class="skeleton ss-line ss-line-lg"></span>
+    </div>
+  </div>
+  <div class="ss-bottom">
+    <span class="skeleton ss-line ss-line-md"></span>
+    <span class="skeleton ss-line ss-line-sm"></span>
+  </div>
+</div>
+
+<style>
+  .subsite-skeleton {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+  }
+  .ss-titlebar {
+    height: 2.25rem;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding-inline: 0.75rem;
+    border: 1px solid var(--color-line, #e4e1da);
+    border-radius: 0.75rem;
+    background: var(--color-surface, #fff);
+  }
+  .ss-mark {
+    width: 9rem;
+    height: 0.875rem;
+  }
+  .ss-mark-sm {
+    width: 5rem;
+  }
+  .ss-body {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr);
+    gap: 0.625rem;
+  }
+  .ss-side,
+  .ss-editor,
+  .ss-bottom {
+    border: 1px solid var(--color-line, #e4e1da);
+    border-radius: 0.75rem;
+    background: var(--color-surface, #fff);
+    padding: 0.875rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+  }
+  .ss-bottom {
+    height: 5.5rem;
+    flex: none;
+  }
+  .ss-line {
+    height: 0.75rem;
+    width: 100%;
+  }
+  .ss-line-inset {
+    width: 78%;
+  }
+  .ss-line-lg {
+    height: 1.75rem;
+  }
+  .ss-line-md {
+    width: 62%;
+  }
+  .ss-line-sm {
+    width: 38%;
+  }
+  @media (max-width: 760px) {
+    .ss-body {
+      grid-template-columns: 1fr;
+    }
+    .ss-side {
+      display: none;
+    }
+  }
+</style>

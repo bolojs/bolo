@@ -36,6 +36,11 @@
   width: 100%;
   height: min(570px, 72vh);
 }
+/* Skeleton mirrors .landing-hero-shell; hide it the moment the island
+   hydrates (astro-island gains its rendered root as a child). */
+.landing-hero-demo:has(astro-island:not(:empty)) .hero-demo-skeleton {
+  display: none;
+}
 @media (max-width: 900px) {
   .landing-hero {
     grid-template-columns: 1fr;

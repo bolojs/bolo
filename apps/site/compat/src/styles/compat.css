@@ -27,6 +27,8 @@ body {
 
 .compat-hero.bento {
   padding: 130px 1px 2.5rem;
+  /* No gradient bezel on the page header — the tinted frame read as a band. */
+  background: none;
 }
 
 .eyebrow {

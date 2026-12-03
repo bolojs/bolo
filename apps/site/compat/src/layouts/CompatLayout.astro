@@ -3,6 +3,7 @@ import '../styles/global.css';
 import '../styles/compat.css';
 import { NavPill, type NavKey } from '../../../shared/components/site/NavPill';
 import { SiteFooter } from '../../../shared/components/site/SiteFooter';
+import { SiteProgress } from '../../../shared/components/site/SiteProgress';
 
 interface Props {
   title?: string;
@@ -28,6 +29,7 @@ const { title = 'Compatibility', nav = 'compat' } = Astro.props;
     <slot name="head" />
   </head>
   <body>
+    <SiteProgress />
     <NavPill current={nav} />
     <main class="container compat-page">
       <slot />
