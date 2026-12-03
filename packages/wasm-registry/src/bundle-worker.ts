@@ -119,9 +119,13 @@ const materializeShape = (shape: unknown): unknown => {
   if (shape && typeof shape === "object" && !Array.isArray(shape)) {
     const record = shape as Record<string, unknown>;
     if (record.__fnShape) {
-      const fn = (() => undefined) as unknown as Record<string, unknown>;
+      // Class-shaped functions must materialize as real classes: the shim
+      // module emission checks `isClassValue` (a toString probe) to decide
+      // whether exports need the `__bc_callCompat` legacy-subclass wrapper,
+      // and an arrow function would silently skip it.
+      const fn = (record.__classShape ? class {} : () => undefined) as unknown as Record<string, unknown>;
       for (const [k, v] of Object.entries(record)) {
-        if (k !== "__fnShape") fn[k] = materializeShape(v);
+        if (k !== "__fnShape" && k !== "__classShape") fn[k] = materializeShape(v);
       }
       return fn;
     }

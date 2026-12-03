@@ -30,11 +30,17 @@ const shimShape = (value: unknown, depth = 0): unknown => {
     // Function-valued shims (events IS EventEmitter) carry their export keys
     // as own properties — a bare "function" marker would drop them all.
     const keys = Object.keys(value as unknown as Record<string, unknown>);
-    if (keys.length === 0 || depth > 5) return "function";
+    let isClass = false;
+    try {
+      isClass = /^class[\s{]/.test(Function.prototype.toString.call(value));
+    } catch { /* keep */ }
+    if ((keys.length === 0 && !isClass) || depth > 5) return isClass ? { __fnShape: true, __classShape: true } : "function";
     const out: Record<string, unknown> = { __fnShape: true };
+    if (isClass) out.__classShape = true;
     for (const k of keys) {
       const child = shimShape((value as unknown as Record<string, unknown>)[k], depth + 1);
       if (child !== undefined) out[k] = child;
+      else out[k] = "value";
     }
     return out;
   }
