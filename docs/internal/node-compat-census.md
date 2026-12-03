@@ -74,3 +74,12 @@ Additional lanes (2026-12-02 evening):
 |---|---|---|
 | backend SSR build (vite build --ssr, node target) | PASS | — |
 | unplugin virtual-module plugin | PASS (2026-12-02 later) | fixed: bundler now rewrites `import.meta.dirname`/`import.meta.filename` (Node 20.11+) alongside `import.meta.url` |
+
+## npm-matrix interop lanes (measured 2026-12-03, post-#229)
+
+| package | lane status |
+|---|---|
+| zod | PASS in-browser probe (was matrix-fail before the exports-map/realpath/hoisting fixes) |
+| yup | FAIL — MISSING_EXPORT class: rolldown static analysis cannot see `property-expr` CJS exports (`getter`) — repro in `apps/compat-harness/probes/interop/` |
+| semver | FAIL — CJS-wrapper runtime bug: `Cannot read properties of undefined (reading 'module.exports')` at `__bc_cjsNs` — circular-require initialization order |
+| sucrase | measurement pending |
