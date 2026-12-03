@@ -153,7 +153,6 @@ export function createContainerTools(
         }
 
         await drain;
-        onOutput?.(`\r\n\x1b[2mexit ${result}\x1b[0m\r\n`);
         return { exitCode: result, output };
       },
     }),

@@ -79,8 +79,7 @@ export default function HeroDemo() {
     try {
       const proc = container.spawn(command, args);
       current = proc;
-      const code = await drain(proc);
-      if (code !== 0) append(`\x1b[2mexit ${code}\x1b[0m\r\n`);
+      await drain(proc);
     } catch (err) {
       append(`\x1b[31m${err instanceof Error ? err.message : String(err)}\x1b[0m\r\n`);
     } finally {

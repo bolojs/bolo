@@ -371,10 +371,8 @@ export default function AppWorkbench() {
     return proc.exit;
   };
 
-  const appendExit = (exitCode: number) => {
-    const prefix = outputMidline ? "\r\n" : "";
-    const color = exitCode === 0 ? "\x1b[2m" : "\x1b[31m";
-    appendTerm(`${prefix}${color}exit ${exitCode}\x1b[0m\r\n`);
+  const endCommandOutput = () => {
+    if (outputMidline) appendTerm("\r\n");
     outputMidline = false;
   };
 
@@ -385,7 +383,8 @@ export default function AppWorkbench() {
       const proc = container.spawn(command, args);
       currentProcess = proc;
       outputMidline = false;
-      appendExit(await runToCompletion(proc));
+      await runToCompletion(proc);
+      endCommandOutput();
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       appendTerm(`\x1b[31m${command}: failed to start — ${message}\x1b[0m\r\n`);

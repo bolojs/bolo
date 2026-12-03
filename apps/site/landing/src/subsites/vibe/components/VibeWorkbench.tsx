@@ -120,10 +120,8 @@ export default function VibeWorkbench() {
     return proc.exit;
   };
 
-  const appendExit = (exitCode: number) => {
-    const prefix = outputMidline ? "\r\n" : "";
-    const color = exitCode === 0 ? "\x1b[2m" : "\x1b[31m";
-    appendLine(`${prefix}${color}exit ${exitCode}\x1b[0m\r\n`);
+  const endCommandOutput = () => {
+    if (outputMidline) appendLine("\r\n");
     outputMidline = false;
   };
 
@@ -166,7 +164,7 @@ export default function VibeWorkbench() {
         });
       }
       const exitCode = await runToCompletion(proc);
-      appendExit(exitCode);
+      endCommandOutput();
       return exitCode;
     } finally {
       currentProcess = null;
