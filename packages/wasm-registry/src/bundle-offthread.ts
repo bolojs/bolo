@@ -65,8 +65,10 @@ const shimShape = (value: unknown, depth = 0): unknown => {
  * megabytes; structured clone transfers them in tens of milliseconds, which
  * is negligible next to the multi-second bundle itself.
  */
-export const snapshotVfsTree = async (vfs: VfsBus): Promise<{ files: Record<string, string>; dirs: string[] }> => {
-  const files: Record<string, string> = {};
+export const snapshotVfsTree = async (
+  vfs: VfsBus,
+): Promise<{ files: Record<string, string | Uint8Array>; dirs: string[] }> => {
+  const files: Record<string, string | Uint8Array> = {};
   const dirs: string[] = [];
   const visited = new Set<string>();
   let opsSinceYield = 0;
@@ -106,9 +108,21 @@ export const snapshotVfsTree = async (vfs: VfsBus): Promise<{ files: Record<stri
       else {
         try {
           const raw = vfs.hot.readFileSync(full) as unknown;
-          files[full] = typeof raw === "string" ? raw : new TextDecoder().decode(raw as Uint8Array);
+          if (typeof raw === "string") {
+            files[full] = raw;
+          } else {
+            // Preserve binaries byte-for-byte: lossy UTF-8 decoding of wasm
+            // artifacts both corrupts them and inflates memory several-fold,
+            // which is what made large trees exceed the tab's memory ceiling.
+            const bytes = raw as Uint8Array;
+            try {
+              files[full] = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+            } catch {
+              files[full] = bytes;
+            }
+          }
         } catch {
-          // Binary or unreadable leaves are skipped — the bundler only reads text modules.
+          // Unreadable leaves are skipped — the bundler only reads module contents.
         }
       }
       await maybeYield();
@@ -116,6 +130,35 @@ export const snapshotVfsTree = async (vfs: VfsBus): Promise<{ files: Record<stri
   };
   await walk("/", 0);
   return { files, dirs };
+};
+
+// Pack a file map into a single transferable ArrayBuffer:
+// [4-byte little-endian index JSON length][index JSON][concatenated utf8 bytes]
+// where the index maps each path to [byteOffset, byteLength] in the payload.
+const packFiles = (files: Record<string, string | Uint8Array>): ArrayBuffer => {
+  const encoder = new TextEncoder();
+  const index: Record<string, [number, number, number?]> = {};
+  const parts: Uint8Array[] = [];
+  let offset = 0;
+  for (const [path, contents] of Object.entries(files)) {
+    const isBinary = typeof contents !== "string";
+    const bytes = isBinary ? (contents as Uint8Array) : encoder.encode(contents as string);
+    parts.push(bytes);
+    index[path] = isBinary ? [offset, bytes.byteLength, 1] : [offset, bytes.byteLength];
+    offset += bytes.byteLength;
+  }
+  const indexBytes = encoder.encode(JSON.stringify(index));
+  const total = 4 + indexBytes.byteLength + offset;
+  const out = new ArrayBuffer(total);
+  const view = new Uint8Array(out);
+  new DataView(out).setUint32(0, indexBytes.byteLength, true);
+  view.set(indexBytes, 4);
+  let pos = 4 + indexBytes.byteLength;
+  for (const bytes of parts) {
+    view.set(bytes, pos);
+    pos += bytes.byteLength;
+  }
+  return out;
 };
 
 export const bundleEntryOffthread = async (
@@ -228,29 +271,16 @@ export const bundleEntryOffthread = async (
           }
           bcp("[off] clone error: " + String(cloneErr).slice(0, 120));
         }
-        // Chunked transfer: a single huge job message can exceed structured-
-        // clone memory limits (the vite matrix lane OOMed this way). Metadata
-        // goes first, then file contents in bounded chunks; the worker
-        // reassembles and a fresh meta resets it, so reposts stay idempotent.
-        const CHUNK_CHARS = 4 * 1024 * 1024;
-        const entries = Object.entries(job.files);
-        const chunks: Record<string, string>[] = [];
-        let current: Record<string, string> = {};
-        let size = 0;
-        for (const [path, contents] of entries) {
-          current[path] = contents;
-          size += contents.length + path.length;
-          if (size >= CHUNK_CHARS) {
-            chunks.push(current);
-            current = {};
-            size = 0;
-          }
-        }
-        if (Object.keys(current).length > 0 || chunks.length === 0) chunks.push(current);
+        // Binary-packed transfer: even chunked object posts serialize
+        // synchronously on the main thread, which hangs large trees (vite-class
+        // graphs are tens of MB of source). Packing once into a transferable
+        // ArrayBuffer hands the bytes to the worker with zero structured-clone
+        // serialization cost.
+        const packed = packFiles(job.files);
         const { files: _files, ...meta } = job;
-        worker.postMessage({ meta: { ...meta, chunkCount: chunks.length } });
-        for (const chunk of chunks) worker.postMessage({ chunk });
-        bcp("[off] job posted in " + chunks.length + " chunks");
+        worker.postMessage({ meta: { ...meta, packedByteLength: packed.byteLength } });
+        worker.postMessage({ packed }, [packed]);
+        bcp("[off] job posted packed " + packed.byteLength + " bytes");
         return true;
       } catch (err) {
         bcp("[off] post failed: " + String(err).slice(0, 120));
@@ -274,23 +304,10 @@ export const bundleEntryOffthread = async (
       }
       if (jobPosted) {
         try {
-          const entries = Object.entries(job.files);
-          const chunks: Record<string, string>[] = [];
-          let current: Record<string, string> = {};
-          let size = 0;
-          for (const [path, contents] of entries) {
-            current[path] = contents;
-            size += contents.length + path.length;
-            if (size >= 4 * 1024 * 1024) {
-              chunks.push(current);
-              current = {};
-              size = 0;
-            }
-          }
-          if (Object.keys(current).length > 0 || chunks.length === 0) chunks.push(current);
-          const { files: _files, ...meta } = job;
-          worker.postMessage({ meta: { ...meta, chunkCount: chunks.length } });
-          for (const chunk of chunks) worker.postMessage({ chunk });
+          const repacked = packFiles(job.files);
+          const { files: _files2, ...meta2 } = job;
+          worker.postMessage({ meta: { ...meta2, packedByteLength: repacked.byteLength } });
+          worker.postMessage({ packed: repacked }, [repacked]);
           bcp("[off] repost");
         } catch {
           /* noop */

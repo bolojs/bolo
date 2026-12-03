@@ -60,7 +60,7 @@ const bcPost = (m: string) => {
 import { bundleEntry, type BundleEntryResult } from "./bundle.js";
 
 /** Minimal sync vfs backed by a flat path→contents snapshot. */
-const snapshotVfs = (files: Record<string, string>, dirs: string[]) => {
+const snapshotVfs = (files: Record<string, string | Uint8Array>, dirs: string[]) => {
   const dirSet = new Set(dirs);
   const fileSet = new Set(Object.keys(files));
   const norm = (p: string) => {
@@ -151,7 +151,7 @@ export interface BundleWorkerJob {
   entry: string;
   cwd: string;
   cjsInterop?: "native" | "convert";
-  files: Record<string, string>;
+  files: Record<string, string | Uint8Array>;
   dirs: string[];
   shimShapes: Record<string, unknown>;
   preferLocalBundler?: boolean;
@@ -188,9 +188,25 @@ const run = async (job: BundleWorkerJob): Promise<BundleEntryResult> => {
 };
 
 let __jobStarted = false;
-let __pendingMeta: (Omit<BundleWorkerJob, "files"> & { chunkCount: number }) | null = null;
-let __accumulatedFiles: Record<string, string> = {};
-let __chunksReceived = 0;
+let __pendingMeta: Omit<BundleWorkerJob, "files"> | null = null;
+
+// Inverse of the host-side packing: index JSON header then utf8 payload slices.
+const unpackFiles = (packed: ArrayBuffer): Record<string, string | Uint8Array> => {
+  const view = new Uint8Array(packed);
+  const indexLen = new DataView(packed).getUint32(0, true);
+  const decoder = new TextDecoder();
+  const index = JSON.parse(decoder.decode(view.subarray(4, 4 + indexLen))) as Record<
+    string,
+    [number, number, number?]
+  >;
+  const base = 4 + indexLen;
+  const files: Record<string, string | Uint8Array> = {};
+  for (const [path, [offset, length, binary]] of Object.entries(index)) {
+    const slice = view.subarray(base + offset, base + offset + length);
+    files[path] = binary ? new Uint8Array(slice) : decoder.decode(slice);
+  }
+  return files;
+};
 bcPost("[bw] worker eval");
 self.addEventListener("message", (event: MessageEvent) => {
   if ((event.data as { ping?: boolean }).ping) {
@@ -207,26 +223,34 @@ self.addEventListener("message", (event: MessageEvent) => {
   // contents in bounded chunks. A fresh meta resets accumulation, which makes
   // host reposts idempotent under FIFO ordering.
   if (data.meta) {
-    __pendingMeta = data.meta as Omit<BundleWorkerJob, "files"> & { chunkCount: number };
-    __accumulatedFiles = {};
-    __chunksReceived = 0;
-    bcPost("[bw] meta received chunks:" + (__pendingMeta.chunkCount));
+    __pendingMeta = data.meta as Omit<BundleWorkerJob, "files">;
+    bcPost("[bw] meta received");
     return;
   }
-  if (data.chunk) {
+  if (data.packed instanceof ArrayBuffer) {
     if (!__pendingMeta) return;
-    Object.assign(__accumulatedFiles, data.chunk as Record<string, string>);
-    __chunksReceived++;
-    if (__chunksReceived < __pendingMeta.chunkCount) return;
     if (__jobStarted) {
       (self as unknown as Worker).postMessage({ ack: true });
       return;
     }
     __jobStarted = true;
-    bcPost("[bw] job assembled " + Object.keys(__accumulatedFiles).length + " files");
+    const files = unpackFiles(data.packed);
+    bcPost("[bw] job assembled " + Object.keys(files).length + " files");
     (self as unknown as Worker).postMessage({ ack: true });
-    const job = { ...__pendingMeta, files: __accumulatedFiles } as BundleWorkerJob;
+    const job = { ...__pendingMeta, files } as BundleWorkerJob;
     startJob(job);
+    return;
+  }
+  // Legacy unchunked single-message job (small payloads / direct posts).
+  if (typeof data.entry === "string" && data.files) {
+    if (__jobStarted) {
+      (self as unknown as Worker).postMessage({ ack: true });
+      return;
+    }
+    __jobStarted = true;
+    bcPost("[bw] job received direct");
+    (self as unknown as Worker).postMessage({ ack: true });
+    startJob(event.data as BundleWorkerJob);
     return;
   }
   if (__jobStarted) {
