@@ -342,3 +342,48 @@ Also corrected: earlier sections of this doc claimed measurements ran "with
 the napi async pool ACTIVE (pool=4)" — disproven later; the live path always
 used the patched copy. Treat those measurements as pool-patched-state-unknown.
 
+## 2026-12-03 (later) — wedge mechanism fully mapped; spin patch WRONG, real fix is worker-side bundling
+
+Complete causal chain, evidence-backed:
+
+1. `emnapi-core.full.js` `spawnThread`: pthread spawn waits for the new worker's
+   readiness signal via `Atomics.wait(sab, 0, 0)` — UNBOUNDED in the `childThread`
+   path (worker spawning nested worker) and in the no-timeout branch. Two failure
+   modes: (a) on browser main the wait throws immediately ("cannot be called in
+   this context") → unsettled promise → silent wedge; (b) inside a worker, if the
+   nested worker fails to boot (opaque in cross-origin module-worker contexts per
+   the 1.3.4 patch comment) the unbounded wait never returns → blocked worker →
+   same silent wedge. Nondeterminism: whether spawn happens on main vs worker
+   depends on pool state and timing.
+
+2. The existing rolldown patches set `__asyncWorkPoolSize = 0` — async napi work
+   then executes ON THE CALLING THREAD. When bundling runs on the page main
+   thread (harness, shell-service), all AWMT machinery — including the condvar
+   — runs on main. Pre-#238: condvar `Atomics.wait` throws → wedge. Post-#238
+   spin patch: DEADLOCK BY CONSTRUCTION — the completion signal can only be
+   produced by main-thread execution, but main is spinning and never yields.
+   12-run fastify battery post-patch: ~5/5 wedged before the battery was
+   stopped. The spin approach is therefore reverted/abandoned: there is NO
+   correct synchronous-wait primitive on the browser main thread.
+
+3. Correct fix direction (upstream-intended usage): run the WASI module and all
+   napi execution inside a dedicated top-level module worker, never on the
+   browser main thread. Atomics.wait is legal there; pool workers spawn as
+   siblings rather than nested-inside-nested; the main thread only orchestrates
+   via postMessage. vfs-bus is already message-passing, so the worker can bridge
+   fs back to the main-thread owner. `@rolldown/browser` standalone in a plain
+   Web Worker already bundles svelte/compiler correctly (proven in the upstream
+   repro) — the failure is specific to bolo running it on the main thread / in
+   deeply nested worker contexts.
+
+4. Consequences: (a) the harness's in-page `bundleEntry` should move into a
+   dedicated bundler worker; (b) shell-service's main-thread bundling same;
+   (c) the async pool can likely be re-enabled (size >0) once execution never
+   happens on main — re-evaluate the pool=0 patch afterward; (d) upstreamable
+   hardening regardless: give the unbounded spawn waits timeouts so failure is
+   loud rather than silent, and make AWMT/condvar behavior on browser main
+   consistent (fail fast with a clear error).
+
+5. PR #238 ships ONLY the analysis + the main-thread-detection consistency
+   patch reverted — see the PR for final scope. Do not merge spin-on-main.
+
