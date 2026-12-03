@@ -169,7 +169,8 @@ describe("createModuleShim", () => {
     expect(codeOf(() => require("node:worker_threads"))).toBe("ERR_BOL_UNSUPPORTED_NODE_BUILTIN");
     expect(codeOf(() => require("./native.node"))).toBe("ERR_BOL_UNSUPPORTED_NATIVE_ADDON_LOADER");
     expect(codeOf(() => require("lodash"))).toBe("ERR_BOL_UNSUPPORTED_DYNAMIC_REQUIRE");
-    expect(codeOf(() => require.resolve("lodash"))).toBe("ERR_BOL_UNSUPPORTED_REQUIRE_RESOLVE");
+    // require.resolve resolves bare specifiers through the real exports-map-aware ancestor walk; a genuinely absent package fails with Node's plain "Cannot find module" error instead of a seam code.
+    expect(() => require.resolve("lodash")).toThrow(/Cannot find module/);
   });
 
   it("throws a clear error for a dynamic require of an npm package", () => {
@@ -178,6 +179,65 @@ describe("createModuleShim", () => {
     const require = moduleShim.createRequire("/entry.ts");
 
     expect(() => require("lodash")).toThrow(/dynamic require\(\) of npm packages is not available/);
+  });
+
+  it("resolves package exports subpaths with require conditions", () => {
+    const vfs = new VfsBus();
+    vfs.hot.mkdirSync("/app/node_modules/vue/compiler-sfc", { recursive: true });
+    vfs.hot.writeFileSync(
+      "/app/node_modules/vue/package.json",
+      JSON.stringify({
+        name: "vue",
+        exports: {
+          ".": { require: "./index.cjs.js", import: "./index.mjs" },
+          "./compiler-sfc": {
+            require: "./compiler-sfc/compiler-sfc.cjs.js",
+            default: "./compiler-sfc/index.mjs",
+          },
+          "./internal": null,
+        },
+      }),
+    );
+    vfs.hot.writeFileSync(
+      "/app/node_modules/vue/index.cjs.js",
+      "module.exports = { entry: 'main' };",
+    );
+    vfs.hot.writeFileSync(
+      "/app/node_modules/vue/compiler-sfc/compiler-sfc.cjs.js",
+      "module.exports = { entry: 'sfc' };",
+    );
+    const moduleShim = createModuleShim({ vfs, getShim: () => undefined });
+    const require = moduleShim.createRequire("/app/src/entry.ts");
+
+    expect(require("vue/compiler-sfc")).toEqual({ entry: "sfc" });
+    expect(require("vue")).toEqual({ entry: "main" });
+    expect(require.resolve("vue/compiler-sfc")).toBe(
+      "/app/node_modules/vue/compiler-sfc/compiler-sfc.cjs.js",
+    );
+  });
+
+  it("honors exports encapsulation and wildcard patterns", () => {
+    const vfs = new VfsBus();
+    vfs.hot.mkdirSync("/app/node_modules/pkg/features", { recursive: true });
+    vfs.hot.writeFileSync(
+      "/app/node_modules/pkg/package.json",
+      JSON.stringify({
+        name: "pkg",
+        exports: {
+          ".": "./main.js",
+          "./features/*.js": "./dist/features/*.cjs",
+        },
+      }),
+    );
+    vfs.hot.writeFileSync("/app/node_modules/pkg/main.js", "module.exports = 1;");
+    vfs.hot.mkdirSync("/app/node_modules/pkg/dist/features", { recursive: true });
+    vfs.hot.writeFileSync("/app/node_modules/pkg/dist/features/x.cjs", "module.exports = 'x';");
+    const moduleShim = createModuleShim({ vfs, getShim: () => undefined });
+    const require = moduleShim.createRequire("/app/entry.ts");
+
+    expect(require("pkg/features/x.js")).toBe("x");
+    // Encapsulated: the physical file exists but the map does not expose it.
+    expect(() => require("pkg/main.js")).toThrow();
   });
 
   it("isBuiltin recognizes both prefixed and bare builtin names", () => {

@@ -146,9 +146,12 @@ export interface SpawnedThreadHandle {
  * called in this context` on the page main thread; the thrown worker leaves
  * the returned promise unsettled forever, so without a ceiling a wedged
  * bundle hangs the spawn until the process-level timeout reclaims it. Well
- * below that exec budget so a wedged bundle fails fast.
+ * below that exec budget so a wedged bundle fails fast. The ceiling must
+ * still clear the legitimate worst case: bundling upstream vite plus a
+ * framework plugin chain (vue/svelte compiler) inside the browser takes
+ * minutes on first run before the module cache is warm.
  */
-const BUNDLE_TIMEOUT_MS = 30_000;
+const BUNDLE_TIMEOUT_MS = 180_000;
 
 const NODE_USAGE = `Node ${BOLO_NODE_VERSION} (in-browser)
 Usage: node <file.js>      run a JS/TS file in the container

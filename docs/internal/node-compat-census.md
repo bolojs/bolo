@@ -35,3 +35,42 @@ Add probes in this order; each lane needs an oracle fixture, a browser execution
 ## Current lesson
 
 The real-Vite spike exposed a module-evaluation event-loop deadlock. That class of bug belonged in lane 2, but the existing generator only produced CommonJS programs and therefore had no top-level-await coverage. The fix is tracked by `tests/differential/regressions/tla-timer.mjs`; expanding that lane is the immediate census spike.
+
+## 2026-12-02 real-Vite workflow census update
+
+In-browser upstream-vite probe results (apps/compat-harness/probes/real-vite):
+
+| workflow | status | blocker class |
+|---|---|---|
+| TS+CSS build | PASS | — |
+| react build | PASS (with explicit transitive deps) | npm installer does not pull transitive deps (`scheduler`) |
+| vue build | PASS (2026-12-02 later) | fixed by exports-map resolution + realpath canonicalization + flat hoisting |
+| svelte build | FAIL (scaling) | bundler scaling wall: probe bundling (vite+svelte+plugin chain, several MB of compiler JS) exceeds the 180s BUNDLE_TIMEOUT_MS even with the harness exec ceiling lifted; unknown whether slow-but-finite or genuinely wedged — needs wasm-registry bundler profiling (fs-proxy round-trips and per-module transform cost are the prime suspects), not a compat fix |
+
+Resolved since first measurement:
+- exports-map resolution implemented in module-shim (require/node/default
+  conditions, sugar, exact subpaths, star patterns, encapsulation);
+  require.resolve resolves bare specifiers through the same walk.
+- module paths canonicalized through realpath before resolution (Node
+  default; makes symlinked stores work).
+- .json requires compile as data, matching Node.
+- npm installer hoists transitive deps flat into top-level node_modules so
+  bundler resolvers without realpath canonicalization (rolldown WASI)
+  resolve them; explicit transitive-dep specs are no longer needed.
+- harness exec ceiling is now per-page overridable; BUNDLE_TIMEOUT_MS is
+  180s for first-run toolchain bundling.
+
+New census candidates:
+- exports-map resolution in `createRequire`/`require.resolve` — modern
+  exports-only packages are unresolvable through the CJS shim even when
+  installed correctly.
+- npm installer transitive-dependency walking for explicit install specs.
+- memory/time budget for large toolchain bundles (90s BUNDLE_TIMEOUT_MS is
+  now the ceiling; svelte exceeds the memory budget before it).
+
+Additional lanes (2026-12-02 evening):
+
+| workflow | status | blocker class |
+|---|---|---|
+| backend SSR build (vite build --ssr, node target) | PASS | — |
+| unplugin virtual-module plugin | PASS (2026-12-02 later) | fixed: bundler now rewrites `import.meta.dirname`/`import.meta.filename` (Node 20.11+) alongside `import.meta.url` |

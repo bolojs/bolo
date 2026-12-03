@@ -143,7 +143,14 @@ window.__compatHarness = {
     // Atomics.wait poison), and a process worker that never posts EXIT would
     // otherwise hang forever — the worker's heartbeat keeps the
     // missed-heartbeat watchdog fed, so nothing else reclaims it.
-    const proc = container.spawn("node", [rel], { timeout: EXEC_TIMEOUT_MS });
+    // Heavy real-toolchain probes (upstream vite builds bundling framework
+    // compiler chains) legitimately exceed the matrix-oriented ceiling; the
+    // runner may raise it per page-load through a global rather than weakening
+    // the matrix default.
+    const timeout =
+      (globalThis as { __compatHarnessExecTimeout?: number }).__compatHarnessExecTimeout ??
+      EXEC_TIMEOUT_MS;
+    const proc = container.spawn("node", [rel], { timeout });
     const [output, exitCode] = await Promise.all([readAll(proc.output), proc.exit]);
     const duration = performance.now() - start;
     return { exitCode, output, duration };
