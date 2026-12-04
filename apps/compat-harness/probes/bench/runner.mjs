@@ -66,9 +66,67 @@ for (const [name, source] of Object.entries(WORKLOADS)) {
   console.log('bolo', name, res.execMs + 'ms', res.pass ? 'pass' : 'FAIL');
 }
 
+
+// --- package-manager install benchmark ---
+// Compares bolo's browser-native installer against native npm install for the
+// same package sets. Warm re-measurement re-runs the same install (npm cache /
+// registry cache effects on both sides).
+import { execFileSync as execSync2 } from 'node:child_process';
+const INSTALL_SETS = {
+  'tiny-is-odd': ['is-odd'],
+  'small-lodash': ['lodash-es'],
+  'medium-react': ['react', 'react-dom'],
+};
+const nativeInstall = {};
+for (const [name, specs] of Object.entries(INSTALL_SETS)) {
+  const dir = '/tmp/bench-npm-' + name;
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(dir + '/package.json', '{"name":"bench","version":"1.0.0"}');
+  const time = (label) => {
+    const t0 = performance.now();
+    try {
+      execFileSync('npm', ['install', '--no-save', '--no-audit', '--no-fund', '--silent', ...specs], { cwd: dir, timeout: 180000, stdio: 'pipe' });
+    } catch {}
+    nativeInstall[name] = nativeInstall[name] || {};
+    nativeInstall[name][label] = Math.round(performance.now() - t0);
+  };
+  time('coldMs');
+  fs.rmSync(dir + '/node_modules', { recursive: true, force: true });
+  time('warmMs');
+}
+console.log('native install baseline done');
+
+const boloInstall = {};
+for (const [name, specs] of Object.entries(INSTALL_SETS)) {
+  boloInstall[name] = {};
+  for (const label of ['coldMs', 'warmMs']) {
+    const res = await page.evaluate(async ({ specs }) => {
+      const t0 = performance.now();
+      try {
+        await window.__compatHarness.install(specs);
+        return { ms: Math.round(performance.now() - t0), ok: true };
+      } catch (e) {
+        return { ms: Math.round(performance.now() - t0), ok: false, error: String(e).slice(0, 120) };
+      }
+    }, { specs });
+    boloInstall[name][label] = res.ms;
+    if (!res.ok) boloInstall[name].error = res.error;
+  }
+  console.log('bolo install', name, boloInstall[name].coldMs + 'ms cold', boloInstall[name].warmMs + 'ms warm');
+}
+
 const report = {
   measuredAt: new Date().toISOString(),
   harnessReadyMs,
+  installs: Object.fromEntries(Object.keys(INSTALL_SETS).map((name) => [name, {
+    native: nativeInstall[name],
+    bolo: boloInstall[name],
+    coldRatio: nativeInstall[name].coldMs && boloInstall[name].coldMs
+      ? Math.round((boloInstall[name].coldMs / nativeInstall[name].coldMs) * 100) / 100 : null,
+    warmRatio: nativeInstall[name].warmMs && boloInstall[name].warmMs
+      ? Math.round((boloInstall[name].warmMs / nativeInstall[name].warmMs) * 100) / 100 : null,
+  }])),
   workloads: Object.fromEntries(Object.entries(WORKLOADS).map(([name]) => {
     const n = nativeResults[name];
     const b = boloResults[name];
