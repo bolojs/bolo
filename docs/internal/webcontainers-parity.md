@@ -49,14 +49,15 @@ engines; the compat matrix harness is Chromium-only today).
 
 ## 3. All major frameworks — 🟡
 
-Measured in-container: react ✅ vue ✅ svelte ✅ (vite lanes), angular ⬜,
-solid ⬜, qwik ⬜, next.js 🟡 (Pages Router emulation in next-server, not
-App Router), nuxt ⬜, astro ⬜, remix ⬜. WebContainers claims "all major
-frameworks" — their mean is dev servers run unmodified; bolo's is
-framework-adapter based (vite-server/next-server packages).
-
-TODO: extend matrix with solid/qwik/astro probes — pure-JS framework
-packages should pass cheaply since the interop fixes.
+Measured in-container (matrix probes, 2026-12-04): react 3/3, vue 3/3,
+svelte 2/2 (compiler passes post-UMD fix #284), preact 2/2, solid-js 2/2,
+lit 2/2, @angular/core 3/3, @builder.io/qwik 2/2 — eight frameworks PASS.
+astro fails at install/bundle with Array buffer allocation failed — the
+large-tree resource-ceiling class, not a compat gap. next.js 🟡 (Pages
+Router emulation in next-server, not App Router), nuxt ⬜, remix ⬜.
+WebContainers claims "all major frameworks" — their mean is dev servers
+run unmodified; bolo's is framework-adapter based (vite-server/next-server
+packages), so probe-level compat understates dev-server parity.
 
 ## 4. Run WASM out of the box — ✅ measured
 
