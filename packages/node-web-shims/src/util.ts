@@ -58,31 +58,6 @@ export const toUSVString = (val: unknown): string => {
   return s.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "�");
 };
 
-const util = {
-  ...unenvUtil,
-  types: utilTypes,
-  inspect,
-  format,
-  formatWithOptions,
-  callbackify,
-  toUSVString,
-  promisify,
-};
-
-/**
- * Creates a node:util shim. Overrides unenv's `format`/`inspect` (which broke
- * on non-string format args and circular objects) and wires `types` to the
- * real `unenv/node/util/types` module rather than the dead `node:util/types`
- * import inside unenv's util.
- */
-export const createUtilShim = (): typeof util => {
-  return util;
-};
-
-export { customInspectSymbol };
-
-export default createUtilShim();
-
 /**
  * Node 22+ `util.getCallSites()`. unenv stubs it as notImplemented, which
  * kills pino's transport-target resolution at import time. Implemented with
@@ -109,3 +84,29 @@ export const getCallSites = (frameCount = 10): CallSiteInfo[] => {
     columnNumber: frame.getColumnNumber() ?? undefined,
   }));
 };
+
+const util = {
+  ...unenvUtil,
+  types: utilTypes,
+  inspect,
+  format,
+  formatWithOptions,
+  callbackify,
+  toUSVString,
+  promisify,
+  getCallSites,
+};
+
+/**
+ * Creates a node:util shim. Overrides unenv's `format`/`inspect` (which broke
+ * on non-string format args and circular objects) and wires `types` to the
+ * real `unenv/node/util/types` module rather than the dead `node:util/types`
+ * import inside unenv's util.
+ */
+export const createUtilShim = (): typeof util => {
+  return util;
+};
+
+export { customInspectSymbol };
+
+export default createUtilShim();
