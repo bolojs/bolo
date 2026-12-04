@@ -147,7 +147,7 @@
     {
       "name": "ejs",
       "class": "Template",
-      "bind": "import * as ejs from 'ejs'",
+      "bind": "import ejs from 'ejs'",
       "probe": "ejs.render('hello <%= name %>', { name: 'world' })"
     },
     {

@@ -82,3 +82,30 @@ export const createUtilShim = (): typeof util => {
 export { customInspectSymbol };
 
 export default createUtilShim();
+
+/**
+ * Node 22+ `util.getCallSites()`. unenv stubs it as notImplemented, which
+ * kills pino's transport-target resolution at import time. Implemented with
+ * the V8 stack trace API — the same API Node itself uses, and available in
+ * Chromium/webkit-based browser engines where bolo runs.
+ */
+export interface CallSiteInfo {
+  functionName: string | undefined;
+  scriptName: string | undefined;
+  lineNumber: number | undefined;
+  columnNumber: number | undefined;
+}
+
+export const getCallSites = (frameCount = 10): CallSiteInfo[] => {
+  const prepare = Error.prepareStackTrace;
+  const err = new Error();
+  Error.prepareStackTrace = (_e, frames) => frames;
+  const frames = (err.stack as unknown as NodeJS.CallSite[] | undefined) ?? [];
+  Error.prepareStackTrace = prepare;
+  return (Array.isArray(frames) ? frames : []).slice(1, frameCount + 1).map((frame) => ({
+    functionName: frame.getFunctionName() ?? undefined,
+    scriptName: frame.getScriptNameOrSourceURL() ?? frame.getFileName() ?? undefined,
+    lineNumber: frame.getLineNumber() ?? undefined,
+    columnNumber: frame.getColumnNumber() ?? undefined,
+  }));
+};
