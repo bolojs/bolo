@@ -15,6 +15,8 @@ const headersPath = fileURLToPath(new URL('../../apps/site/_headers', import.met
 interface HeaderBlock {
   pattern: string
   headers: Map<string, string>
+  /** Headers removed with `! Name`, which a later block may then set again. */
+  detached: Set<string>
 }
 
 function parseHeadersFile(content: string): HeaderBlock[] {
@@ -26,12 +28,16 @@ function parseHeadersFile(content: string): HeaderBlock[] {
     if (!line.trim()) continue
 
     if (!/^\s/.test(rawLine)) {
-      current = { pattern: line.trim(), headers: new Map() }
+      current = { pattern: line.trim(), headers: new Map(), detached: new Set() }
       blocks.push(current)
       continue
     }
 
     if (!current) continue
+    if (line.trim().startsWith('!')) {
+      current.detached.add(line.trim().slice(1).trim().toLowerCase())
+      continue
+    }
     const separatorIndex = line.indexOf(':')
     if (separatorIndex === -1) continue
     const key = line.slice(0, separatorIndex).trim()
@@ -73,7 +79,7 @@ describe('apps/site/_headers', () => {
         if (!patternsOverlap(a.pattern, b.pattern)) continue
 
         for (const [key, aValue] of a.headers) {
-          if (!b.headers.has(key)) continue
+          if (!b.headers.has(key) || b.detached.has(key)) continue
           const bValue = b.headers.get(key)
           conflicts.push(
             `"${key}" set by both "${a.pattern}" (${aValue}) and "${b.pattern}" (${bValue}) — ` +
