@@ -445,8 +445,7 @@ export class PackageManager {
     }
     this.vfs.hot.mkdirSync(targetDir, { recursive: true });
 
-    const decompressed = await decompressGzip(buffer);
-    extractTarball(decompressed, targetDir, this.vfs, this.execBits);
+    await extractTarballStreaming(buffer, targetDir, this.vfs, this.execBits);
 
     try {
       const pkgJsonContent = this.fs.readFileSync(`${targetDir}/package.json`, "utf8") as string;
@@ -617,6 +616,114 @@ const decompressGzip = async (compressed: Uint8Array): Promise<Uint8Array> => {
     offset += chunk.length;
   }
   return result;
+};
+
+/**
+ * Streaming tar extraction: decompresses and parses entries incrementally,
+ * writing each file to the vfs as its bytes arrive. Peak memory is the
+ * largest single entry plus in-flight chunks — not the whole compressed +
+ * decompressed tarball — which is what previously killed installs of large
+ * trees (astro/nuxt: "Array buffer allocation failed").
+ */
+const extractTarballStreaming = async (
+  compressed: Uint8Array,
+  targetDir: string,
+  vfs: VfsBus,
+  execBits?: Map<string, number>,
+): Promise<void> => {
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(compressed);
+      controller.close();
+    },
+  });
+  const reader = stream.pipeThrough(new DecompressionStream("gzip")).getReader();
+
+  let pending: Uint8Array[] = [];
+  let pendingLength = 0;
+  let streamDone = false;
+
+  const fill = async (): Promise<void> => {
+    if (streamDone) return;
+    const { done, value } = await reader.read();
+    if (done) {
+      streamDone = true;
+      return;
+    }
+    pending.push(value);
+    pendingLength += value.length;
+  };
+
+  const take = async (n: number): Promise<Uint8Array> => {
+    while (pendingLength < n && !streamDone) await fill();
+    const out = new Uint8Array(Math.min(n, pendingLength));
+    let written = 0;
+    while (written < out.length) {
+      const head = pending[0];
+      const need = out.length - written;
+      if (head.length <= need) {
+        out.set(head, written);
+        written += head.length;
+        pendingLength -= head.length;
+        pending.shift();
+      } else {
+        out.set(head.slice(0, need), written);
+        pending[0] = head.slice(need);
+        pendingLength -= need;
+        written += need;
+      }
+    }
+    return out;
+  };
+
+  const hardLinkContent = new Map<string, Uint8Array>();
+  for (;;) {
+    const header = await take(512);
+    if (header.length < 512 || header.every((b) => b === 0)) break;
+
+    const name = decodeTarField(header, 0, 100);
+    const mode = parseInt(decodeTarField(header, 100, 8).trim(), 8) || 0;
+    const size = parseInt(decodeTarField(header, 124, 12).trim(), 8) || 0;
+    const type = decodeTarField(header, 156, 1);
+    const linkname = decodeTarField(header, 157, 100);
+    const prefix = decodeTarField(header, 345, 155);
+    const fullName = prefix ? `${prefix}/${name}` : name;
+    const relative = sanitizeEntryPath(fullName);
+    const padded = Math.ceil(size / 512) * 512;
+
+    const content = size > 0 ? await take(padded) : new Uint8Array(0);
+    const fileBytes = content.slice(0, size);
+
+    if (relative === null) continue;
+    if (type !== "0" && type !== "1" && type !== "2" && type !== "5") continue;
+
+    const targetPath = `${targetDir}/${relative}`;
+    if (type === "5" || fullName.endsWith("/")) {
+      if (!vfs.hot.existsSync(targetPath)) {
+        vfs.hot.mkdirSync(targetPath, { recursive: true });
+      }
+    } else if (type === "2") {
+      const linkParent = relative.substring(0, relative.lastIndexOf("/"));
+      const linkTarget = linkParent ? `${linkParent}/${linkname}` : linkname;
+      if (typeof vfs.hot.symlinkSync === "function") {
+        ensureParentDir(vfs, targetPath);
+        vfs.hot.symlinkSync(linkTarget, targetPath, "file");
+      }
+    } else if (type === "1") {
+      const sourceContent = hardLinkContent.get(linkname);
+      if (sourceContent) {
+        ensureParentDir(vfs, targetPath);
+        vfs.hot.writeFileSync(targetPath, sourceContent);
+        hardLinkContent.set(fullName, sourceContent);
+        if (execBits && (mode & 0o111) !== 0) execBits.set(targetPath, mode & 0o111);
+      }
+    } else {
+      ensureParentDir(vfs, targetPath);
+      vfs.hot.writeFileSync(targetPath, fileBytes);
+      hardLinkContent.set(fullName, fileBytes);
+      if (execBits && (mode & 0o111) !== 0) execBits.set(targetPath, mode & 0o111);
+    }
+  }
 };
 
 const SRI_ALGORITHMS: ReadonlyArray<{ prefix: string; subtle: string }> = [
