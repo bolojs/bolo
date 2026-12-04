@@ -1,0 +1,24 @@
+# bolo
+
+> bolo is an open-source (Apache 2.0) JavaScript runtime that runs Node.js code in a browser tab: npm installs, scripts and dev servers, with no server or account. It is a developer preview.
+
+Install in a web app with `npm i @bolojs/runtime`, then call `boot()`. The host page must be cross-origin isolated (COOP/COEP/CORP headers).
+
+## Docs
+
+- [Getting started](https://bolojs.dev/docs/getting-started/): install, boot a container, deploy
+- [API reference](https://bolojs.dev/docs/api/): VfsBus, ShellService, SandboxBackend, RuntimeWorker, SWSandbox
+- [Compatibility tiers](https://bolojs.dev/docs/compat/): what Node.js surface is supported
+- [Migration guide](https://bolojs.dev/docs/migration/): coming from WebContainers or Nodebox
+- [Alternatives](https://bolojs.dev/docs/alternatives/): comparison with WebContainers, Nodebox, AlmostNode and others
+- [All docs in one file](https://bolojs.dev/docs/llms-full.txt)
+
+## Try it
+
+- [Sandbox](https://bolojs.dev/sandbox/): edit and run Node.js in the browser
+- [Examples](https://bolojs.dev/examples/): projects that run in the tab
+- [Compatibility dashboard](https://bolojs.dev/compat/): nightly per-package and per-API results
+
+## Source
+
+- [GitHub](https://github.com/bolojs/bolo)
