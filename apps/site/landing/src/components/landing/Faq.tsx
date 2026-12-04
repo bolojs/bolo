@@ -1,6 +1,10 @@
 import { SectionHeading } from "../../../../shared/components/site/SectionHeading";
 
-const QA = [
+export const FAQ = [
+  {
+    q: "What is bolo?",
+    a: "An open-source JavaScript runtime that runs Node.js code in your browser tab: npm installs, scripts and dev servers, with no server or account.",
+  },
   {
     q: "How is this different from WebContainers?",
     a: "bolo is open source under Apache 2.0 and every shim is inspectable. The compatibility page compares both runtimes check by check.",
@@ -25,7 +29,7 @@ export const Faq = () => (
     <div className="site-wrap">
       <SectionHeading id="faq-title" title="Straight answers." />
       <dl className="landing-faq">
-        {QA.map(({ q, a }) => (
+        {FAQ.map(({ q, a }) => (
           <div className="landing-faq-row" key={q}>
             <dt>{q}</dt>
             <dd>{a}</dd>
