@@ -38,6 +38,15 @@ jobs:
       - name: Build packages
         run: pnpm turbo run build --filter='!@bolojs/compat-harness'
 
+      # Guards issue #263: a worker URL derived by string-replacing
+      # import.meta.url pointed at /_astro/bundle-worker.js, which the build
+      # never emitted — production bundling 404'd into HTML.
+      - name: Check built worker assets exist
+        run: >-
+          node scripts/check-worker-assets.mjs
+          apps/site/landing/dist apps/site/compat/dist apps/site/docs/dist
+          examples/app-builder/dist
+
       - name: Typecheck
         run: pnpm typecheck
 
