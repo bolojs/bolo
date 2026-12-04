@@ -227,3 +227,29 @@ native node vs in-container. First measurement (cold, single-run, noisy):
 
 The harness measures workload-internal wall time plus total exec cost.
 Needs warmup iterations and statistics before publishing conclusions.
+
+## jest JSON_PARSE lane analysis (2026-12-03)
+
+The matrix's last genuine failure. Findings:
+
+- 7-10 identical `[JSON_PARSE] expected value at line 1 column 1` errors,
+  rolldown emitting no module paths for any of them.
+- File bytes verified byte-identical in-vfs vs upstream for other lanes;
+  no zero-length or malformed .json files exist in jest's upstream tree.
+- vfsPlugin already validates JSON before handing it to rolldown — yet
+  **zero .json modules flow through vfsPlugin.load during the jest bundle**
+  (measured by instrumentation), while other packages' json imports do.
+  The failing inputs bypass the plugin entirely: rolldown's internal
+  resolver/fs layer reads them, and that read plausibly yields empty
+  content through the WASI memfs bridge.
+- `@babel/core` optionally requires `@babel/preset-typescript/package.json`
+  (absent peer) inside try/catch — correctly handled by the missing-module
+  stub, not a parse-error source.
+- Even past this wall, jest is inherently the deepest lane: test execution
+  needs worker farms and `node:vm` script compilation — honestly lane-B
+  regardless of the JSON class outcome.
+
+Next entry point: instrument rolldown's internal resolution by patching
+the wasm bridge's fs callbacks to log read paths+lengths, or reproduce
+the empty-read against `@rolldown/browser` standalone with a memfs-only
+tree.
