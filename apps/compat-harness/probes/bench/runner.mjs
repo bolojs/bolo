@@ -45,6 +45,7 @@ await page.goto(url);
 
 const bootT0 = performance.now();
 await page.waitForFunction(() => window.__compatHarness, null, { timeout: 60000 });
+await page.evaluate(async () => { await window.__compatHarness.boot(); });
 const harnessReadyMs = Math.round(performance.now() - bootT0);
 
 const boloResults = {};
