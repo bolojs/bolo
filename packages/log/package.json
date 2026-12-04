@@ -2,6 +2,7 @@
   "name": "@bolojs/log",
   "version": "0.3.0",
   "description": "Internal diagnostics for bolo — a logtape wrapper with Node and browser entrypoints.",
+  "keywords": ["bolo", "nodejs", "browser", "in-browser", "webcontainers", "sandbox", "runtime"],
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

@@ -49,7 +49,7 @@ export const WordRoller = ({ words, interval = 2400 }: WordRollerProps) => {
           aria-hidden="true"
         >
           <Icon className="landing-roller-icon" />
-          <b>{label}</b>
+          <b data-label={label} />
         </span>
       ))}
     </span>

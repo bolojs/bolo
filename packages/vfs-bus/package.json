@@ -2,6 +2,7 @@
   "name": "@bolojs/fs",
   "version": "0.3.0",
   "description": "Single-owner observable virtual filesystem (memfs + OPFS) for bolo containers.",
+  "keywords": ["bolo", "nodejs", "browser", "in-browser", "webcontainers", "sandbox", "runtime"],
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

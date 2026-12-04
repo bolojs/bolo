@@ -3,6 +3,10 @@
   Cross-Origin-Embedder-Policy: require-corp
   Cross-Origin-Resource-Policy: same-origin
 
+# Discovery hints for agents (RFC 8288).
+/
+  Link: </llms.txt>; rel="describedby"; type="text/plain", </docs/api/>; rel="service-doc", </sitemap.xml>; rel="sitemap"
+
 # Link previews load this from other origins.
 /og.png
   ! Cross-Origin-Resource-Policy

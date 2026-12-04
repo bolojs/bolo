@@ -2,6 +2,7 @@
   "name": "@bolojs/runtime",
   "version": "0.3.0",
   "description": "Core container API for bolo \u2014 boot a browser-native Node.js runtime with a pluggable sandbox backend.",
+  "keywords": ["bolo", "nodejs", "browser", "in-browser", "webcontainers", "sandbox", "runtime"],
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

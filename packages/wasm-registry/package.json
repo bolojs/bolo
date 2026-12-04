@@ -2,6 +2,7 @@
   "name": "@bolojs/registry",
   "version": "0.3.0",
   "description": "In-browser bundler (rolldown + oxc-transform) with a registerWasmTool() extension seam for bolo.",
+  "keywords": ["bolo", "nodejs", "browser", "in-browser", "webcontainers", "sandbox", "runtime"],
   "homepage": "https://bolojs.dev/docs/api/#extending-bolo",
   "license": "Apache-2.0",
   "author": "Joaquin Terrasa <josocjoq+dev@pm.me>",

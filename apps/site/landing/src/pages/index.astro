@@ -8,7 +8,7 @@ import { HowStage } from '../components/motion/HowStage';
 import { HowItWorksHeading, HowItWorksProof } from '../components/landing/HowItWorks';
 import { StartPaths } from '../components/landing/StartPaths';
 import { EmbedSection } from '../components/landing/EmbedSection';
-import { Faq } from '../components/landing/Faq';
+import { Faq, FAQ } from '../components/landing/Faq';
 import { ClosingHeading, RunLiveButton } from '../components/landing/ClosingCta';
 import { Button } from '../../../shared/components/ui/Button';
 import { CopyCommand } from '../../../shared/components/ui/CopyCommand';
@@ -21,9 +21,33 @@ const description =
 const entries = Object.values(latest);
 const passing = entries.filter((e) => e.status === 'pass').length;
 const total = entries.length;
+
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'WebSite', name: 'bolo', url: 'https://bolojs.dev/' },
+    {
+      '@type': 'SoftwareApplication',
+      name: 'bolo',
+      url: 'https://bolojs.dev/',
+      description,
+      applicationCategory: 'DeveloperApplication',
+      operatingSystem: 'Web browser',
+      license: 'https://www.apache.org/licenses/LICENSE-2.0',
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      sameAs: ['https://github.com/bolojs/bolo', 'https://www.npmjs.com/package/@bolojs/runtime'],
+    },
+    {
+      '@type': 'FAQPage',
+      mainEntity: FAQ.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+    },
+  ],
+};
 ---
 
 <SiteLayout title={title} description={description}>
+  <script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(structuredData)} />
   <div class="landing">
     <section class="landing-hero site-wrap" aria-label="Introduction">
       <div>

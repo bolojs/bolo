@@ -1,11 +1,11 @@
-# bolojs
+# @bolojs/runtime
 
 Core container API for [bolo](https://github.com/bolojs/bolo). Boots a browser-native Node.js runtime with a pluggable sandbox backend. No server, no VM, runs entirely client-side.
 
 ## Install
 
 ```bash
-npm i bolojs
+npm i @bolojs/runtime
 ```
 
 This package is bundler-only ESM: `dist` uses extensionless relative imports, so use it through Vite or another bundler. Importing it directly in plain Node ESM fails.

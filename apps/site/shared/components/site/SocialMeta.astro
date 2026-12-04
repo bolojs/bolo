@@ -1,5 +1,5 @@
 ---
-/** Open Graph and Twitter card tags. The image source is assets/brand/og.html. */
+/** Canonical URL, Open Graph and Twitter card tags. The image source is assets/brand/og.html. */
 interface Props {
   title: string;
   description: string;
@@ -11,6 +11,7 @@ const image = 'https://bolojs.dev/og.png';
 const alt = 'bolo: run Node.js in this tab';
 ---
 
+<link rel="canonical" href={url} />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="bolo" />
 <meta property="og:title" content={title} />

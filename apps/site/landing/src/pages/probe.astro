@@ -14,7 +14,7 @@ import ProbeApp from '../demo/ProbeApp.tsx';
 const title = 'probe | bolo';
 ---
 
-<SiteLayout title={title}>
+<SiteLayout title={title} noindex>
   <Fragment slot="navbar"></Fragment>
   <ProbeApp client:only="solid-js" />
   <Fragment slot="footer"></Fragment>
