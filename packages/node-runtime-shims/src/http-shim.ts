@@ -9,6 +9,7 @@ const { Readable, Writable } = createStreamShim();
 const { Buffer } = createBufferShim() as unknown as { Buffer: typeof globalThis.Buffer };
 
 import { createSocketPair, type InMemorySocket } from "./socket-pair.js";
+import { installWsBridgeHost } from "./ws-bridge.js";
 
 export const METHODS = [
   "ACL",
@@ -1382,3 +1383,24 @@ export const createHttpShim = (sandbox?: SWSandbox, options?: HttpShimOptions) =
     setMaxIdleHTTPParsers,
   };
 };
+
+/**
+ * Installs the cross-realm WebSocket bridge host (see ws-bridge.ts) wired to
+ * this realm's server registry. Called once per container realm at boot —
+ * the preview-side shim injected by the service worker can then open real
+ * WebSocket connections to in-container ws/socket.io servers.
+ */
+export const installHttpWsBridge = (): (() => void) =>
+  installWsBridgeHost({
+    lookupServer: (port) => localHttpServers.get(port),
+    makeUpgradeRequest: ({ url, method, headers, socket }) => {
+      const request = new IncomingMessageImpl({
+        url,
+        method,
+        headers,
+        body: undefined,
+      });
+      (request as { socket?: unknown }).socket = socket;
+      return request;
+    },
+  });

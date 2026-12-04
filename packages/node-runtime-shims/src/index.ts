@@ -11,6 +11,7 @@ export {
   setMaxIdleHTTPParsers,
   Server as HttpServerClass,
 } from "./http-shim.js";
+export { installHttpWsBridge } from "./http-shim.js";
 export type {
   IncomingMessage,
   ServerResponse,
