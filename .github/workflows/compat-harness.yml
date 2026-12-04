@@ -3,6 +3,13 @@ name: Compatibility Harness
 on:
   schedule:
     - cron: '0 2 * * *'
+  # Release-tagged runs: cutting a beta/alpha/release tag produces a scored
+  # matrix for exactly that code, so the published percentage is attributable
+  # to a tag instead of only to midnight main. Tags are the changesets format
+  # (@bolojs/<pkg>@<version>); rc/beta/alpha suffixes match as well.
+  push:
+    tags:
+      - '@bolojs/*@*'
   workflow_dispatch:
     inputs:
       packages:
@@ -29,7 +36,7 @@ jobs:
   # the results into the published files.
   build:
     name: Build compat artifact
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: read
