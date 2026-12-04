@@ -1,20 +1,34 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { Segmented } from "../../../shared/components/ui/Segmented";
 import { HeatCalendar } from "./HeatCalendar";
-import { ParityLayer } from "./ParityLayer";
+import { RuntimeHeatmap } from "./RuntimeHeatmap";
+import { CompatTable } from "./CompatTable";
 
-type Layer = "packages" | "runtimes";
+type View = "bolo" | "runtimes";
 
-type CompatLayersProps = React.ComponentProps<typeof HeatCalendar> &
-  Omit<React.ComponentProps<typeof ParityLayer>, "rows" | "columns"> & {
-    parityColumns: React.ComponentProps<typeof ParityLayer>["columns"];
-    parityRows: React.ComponentProps<typeof ParityLayer>["rows"];
-    id?: string;
-  };
+type CompatLayersProps = React.ComponentProps<typeof HeatCalendar> & {
+  parityColumns: React.ComponentProps<typeof RuntimeHeatmap>["columns"];
+  parityRows: React.ComponentProps<typeof RuntimeHeatmap>["rows"];
+  lastUpdatedBolo: string | null;
+  lastUpdatedRuntimes: string | null;
+  id?: string;
+};
+
+// The island is SSR'd, so the server cannot see ?view=. Always hydrate as
+// "bolo" and adopt the URL selection after mount to avoid a mismatch.
+const viewFromUrl = (): View => {
+  const param = new URLSearchParams(window.location.search).get("view");
+  return param === "runtimes" ? "runtimes" : "bolo";
+};
+
+const reduceMotion = () =>
+  typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
- * Layer switch above the heatmap: the npm-package matrix (HeatCalendar) and
- * the runtime parity tile grid (ParityLayer) share one visual language.
+ * Top-level view switch: "bolo" is the per-package/API heatmap,
+ * "other runtimes" is the runtime-wide parity battery. The selection is
+ * kept in the URL (?view=bolo|runtimes).
  */
 export const CompatLayers = ({
   id,
@@ -23,26 +37,58 @@ export const CompatLayers = ({
   latest,
   parityColumns,
   parityRows,
-  generatedAt,
+  lastUpdatedBolo,
+  lastUpdatedRuntimes,
 }: CompatLayersProps) => {
-  const [layer, setLayer] = useState<Layer>("packages");
+  const [view, setView] = useState<View>("bolo");
+
+  useEffect(() => {
+    const fromUrl = viewFromUrl();
+    if (fromUrl !== "bolo") setView(fromUrl);
+  }, []);
+
+  const select = (next: View) => {
+    if (next === view) return;
+    const apply = () => {
+      // flushSync so the DOM update lands inside the view-transition capture.
+      flushSync(() => setView(next));
+      const url = new URL(window.location.href);
+      url.searchParams.set("view", next);
+      window.history.replaceState(null, "", url);
+    };
+    // View Transitions give the grid a ~300ms morph; rapid toggles skip the
+    // in-flight transition automatically. Reduced motion swaps instantly.
+    if (!reduceMotion() && typeof document.startViewTransition === "function") {
+      document.startViewTransition(apply);
+    } else {
+      apply();
+    }
+  };
+
+  const lastUpdated = view === "bolo" ? lastUpdatedBolo : lastUpdatedRuntimes;
 
   return (
     <div className="compat-layers" id={id}>
-      <Segmented<Layer>
-        label="Comparison layer"
-        value={layer}
-        onChange={setLayer}
+      <Segmented<View>
+        label="View"
+        value={view}
+        onChange={select}
         options={[
-          { value: "packages", label: "bolo packages" },
-          { value: "runtimes", label: "vs. other runtimes" },
+          { value: "bolo", label: "bolo" },
+          { value: "runtimes", label: "other runtimes" },
         ]}
       />
-      {layer === "packages" ? (
-        <HeatCalendar categories={categories} rows={rows} latest={latest} />
-      ) : (
-        <ParityLayer columns={parityColumns} rows={parityRows} generatedAt={generatedAt} />
-      )}
+      <div className="compat-view">
+        {view === "bolo" ? (
+          <>
+            <HeatCalendar categories={categories} rows={rows} latest={latest} />
+            <CompatTable rows={rows} latest={latest} />
+          </>
+        ) : (
+          <RuntimeHeatmap columns={parityColumns} rows={parityRows} />
+        )}
+        {lastUpdated && <p className="compat-last-updated">Last updated: {lastUpdated}</p>}
+      </div>
     </div>
   );
 };

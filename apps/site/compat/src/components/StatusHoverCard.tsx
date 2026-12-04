@@ -11,6 +11,7 @@ export interface StatusHoverCardProps {
   dataCategory?: string;
   /** Popup body rendered inside the shared hover-card-content chrome. */
   popup: React.ReactNode;
+  side?: React.ComponentProps<typeof HoverCardContent>["side"];
   openDelay?: number;
   closeDelay?: number;
   children: React.ReactNode;
@@ -25,6 +26,7 @@ export function StatusHoverCard({
   dataName,
   dataCategory,
   popup,
+  side = "top",
   openDelay = 200,
   closeDelay = 100,
   children,
@@ -55,7 +57,7 @@ export function StatusHoverCard({
           {children}
         </div>
       </HoverCardTrigger>
-      <HoverCardContent>{popup}</HoverCardContent>
+      <HoverCardContent side={side}>{popup}</HoverCardContent>
     </HoverCard>
   );
 }

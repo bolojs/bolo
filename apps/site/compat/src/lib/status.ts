@@ -23,6 +23,7 @@ export const STATUS_LABEL: Record<string, string> = {
   unsupported: "unsupported",
   pending: "pending",
   unknown: "unknown",
+  none: "not measured",
 };
 
 // Order used for the listing's status filter buttons.

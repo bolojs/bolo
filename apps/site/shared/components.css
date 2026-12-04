@@ -167,10 +167,39 @@
     color: var(--color-muted);
   }
 
+  .segmented {
+    position: relative;
+  }
+
+  .segmented-thumb {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 0;
+    border-radius: 999px;
+    background: var(--color-neutral);
+    pointer-events: none;
+    transition:
+      transform 260ms var(--ease-soft),
+      width 260ms var(--ease-soft),
+      opacity 120ms ease;
+  }
+
   .segmented .btn {
     height: 2.125rem;
     min-height: 2.125rem;
     font-weight: 500;
+    transition:
+      background-color 200ms ease,
+      border-color 200ms ease,
+      color 200ms ease;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .segmented-thumb,
+    .segmented .btn {
+      transition: none;
+    }
   }
 
   /* Site chrome */
@@ -419,4 +448,31 @@
   .nav-cta {
     display: none;
   }
+}
+
+/* Unlayered for the same reason: the thumb is the active plate, so the
+   buttons must stay transparent or they paint over the slide. The pill
+   outline lives on .segmented itself — per-button borders (and the
+   invalid --border width fallback) left square notches on the thumb's
+   inner edge. Text keeps the neutral-content color via btn-neutral. */
+.segmented {
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-surface);
+}
+
+.segmented .join-item {
+  border: 0;
+  margin-inline-start: 0;
+  background: transparent;
+}
+
+.segmented .btn[aria-checked="true"],
+.segmented .btn[aria-checked="true"]:hover {
+  background: transparent;
+}
+
+.segmented .btn[aria-checked="false"]:hover {
+  background: rgb(0 0 0 / 0.05);
+  border-radius: 999px;
 }
