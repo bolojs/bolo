@@ -603,6 +603,36 @@
       "class": "Agent",
       "bind": "import * as pi from '@mariozechner/pi-agent'",
       "probe": "typeof pi === 'object' && pi !== null"
+    },
+    {
+      "name": "react",
+      "class": "Framework",
+      "source": "import * as mod from 'react';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod.createElement === 'function');\n  const el = mod.createElement('div', { id: 'x' }, 'hi');\n  feature('create-element', el && el.type === 'div' && el.props.id === 'x');\n  feature('hooks-surface', typeof mod.useState === 'function' && typeof mod.useEffect === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n"
+    },
+    {
+      "name": "vue",
+      "class": "Framework",
+      "source": "import * as mod from 'vue';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod.createApp === 'function');\n  feature('reactivity', typeof mod.ref === 'function' && typeof mod.reactive === 'function');\n  const r = mod.ref(0); r.value = 42;\n  feature('ref-update', r.value === 42);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n"
+    },
+    {
+      "name": "svelte",
+      "class": "Framework",
+      "source": "import * as mod from 'svelte/compiler';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod.compile === 'function');\n  try {\n    const out = mod.compile('<h1>hi</h1>', { generate: 'client' });\n    feature('compiles-template', !!(out && out.js && out.js.code && out.js.code.length > 50));\n  } catch { feature('compiles-template', false); }\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n"
+    },
+    {
+      "name": "preact",
+      "class": "Framework",
+      "source": "import * as mod from 'preact';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod.h === 'function' && typeof mod.render === 'function');\n  const vnode = mod.h('div', null, 'x');\n  feature('h-creates-vnode', !!vnode);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n"
+    },
+    {
+      "name": "solid-js",
+      "class": "Framework",
+      "source": "import * as mod from 'solid-js';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod.createSignal === 'function');\n  feature('render-surface', typeof mod.render === 'function' || typeof mod.createRoot === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n"
+    },
+    {
+      "name": "lit",
+      "class": "Framework",
+      "source": "import * as mod from 'lit';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod.html === 'function');\n  const tpl = mod.html`<div>x</div>`;\n  feature('template-tag', !!tpl);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n"
     }
   ]
 }
