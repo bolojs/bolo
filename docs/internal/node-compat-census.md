@@ -253,3 +253,30 @@ Next entry point: instrument rolldown's internal resolution by patching
 the wasm bridge's fs callbacks to log read paths+lengths, or reproduce
 the empty-read against `@rolldown/browser` standalone with a memfs-only
 tree.
+
+## rspack lane state (2026-12-03)
+
+`@rspack/browser` imports fully in-browser since #262/#265 (78 exports, WASI
+artifact instantiated, memfs working) — a generalized napi-wasi-in-container
+fix class. Compilation is the remaining wall, and its blocker evolved:
+
+- pre-#265: silent nested-wasi-thread wedge (handshake never completing).
+- post-#265: `fatal runtime error: current thread handle already set during
+  thread spawn` — an emnapi thread-model abort. The worker-semantics fix
+  that made handshakes complete also means the spawn path now runs far
+  enough to hit emnapi's single-thread-handle invariant: the exec realm is
+  itself a worker (a "thread" in emnapi's model), and rspack's pool spawn
+  collides with the handle registration. This is a real incompatibility in
+  how emnapi models nested thread spawns inside worker-hosted realms, not a
+  bolo shim gap — same class upstream consumers hitting nested wasi-threads
+  in browser workers would face.
+
+Next entry points: patch emnapi's thread-handle registry to tolerate
+re-spawn on an already-registered thread (upstream-able), or investigate
+whether rspack can run its pool size to zero (single-threaded compile) the
+way rolldown's async-pool patch did for the bundler wedge.
+
+The matrix entry still probes `@rspack/core` (native binding, honest skip);
+the browser-consumable surface is `@rspack/browser` and deserves its own
+FEATURE-scored entry once compilation unblocks. rsbuild depends on
+`@rspack/core` native directly — no browser artifact, lane-C documented.
