@@ -156,3 +156,35 @@ FEATURE-line partial scoring like pug.
 - Near-term honest scoring: parcel stays 0% FAIL with the reason documented
   (no upstream wasm artifact), distinct from rspack which HAS an artifact
   and now imports (partial once compilation unblocks).
+
+## AI/ML lane scan (2026-12-03)
+
+- **@tensorflow/tfjs** — matrix lane added, passes 5/5 features including a
+  real `model.fit` training run in-browser. The canonical pure-JS/wasm ML
+  library is fully supported.
+- **Grain** — `@grain/runtime` exists on npm at 0.3.0 but is the pre-rewrite
+  runtime (2021-era); modern Grain ships a native compiler binary. Lane-B:
+  probe the 0.3.0 runtime for the interpreter API, but the honest modern
+  distribution has no browser-consumable artifact.
+- **burn** — Rust framework compiled per-project to wasm; the npm package
+  named `burn` is an unrelated library. No consumable artifact — lane-C.
+- **jax-js** (ekzhang/jax-js) — GitHub-only research project, not published
+  to npm. Could be vendored; lane-B research spike.
+- **shader-slang ML** — research-grade WASM playground, no consumable npm
+  distribution. Lane-C.
+
+## Benchmark harness (2026-12-03)
+
+`apps/compat-harness/probes/bench/` — shared workload programs timed on
+native node vs in-container. First measurement (cold, single-run, noisy):
+
+| workload | native | bolo (in-container) | note |
+|---|---|---|---|
+| compute-fib(28) | 3ms | 3ms | pure compute runs at native V8 speed |
+| fs-write-read (200×4KB) | 6ms | 65ms | vfs/shim cost ~10x — the real signal |
+| string-json | 225ms | 99ms | noisy micro-benchmark, needs iterations |
+| per-exec overhead | — | ~1.1s | bundling+boot cold path per exec |
+
+The harness measures workload-internal wall time (`Date.now()` deltas inside
+the program) plus total exec cost. Needs warmup iterations and statistics
+before publishing conclusions.
