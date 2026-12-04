@@ -1,0 +1,56 @@
+<!doctype html>
+<!--
+  Social preview, 1280x640. Edit here, then regenerate:
+  ~/.claude/skills/product-site-kit/scripts/shot.sh "file://$PWD/assets/brand/og.html" apps/site/landing/public/og.png 1280 640
+  Any headless Chrome screenshot at 1280x640 works too. Colours mirror apps/site/shared/theme-vars.css.
+-->
+<html lang="en">
+<meta charset="utf-8">
+<title>bolo social preview</title>
+<style>
+  @font-face { font-family: "Host Grotesk"; src: url("../../apps/site/docs/assets/host-grotesk-latin-wght-normal.woff2"); font-weight: 300 800; }
+  @font-face { font-family: "Geist Mono"; src: url("geist-mono-latin-wght-normal.woff2"); font-weight: 100 900; }
+  :root { --ground:#faf9f6; --surface:#fff; --elev:#f0ede7; --ink:#1a1a1a; --muted:#6a6660; --line:#e4e1da; --accent:#e0834c; --kw:#8a3d9c; --str:#b0442a; --fn:#2b5fb3; --num:#2f7d4f; --pass:#2f9e6a; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { width: 1280px; height: 640px; overflow: hidden; background: var(--ground); color: var(--ink); font-family: "Host Grotesk", sans-serif; -webkit-font-smoothing: antialiased; font-variant-ligatures: none; }
+  .brand { position: absolute; left: 80px; top: 68px; display: flex; align-items: center; gap: 14px; font-size: 36px; font-weight: 650; letter-spacing: -0.03em; }
+  .brand img { width: 60px; height: 60px; }
+  h1 { position: absolute; left: 80px; top: 196px; font-size: 82px; font-weight: 560; letter-spacing: -0.045em; line-height: 1; }
+  p { position: absolute; left: 80px; top: 394px; font-size: 27px; line-height: 1.45; color: var(--muted); }
+  .foot { position: absolute; left: 80px; bottom: 68px; display: flex; align-items: center; gap: 20px; font-size: 21px; font-weight: 600; }
+  .pill { background: var(--accent); border-radius: 999px; padding: 13px 26px; }
+  .foot span:last-child { color: var(--muted); font-weight: 450; }
+  .tab { position: absolute; right: 64px; top: 60px; width: 520px; height: 520px; padding: 12px; border-radius: 30px; background: var(--elev); border: 1px solid rgba(0,0,0,.05); box-shadow: 0 34px 80px -46px rgba(26,26,26,.34); display: flex; flex-direction: column; gap: 12px; }
+  .pane { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
+  .head { height: 48px; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid var(--line); font: 500 16px "Geist Mono", monospace; color: var(--muted); }
+  pre { font: 400 18px/31px "Geist Mono", monospace; padding: 18px 26px; }
+  .k { color: var(--kw); } .s { color: var(--str); } .f { color: var(--fn); } .n { color: var(--num); }
+  .term { padding: 20px 26px; font: 400 18px/31px "Geist Mono", monospace; }
+  .term b { color: var(--accent); font-weight: 600; }
+  .preview { flex: 1; display: flex; flex-direction: column; border-color: var(--accent); box-shadow: 0 0 0 4px rgba(224,131,76,.14); }
+  .bar { height: 48px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 22px; border-bottom: 1px solid var(--line); font: 500 16px "Geist Mono", monospace; color: var(--muted); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--pass); }
+  .page { flex: 1; display: flex; align-items: center; padding: 0 26px; font-size: 28px; font-weight: 560; letter-spacing: -0.02em; }
+</style>
+<body>
+  <div class="brand"><img src="../../apps/site/shared/assets/mark.svg" alt="">bolo</div>
+  <h1>Run Node.js<br>in this tab.</h1>
+  <p>npm packages, scripts, and dev servers<br>without a server or an account.</p>
+  <div class="foot"><span class="pill">bolojs.dev</span><span>Open source, Apache 2.0</span></div>
+  <div class="tab">
+    <div class="pane">
+      <div class="head">server.js</div>
+      <pre><span class="k">import</span> { createServer } <span class="k">from</span> <span class="s">"node:http"</span>;
+
+<span class="f">createServer</span>((req, res) =&gt; {
+  res.<span class="f">end</span>(<span class="s">"hello from this tab"</span>);
+}).<span class="f">listen</span>(<span class="n">3000</span>);</pre>
+    </div>
+    <div class="pane term"><div><b>$</b> node server.js</div></div>
+    <div class="pane preview">
+      <div class="bar"><span class="dot"></span>localhost:3000</div>
+      <div class="page">hello from this tab</div>
+    </div>
+  </div>
+</body>
+</html>
