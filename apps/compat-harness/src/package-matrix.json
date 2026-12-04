@@ -633,6 +633,21 @@
       "name": "lit",
       "class": "Framework",
       "source": "import * as mod from 'lit';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod.html === 'function');\n  const tpl = mod.html`<div>x</div>`;\n  feature('template-tag', !!tpl);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n"
+    },
+    {
+      "name": "@angular/core",
+      "class": "Framework",
+      "source": "import * as mod from '@angular/core';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod.Component === 'function');\n  feature('di-surface', typeof mod.Injectable === 'function' && typeof mod.inject === 'function');\n  feature('signals', typeof mod.signal === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n"
+    },
+    {
+      "name": "astro",
+      "class": "Framework",
+      "source": "import * as mod from 'astro';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod === 'object');\n  feature('exports-surface', Object.keys(mod).length > 0);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n"
+    },
+    {
+      "name": "@builder.io/qwik",
+      "class": "Framework",
+      "source": "import * as mod from '@builder.io/qwik';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod.component$ === 'function' || typeof mod.useStore === 'function');\n  feature('jsx-surface', typeof mod.jsx === 'function' || typeof mod.h === 'function' || typeof mod.useSignal === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n"
     }
   ]
 }
