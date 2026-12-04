@@ -156,3 +156,43 @@ FEATURE-line partial scoring like pug.
 - Near-term honest scoring: parcel stays 0% FAIL with the reason documented
   (no upstream wasm artifact), distinct from rspack which HAS an artifact
   and now imports (partial once compilation unblocks).
+
+## 2026-12-03 evening: the wasi-thread wedge — root cause found and fixed
+
+The generalized in-container wedge for napi-wasi consumers (rspack compile,
+and the same class implicated in svelte/jest lanes) is **root-caused and
+repaired** (PR #265):
+
+- Plain-browser isolation repro (same-origin static serving, COOP/COEP):
+  `@rspack/browser` compiles a trivial entry in seconds — on the main thread
+  AND inside a nested module worker. Nesting depth and upstream are both
+  exonerated; the wedge was bolo-specific.
+- Mechanism: bolo's process shim exposes `process.versions.node` (correctly —
+  bolo emulates Node), so emnapi's `ENVIRONMENT_IS_NODE` is true and it takes
+  Node code paths. In those paths it listens with `worker.on('message', fn)`
+  expecting node `worker_threads` semantics — listeners receive the RAW
+  posted value — while DOM `addEventListener` delivers a MessageEvent
+  wrapper. emnapi normalizes exactly this difference internally
+  (`ENVIRONMENT_IS_NODE ? e : e.data`), so a naive event-forwarding shim
+  double-wraps every handshake payload and the wasi spawn handshake never
+  completes: no throw, no CPU, unsettled promise — the exact wedge signature
+  from the rolldown investigation.
+- Proof: plain browser + `process.versions.node` + naive shim → identical
+  wedge; same + raw-data shim → compile completes.
+- Fix: process realms install `.on/.once/.off` with raw-data delivery plus
+  no-op `ref/unref` on `Worker.prototype` (node-process-worker.ts).
+- Measured: `RSPACK_PASS` — `@rspack/browser` end-to-end compilation in the
+  probe exec realm.
+
+Open question for the historical record: whether the original rolldown
+bundling wedge (#242 era) was this same mechanism — the off-thread bundling
+architecture is correct regardless, but the shim may have repaired the
+underlying cause; not worth re-litigating since the architecture also gives
+main-thread isolation.
+
+Other findings this cycle:
+- rspack probe compile completes with `output:false` — compilation succeeds
+  but the probe's dist verification disagrees; refine the probe.
+- `@sveltejs/vite-plugin-svelte` install in-container misses vite's
+  optional/peer chain (esbuild, yaml warnings) — recheck now that peer
+  auto-install landed; the lane needs a fresh measurement.
