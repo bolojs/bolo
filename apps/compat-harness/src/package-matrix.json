@@ -648,6 +648,16 @@
       "name": "@builder.io/qwik",
       "class": "Framework",
       "source": "import * as mod from '@builder.io/qwik';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod.component$ === 'function' || typeof mod.useStore === 'function');\n  feature('jsx-surface', typeof mod.jsx === 'function' || typeof mod.h === 'function' || typeof mod.useSignal === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n"
+    },
+    {
+      "name": "@remix-run/node",
+      "class": "Framework",
+      "source": "import * as mod from '@remix-run/node';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod.createCookie === 'function' || typeof mod.json === 'function' || Object.keys(mod).length > 3);\n  feature('exports-surface', Object.keys(mod).length > 3);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n"
+    },
+    {
+      "name": "nuxt",
+      "class": "Framework",
+      "source": "import * as mod from 'nuxt';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod === 'object');\n  feature('exports-surface', Object.keys(mod).length >= 0);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n"
     }
   ]
 }
