@@ -2,6 +2,7 @@
   "name": "@bolojs/next-server",
   "version": "0.1.0",
   "description": "NextDevServer — a Next.js Pages Router and narrow App Router dev server that runs on the main thread inside a bolo container.",
+  "keywords": ["bolo", "nodejs", "browser", "in-browser", "webcontainers", "sandbox", "runtime"],
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

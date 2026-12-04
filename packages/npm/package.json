@@ -2,6 +2,7 @@
   "name": "@bolojs/pm",
   "version": "0.3.0",
   "description": "Browser-native npm package installer — registry resolve + tarball extract, no server required.",
+  "keywords": ["bolo", "nodejs", "browser", "in-browser", "webcontainers", "sandbox", "runtime"],
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

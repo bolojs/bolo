@@ -2,6 +2,7 @@
   "name": "@bolojs/vite-preset",
   "version": "0.3.0",
   "description": "Vite preset that wires node:* polyfills and the crossOriginIsolated headers apps embedding bolo need.",
+  "keywords": ["bolo", "nodejs", "browser", "in-browser", "webcontainers", "sandbox", "runtime"],
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

@@ -2,6 +2,7 @@
   "name": "@bolojs/node-web-shims",
   "version": "0.3.0",
   "description": "node:* to Web API shims (crypto, stream, buffer, path, url, events, os, http, worker_threads); usable standalone.",
+  "keywords": ["bolo", "nodejs", "browser", "in-browser", "webcontainers", "sandbox", "runtime"],
   "homepage": "https://bolojs.dev/docs/api/",
   "license": "Apache-2.0",
   "author": "Joaquin Terrasa <josocjoq+dev@pm.me>",

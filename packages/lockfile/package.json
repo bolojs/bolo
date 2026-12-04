@@ -2,6 +2,7 @@
   "name": "@bolojs/lockfile",
   "version": "0.3.0",
   "description": "Parse npm, yarn, yarn-berry, pnpm, and bun lockfiles into a unified dependency graph.",
+  "keywords": ["bolo", "nodejs", "browser", "in-browser", "webcontainers", "sandbox", "runtime"],
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

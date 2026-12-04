@@ -2,6 +2,7 @@
   "name": "@bolojs/vite-server",
   "version": "0.3.0",
   "description": "BrowserViteServer \u2014 a Vite dev server that runs on the main thread inside a bolo container.",
+  "keywords": ["bolo", "nodejs", "browser", "in-browser", "webcontainers", "sandbox", "runtime"],
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
