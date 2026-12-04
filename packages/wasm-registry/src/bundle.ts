@@ -1217,6 +1217,31 @@ const cjsToEsm = (
   const named = [...body.matchAll(/\bexports\s*\.\s*([A-Za-z_$][\w$]*)\s*=/g)]
     .map((m) => m[1])
     .filter((n, i, a) => a.indexOf(n) === i && n !== "default");
+  // UMD factory exports: the classic wrapper binds the real exports object
+  // to the factory's first parameter (`"object"==typeof exports && ...t(exports)`),
+  // so assignments inside appear as `PARAM.NAME =` with PARAM unknown to the
+  // scans above (svelte/compiler, a dominant UMD shape, was MISSING_EXPORT for
+  // every named import). cjs-module-lexer solves this with the same regex
+  // class: find the callee invoked with `exports`, recover the factory's
+  // first parameter name, then scan `PARAM.NAME =` assignments.
+  if (/"object"\s*==\s*typeof exports/.test(body) || /typeof exports\s*==={0,2}\s*"object"/.test(body)) {
+    for (const callSite of body.matchAll(/\b([A-Za-z_$][\w$]*)\s*\(\s*exports\s*\)/g)) {
+      const callee = callSite[1];
+      if (callee === "require" || callee === "module") continue;
+      const defPattern = new RegExp(
+        "(?:function\\s+" + callee + "|" + callee + "\\s*=\\s*function|[,!;(){}]\\s*function)\\s*\\(\\s*([A-Za-z_$][\\w$]*)",
+      );
+      const def = defPattern.exec(body);
+      const param = def?.[1];
+      if (!param) continue;
+      const assignPattern = new RegExp("\\b" + param + "\\s*\\.\\s*([A-Za-z_$][\\w$]*)\\s*=", "g");
+      for (const assignment of body.matchAll(assignPattern)) {
+        const key = assignment[1];
+        if (key !== "default" && !named.includes(key)) named.push(key);
+      }
+    }
+  }
+
   // `module.exports = { ... }` wholesale object-literal assignment — the
   // dominant small-util CJS shape the `exports.x =` scan cannot see
   // (property-expr: `import { getter }` died with MISSING_EXPORT).
