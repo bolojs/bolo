@@ -4,6 +4,7 @@ import '../styles/compat.css';
 import { NavPill, type NavKey } from '../../../shared/components/site/NavPill';
 import { SiteFooter } from '../../../shared/components/site/SiteFooter';
 import { SiteProgress } from '../../../shared/components/site/SiteProgress';
+import SocialMeta from '../../../shared/components/site/SocialMeta.astro';
 
 interface Props {
   title?: string;
@@ -12,6 +13,7 @@ interface Props {
 }
 
 const { title = 'Compatibility', nav = 'compat' } = Astro.props;
+const description = 'Which npm packages and Node.js APIs run in bolo.';
 ---
 
 <!doctype html>
@@ -20,6 +22,8 @@ const { title = 'Compatibility', nav = 'compat' } = Astro.props;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
+    <meta name="description" content={description} />
+    <SocialMeta title={title} description={description} />
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />

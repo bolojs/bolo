@@ -30,6 +30,7 @@
     { "title": "Alternatives Comparison", "path": "/alternatives" },
     { "title": "GitHub", "path": "https://github.com/bolojs/bolo", "external": true }
   ],
+  "seo": { "openGraph": { "defaultImage": "https://bolojs.dev/og.png" } },
   "plugins": {
     "ai": false,
     "analytics": false,
