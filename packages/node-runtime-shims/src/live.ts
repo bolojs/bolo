@@ -7,7 +7,7 @@ import {
   createTlsShim,
 } from "@bolojs/node-web-shims";
 import { createFsShim } from "./fs-shim.js";
-import { createHttpShim } from "./http-shim.js";
+import { createHttpShim, installHttpWsBridge } from "./http-shim.js";
 import { createNetShim } from "./net-shim.js";
 import {
   createChildProcessShim,
@@ -379,6 +379,10 @@ export const createLiveShimRegistry = (
 
   const http = createHttpShim(options.sandbox, { onPortEvent: options.onPortEvent });
   registry.http = http;
+  // Cross-realm WebSocket bridge host, installed exactly where the http shim
+  // instance lives: the registry and exec'd servers share this module instance,
+  // so the bridge's port lookups always see their listens.
+  installHttpWsBridge();
   registry.https = http; // https delegates to http in browser context
   // Net precedence, made explicit and single-sourced:
   //   1. host-registered netBackend

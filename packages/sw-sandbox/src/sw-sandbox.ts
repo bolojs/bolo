@@ -1,4 +1,5 @@
 import { getLogger } from "@bolojs/log/browser";
+import { WS_BRIDGE_SCRIPT } from "./ws-bridge-script.js";
 
 const logger = getLogger(["bolo", "sw-sandbox"]);
 
@@ -44,6 +45,17 @@ const waitForActive = async (registration: ServiceWorkerRegistration): Promise<v
     worker.addEventListener("statechange", onChange);
     onChange();
   });
+};
+
+/** Insert the bridge script as early as possible in the document. */
+const injectWsBridge = (html: string): string => {
+  if (html.includes("data-bolo-ws-bridge")) return html;
+  const headMatch = html.match(/<head[^>]*>/i);
+  if (headMatch) {
+    const idx = html.indexOf(headMatch[0]) + headMatch[0].length;
+    return html.slice(0, idx) + WS_BRIDGE_SCRIPT + html.slice(idx);
+  }
+  return WS_BRIDGE_SCRIPT + html;
 };
 
 export class SWSandbox {
@@ -293,6 +305,21 @@ export class SWSandbox {
       ) {
         try {
           const response = await handler(req);
+          // Cross-realm WebSocket bridge: pages that open ws connections to
+          // in-container servers need the client shim before any of their
+          // own scripts run. Inject at the top of HTML responses — cost is
+          // a few KB on HTML only.
+          const contentType = response.headers.get("content-type") ?? "";
+          if (contentType.includes("text/html")) {
+            const html = await response.text();
+            const headers = new Headers(response.headers);
+            headers.delete("content-length");
+            return new Response(injectWsBridge(html), {
+              status: response.status,
+              statusText: response.statusText,
+              headers,
+            });
+          }
           // sandbox.local is cross-origin from the demo page — needs CORS to be readable.
           if (url.hostname === "sandbox.local") {
             const headers = new Headers(response.headers);
