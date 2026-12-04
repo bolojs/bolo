@@ -9,9 +9,11 @@ WebContainers: "run native package managers" (npm/pnpm/yarn in-browser),
 claims "up to 10x faster than local" on install.
 
 bolo: the `packages/npm` installer is a browser-native resolver+tarball
-extractor (registry resolve → vfs). It is NOT npm-the-program — there are
-no aliases (`npm install` as a shell command doesn't exist yet), no lockfile
-semantics, no lifecycle scripts (pre/postinstall), no workspaces, no bin
+extractor (registry resolve → vfs). Since the first version of this doc it
+gained lifecycle scripts (preinstall/install/postinstall in dependency
+order — packages/npm/src/lifecycle.ts), lockfile write + replay
+(lockfile-writer.ts/lockfile-replay.ts), and a virtual store. Still
+missing: shell aliases (`npm install` as a command), workspaces, bin
 linking. Peer-dep auto-install landed in #265 (npm v7+ semantics).
 
 Measured install performance (2026-12-03, single run directional):
