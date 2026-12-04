@@ -14,10 +14,14 @@ no aliases (`npm install` as a shell command doesn't exist yet), no lockfile
 semantics, no lifecycle scripts (pre/postinstall), no workspaces, no bin
 linking. Peer-dep auto-install landed in #265 (npm v7+ semantics).
 
-Measured install performance: not yet benchmarked as its own lane — the
-bench harness (#267) measures compute/fs/cold-exec but not install
-throughput. TODO: install-benchmark lane (cold/warm cache, package count
-scaling, memory under load) against Node-local npm/pnpm/bun baselines.
+Measured install performance (2026-12-03, single run directional):
+bolo's installer cold-installs at-or-below native npm cold wall-clock —
+ratios 0.66–0.91x across tiny (is-odd), small (lodash-es), medium
+(react+react-dom) sets — and warm re-install is ~1ms vs npm's 250–440ms.
+Registry response cache + in-memory vfs extraction beats npm's
+disk-backed node_modules materialization. The "up to 10x faster than
+local" direction is validated for warm paths; cold is faster but not
+10x. TODO: pnpm/bun baselines, larger trees, memory under load.
 
 Gap list by priority: (a) `npm`/`pnpm`/`bun` shell aliases routing to the
 installer; (b) lockfile read/write; (c) lifecycle scripts — many packages
@@ -31,10 +35,12 @@ unsupported for years).
 
 bolo measured: Chrome tier-1 ✅; WebKit — the COEP `credentialless` bug
 (#234) was the blocker, now `require-corp`; demo verified end-to-end in
-playwright WebKit (node index.js → exit 0). Firefox: ⬜ unmeasured —
-requires cross-origin isolation, which Firefox supports since v79+;
-expectation is it works but SW+COOP/COEP headers need verification.
-Safari TP: ⬜ unmeasured. Servo recipe: ⬜ not started — needs
+playwright WebKit (node index.js → exit 0). Firefox 151 measured
+2026-12-03: harness page loads AND the container boots ✅ — already
+beyond webcontainers, which is Chromium-only. Exec verification blocked
+by playwright-firefox juggler transport instability (FFSession assertion
+crash in the driver, not a bolo failure) — needs driver-version alignment
+or a non-playwright drive method. Safari TP: ⬜ unmeasured. Servo recipe: ⬜ not started — needs
 SharedArrayBuffer + module workers + BroadcastChannel (all in-progress
 upstream).
 
