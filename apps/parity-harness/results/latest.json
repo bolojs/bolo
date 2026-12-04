@@ -1,6 +1,6 @@
 {
   "meta": {
-    "generatedAt": "2026-12-01T19:11:22.134Z",
+    "generatedAt": "2026-12-04T02:43:17.011Z",
     "harness": "@bolojs/parity-harness 0.1.0",
     "userAgent": "Mozilla/5.0 (bolo; V8) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36",
     "crossOriginIsolated": true
@@ -34,7 +34,7 @@
       "cells": {
         "bolo": {
           "status": "pass",
-          "durationMs": 1161,
+          "durationMs": 1751,
           "data": {
             "interactive": true
           },
@@ -42,7 +42,7 @@
         },
         "webcontainer": {
           "status": "pass",
-          "durationMs": 1199,
+          "durationMs": 1360,
           "data": {
             "interactive": true
           },
@@ -50,7 +50,7 @@
         },
         "almostnode": {
           "status": "pass",
-          "durationMs": 10,
+          "durationMs": 9,
           "data": {
             "interactive": true
           },
@@ -66,7 +66,7 @@
       "cells": {
         "bolo": {
           "status": "pass",
-          "durationMs": 364,
+          "durationMs": 1236,
           "data": {
             "checks": 3
           },
@@ -74,7 +74,7 @@
         },
         "webcontainer": {
           "status": "pass",
-          "durationMs": 517,
+          "durationMs": 553,
           "data": {
             "checks": 3
           },
@@ -82,7 +82,7 @@
         },
         "almostnode": {
           "status": "pass",
-          "durationMs": 4,
+          "durationMs": 5,
           "data": {
             "checks": 3
           },
@@ -98,7 +98,7 @@
       "cells": {
         "bolo": {
           "status": "pass",
-          "durationMs": 1846,
+          "durationMs": 2610,
           "data": {
             "granularity": "file",
             "output": "dir:none | file:add:/home/parity/probe-watch/trigger.txt | event:add:/home/parity/probe-watch/trigger.txt"
@@ -107,7 +107,7 @@
         },
         "webcontainer": {
           "status": "unsupported",
-          "durationMs": 358,
+          "durationMs": 320,
           "note": "fs.watch threw: watch-error:ENOENT: no such file or directory, watch '/home/mm7mh4hlopzummzm3fjb983il750l7-n3uz/probe-watch/trigger.txt'\r\n",
           "attempts": 1
         },
@@ -130,7 +130,7 @@
       "cells": {
         "bolo": {
           "status": "pass",
-          "durationMs": 1989,
+          "durationMs": 2517,
           "data": {
             "installed": [
               "react",
@@ -145,7 +145,7 @@
         },
         "webcontainer": {
           "status": "pass",
-          "durationMs": 8246,
+          "durationMs": 5725,
           "data": {
             "installed": [
               "react",
@@ -160,7 +160,7 @@
         },
         "almostnode": {
           "status": "pass",
-          "durationMs": 2408,
+          "durationMs": 4004,
           "data": {
             "installed": [
               "react",
@@ -182,27 +182,20 @@
       "description": "Start a dev server (`vite` where the runtime supports it, the runtime's built-in preview otherwise) and measure spawn-to-first-HTTP-byte. The devServerUrl() adapter method abstracts the announcement; the byte is fetched from the harness page, falling back to an opaque no-cors fetch when the preview origin is cross-origin (WebContainers).",
       "cells": {
         "bolo": {
-          "status": "pass",
-          "durationMs": 19,
-          "data": {
-            "url": "/__preview/index.html",
-            "moduleUrl": "http://localhost:5174/__preview/src/main.jsx?parity-cold=1796152159290-0.12687468060576002",
-            "asset": "src/main.jsx",
-            "serverMode": "prestarted",
-            "ttfbMs": 19,
-            "mode": "cors"
-          },
-          "attempts": 1
+          "status": "fail",
+          "durationMs": 30000,
+          "note": "dev server never announced ready: bolo dev server: no server-ready within 30s | output: Vite dev server: no preview adapter is configured for this container\n (also failed before retry: dev server never announced ready: bolo dev server: no server-ready within 30s | output: Vite dev server: no preview adapter is configured for this container\n)",
+          "attempts": 2
         },
         "webcontainer": {
           "status": "pass",
-          "durationMs": 1965,
+          "durationMs": 2251,
           "data": {
-            "url": "https://mm7mh4hlopzummzm3fjb983il750l7-n3uz--5173--343e849c.local-corp.webcontainer-api.io/index.html",
-            "moduleUrl": "https://mm7mh4hlopzummzm3fjb983il750l7-n3uz--5173--343e849c.local-corp.webcontainer-api.io/src/main.jsx?parity-cold=1796152180647-0.16430061374584937",
+            "url": "https://mm7mh4hlopzummzm3fjb983il750l7-n3uz--5173--9d3f0376.local-corp.webcontainer-api.io/index.html",
+            "moduleUrl": "https://mm7mh4hlopzummzm3fjb983il750l7-n3uz--5173--9d3f0376.local-corp.webcontainer-api.io/src/main.jsx?parity-cold=1796352093713-0.256130004010481",
             "asset": "src/main.jsx",
             "serverMode": "spawned",
-            "ttfbMs": 1965,
+            "ttfbMs": 2250,
             "mode": "opaque"
           },
           "attempts": 1
@@ -222,26 +215,19 @@
       "description": "Start the vite dev server, load the preview in a real iframe, edit src/main.jsx, and assert the iframe renders the edited marker. The fixture reports its rendered marker by postMessage so the same assertion works for same-origin and cross-origin previews. Measures edit-to-visible latency.",
       "cells": {
         "bolo": {
-          "status": "pass",
-          "durationMs": 300,
-          "data": {
-            "initialMs": 14,
-            "editToVisibleMs": 279,
-            "writeToVisibleMs": 276,
-            "url": "/__preview/index.html",
-            "hmrMode": "full-reload",
-            "observation": "iframe postMessage"
-          },
-          "attempts": 1
+          "status": "fail",
+          "durationMs": 30001,
+          "note": "bolo dev server: no server-ready within 30s | dev server output: Vite dev server: no preview adapter is configured for this container\n (also failed before retry: bolo dev server: no server-ready within 30s | dev server output: Vite dev server: no preview adapter is configured for this container\n)",
+          "attempts": 2
         },
         "webcontainer": {
           "status": "pass",
-          "durationMs": 2751,
+          "durationMs": 3417,
           "data": {
-            "initialMs": 791,
-            "editToVisibleMs": 33,
-            "writeToVisibleMs": 30,
-            "url": "https://mm7mh4hlopzummzm3fjb983il750l7-n3uz--5173--343e849c.local-corp.webcontainer-api.io/index.html",
+            "initialMs": 921,
+            "editToVisibleMs": 59,
+            "writeToVisibleMs": 52,
+            "url": "https://mm7mh4hlopzummzm3fjb983il750l7-n3uz--5173--9d3f0376.local-corp.webcontainer-api.io/index.html",
             "hmrMode": "module",
             "observation": "iframe postMessage"
           },
@@ -263,7 +249,7 @@
       "cells": {
         "bolo": {
           "status": "pass",
-          "durationMs": 354,
+          "durationMs": 1225,
           "data": {
             "modules": [
               "path",
@@ -276,7 +262,7 @@
         },
         "webcontainer": {
           "status": "pass",
-          "durationMs": 360,
+          "durationMs": 647,
           "data": {
             "modules": [
               "path",
@@ -310,7 +296,7 @@
       "cells": {
         "bolo": {
           "status": "pass",
-          "durationMs": 324,
+          "durationMs": 1127,
           "data": {
             "exitCode": 7
           },
@@ -318,7 +304,7 @@
         },
         "webcontainer": {
           "status": "pass",
-          "durationMs": 448,
+          "durationMs": 513,
           "data": {
             "exitCode": 7
           },
@@ -342,7 +328,7 @@
       "cells": {
         "bolo": {
           "status": "pass",
-          "durationMs": 381,
+          "durationMs": 1269,
           "data": {
             "status": 200
           },
@@ -350,13 +336,13 @@
         },
         "webcontainer": {
           "status": "fail",
-          "durationMs": 347,
+          "durationMs": 567,
           "note": "fetch probe failed: exit=1 error:connect ECONNREFUSED 127.0.0.1:5174\r\n (also failed before retry: fetch probe failed: exit=1 error:connect ECONNREFUSED 127.0.0.1:5174\r\n)",
           "attempts": 2
         },
         "almostnode": {
           "status": "fail",
-          "durationMs": 45001,
+          "durationMs": 45000,
           "note": "spawn node /probe-fetch.cjs timed out after 45000ms (also failed before retry: spawn node /probe-fetch.cjs timed out after 45000ms)",
           "attempts": 2
         }
@@ -370,7 +356,7 @@
       "cells": {
         "bolo": {
           "status": "pass",
-          "durationMs": 411,
+          "durationMs": 1143,
           "data": {
             "isolated": true
           },
@@ -378,7 +364,7 @@
         },
         "webcontainer": {
           "status": "pass",
-          "durationMs": 3085,
+          "durationMs": 1976,
           "data": {
             "isolated": true
           },
@@ -397,42 +383,42 @@
   ],
   "timings": {
     "bolo": {
-      "bootMs": 47,
-      "PARITY-N001": 1161,
-      "PARITY-N002": 364,
-      "PARITY-N003": 1846,
-      "PARITY-N004": 1989,
-      "PARITY-N005": 19,
-      "PARITY-N006": 300,
-      "PARITY-N007": 354,
-      "PARITY-N008": 324,
-      "PARITY-N009": 381,
-      "PARITY-N010": 411
+      "bootMs": 64,
+      "PARITY-N001": 1751,
+      "PARITY-N002": 1236,
+      "PARITY-N003": 2610,
+      "PARITY-N004": 2517,
+      "PARITY-N005": 30000,
+      "PARITY-N006": 30001,
+      "PARITY-N007": 1225,
+      "PARITY-N008": 1127,
+      "PARITY-N009": 1269,
+      "PARITY-N010": 1143
     },
     "webcontainer": {
-      "bootMs": 7368,
-      "PARITY-N001": 1199,
-      "PARITY-N002": 517,
-      "PARITY-N003": 358,
-      "PARITY-N004": 8246,
-      "PARITY-N005": 1965,
-      "PARITY-N006": 2751,
-      "PARITY-N007": 360,
-      "PARITY-N008": 448,
-      "PARITY-N009": 347,
-      "PARITY-N010": 3085
+      "bootMs": 1445,
+      "PARITY-N001": 1360,
+      "PARITY-N002": 553,
+      "PARITY-N003": 320,
+      "PARITY-N004": 5725,
+      "PARITY-N005": 2251,
+      "PARITY-N006": 3417,
+      "PARITY-N007": 647,
+      "PARITY-N008": 513,
+      "PARITY-N009": 567,
+      "PARITY-N010": 1976
     },
     "almostnode": {
       "bootMs": 1,
-      "PARITY-N001": 10,
-      "PARITY-N002": 4,
+      "PARITY-N001": 9,
+      "PARITY-N002": 5,
       "PARITY-N003": 1502,
-      "PARITY-N004": 2408,
+      "PARITY-N004": 4004,
       "PARITY-N005": 1,
       "PARITY-N006": 0,
       "PARITY-N007": 1,
       "PARITY-N008": 0,
-      "PARITY-N009": 45001,
+      "PARITY-N009": 45000,
       "PARITY-N010": 1
     }
   }
