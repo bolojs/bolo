@@ -289,12 +289,129 @@ export interface RawBundleSourceMap {
  * occurrences that are *not* immediately followed by a `:` (object key
  * position) and not preceded by a quote (already a string key).
  */
+/**
+ * Scans JS source tracking string/comment/template state and rewrites
+ * `import.meta.<key>` occurrences only in real code positions. A regex
+ * replace cannot tell `import.meta.url` the expression from the same bytes
+ * inside a string literal — webpack's `"new URL with import.meta.url"` was
+ * rewritten mid-string, corrupting the literal into a syntax error.
+ *
+ * Template literal text is opaque, but `${}` holes are code positions and
+ * are scanned as such (vite's dist carries import.meta expressions inside
+ * template substitutions). Regex literals are not disambiguated from
+ * division (that needs a real parser); an `import.meta` match inside a regex
+ * literal body is astronomically rare next to the string-literal case this
+ * fixes.
+ */
+const replaceImportMetaOutsideStrings = (
+  code: string,
+  key: "url" | "dirname" | "filename",
+  literal: string,
+): string => {
+  const needle = `import.meta.${key}`;
+  let out = "";
+  let i = 0;
+  const n = code.length;
+  // State stack: template `${}` holes are code positions, so entering one
+  // pushes "code" and the matching `}` pops back to the template. Brace
+  // depth inside the hole tracks nested object literals/destructuring.
+  type State = "code" | "single" | "double" | "template" | "line" | "block";
+  const stack: State[] = ["code"];
+  const braceDepth: number[] = [0];
+  const top = () => stack[stack.length - 1];
+  while (i < n) {
+    const ch = code[i];
+    const next = code[i + 1];
+    const state = top();
+    if (state === "single" || state === "double") {
+      out += ch;
+      if (ch === "\\") {
+        if (i + 1 < n) out += code[i + 1];
+        i += 2;
+        continue;
+      }
+      if (ch === (state === "single" ? "'" : '"')) stack.pop();
+      i++;
+      continue;
+    }
+    if (state === "template") {
+      if (ch === "\\") {
+        out += ch;
+        if (i + 1 < n) out += code[i + 1];
+        i += 2;
+        continue;
+      }
+      if (ch === "`") {
+        out += ch;
+        stack.pop();
+        i++;
+        continue;
+      }
+      if (ch === "$" && next === "{") {
+        out += ch + next;
+        i += 2;
+        stack.push("code");
+        braceDepth.push(0);
+        continue;
+      }
+      out += ch;
+      i++;
+      continue;
+    }
+    if (state === "line") {
+      out += ch;
+      if (ch === "\n") stack.pop();
+      i++;
+      continue;
+    }
+    if (state === "block") {
+      out += ch;
+      if (ch === "*" && next === "/") {
+        out += next;
+        i += 2;
+        stack.pop();
+        continue;
+      }
+      i++;
+      continue;
+    }
+    // code state
+    if (ch === "{") braceDepth[braceDepth.length - 1]++;
+    if (ch === "}") {
+      if (braceDepth[braceDepth.length - 1] === 0 && stack.length > 1) {
+        // closing a template hole
+        stack.pop();
+        braceDepth.pop();
+        out += ch;
+        i++;
+        continue;
+      }
+      braceDepth[braceDepth.length - 1] = Math.max(0, braceDepth[braceDepth.length - 1] - 1);
+    }
+    if (ch === "'") stack.push("single");
+    else if (ch === '"') stack.push("double");
+    else if (ch === "`") stack.push("template");
+    else if (ch === "/" && next === "/") stack.push("line");
+    else if (ch === "/" && next === "*") stack.push("block");
+    else if (code.startsWith(needle, i)) {
+      const before = i === 0 ? "" : code[i - 1];
+      const after = code[i + needle.length];
+      const isMember = /[\w$.]/.test(before) || after === ".";
+      const isObjectKey = /^\s*:/.test(code.slice(i + needle.length));
+      if (!isMember && !isObjectKey) {
+        out += literal;
+        i += needle.length;
+        continue;
+      }
+    }
+    out += ch;
+    i++;
+  }
+  return out;
+};
+
 const replaceImportMetaUrl = (code: string, url: string): string => {
-  const literal = JSON.stringify(url);
-  return code.replace(
-    /(^|[^"'\w$.])import\.meta\.url(?!\s*:)/g,
-    (_match, prefix: string) => `${prefix}${literal}`,
-  );
+  return replaceImportMetaOutsideStrings(code, "url", JSON.stringify(url));
 };
 
 /**
@@ -305,9 +422,7 @@ const replaceImportMetaUrl = (code: string, url: string): string => {
  * throws exactly the way it would in Node — except in Node the value exists.
  */
 const replaceImportMetaKey = (code: string, key: "dirname" | "filename", value: string): string => {
-  const literal = JSON.stringify(value);
-  const pattern = new RegExp(`(^|[^"'\\w$.])import\\.meta\\.${key}(?!\\s*:)`, "g");
-  return code.replace(pattern, (_match, prefix: string) => `${prefix}${literal}`);
+  return replaceImportMetaOutsideStrings(code, key, JSON.stringify(value));
 };
 
 const dirname = (path: string): string => {
@@ -1555,9 +1670,9 @@ const nativeAddonVariantPlugin: Plugin = {
     // lightningcss-wasm is a napi-wasm module whose transform/export table is
     // uninitialized until its async init() runs with the wasm binary. Native
     // lightningcss needs no such step, so consumers (including vite's css
-    // pipeline) never call it. Route through a self-initializing wrapper:
-    // the top-level await gates evaluation of this module, so any consumer
-    // that imports lightningcss only observes the initialized export table.
+    // pipeline) never call it with a resolvable URL. Route through a wrapper
+    // that intercepts init() and supplies the CDN wasm URL when the consumer
+    // passes none (or one that cannot resolve inside the bundle scope).
     if (name === "lightningcss") return LIGHTNINGCSS_INIT_VIRTUAL_ID;
     const url = buildEsmShUrl(NATIVE_ADDON_WASM_VARIANTS[name]);
     return { id: url, external: true };
@@ -1569,11 +1684,25 @@ const nativeAddonVariantPlugin: Plugin = {
     // needed to forward the default. Both re-export statements stay external,
     // so the wrapper itself is tiny and the esm.sh module is shared with any
     // other consumer of the same URL.
+    // No top-level await: webpack's css-minimizer plugin reaches lightningcss
+    // through require(), and rolldown rejects require() of a TLA module.
+    // Consumers of lightningcss-wasm always call init() themselves before
+    // transforming (the upstream contract), so intercepting init is
+    // equivalent for them and require-compatible for everyone. Their input
+    // is honored when given — the CDN fallback only covers the bare
+    // init()/import.meta.url-relative cases that can never resolve inside a
+    // bundled blob scope.
     return [
-      `import init, * as __lcss_api from ${JSON.stringify(url)};`,
-      `await init(${JSON.stringify(LIGHTNINGCSS_WASM_BINARY_URL)});`,
+      `import __lcss_initReal, * as __lcss_api from ${JSON.stringify(url)};`,
+      // Eagerly start initialization with the CDN artifact so consumers that
+      // transform without an init() call (vite's minify path) still observe
+      // an initialized module — init() is a promise, and evaluation order
+      // gives it several microtasks of head start. A consumer's bare init()
+      // reuses the same promise so wasm never initializes twice.
+      `const __lcss_promise = __lcss_initReal(${JSON.stringify(LIGHTNINGCSS_WASM_BINARY_URL)});`,
+      `const __lcss_init = (input) => (input == null ? __lcss_promise : __lcss_initReal(input));`,
       `export * from ${JSON.stringify(url)};`,
-      `export default __lcss_api.default;`,
+      `export default __lcss_init;`,
     ].join("\n");
   },
 };
