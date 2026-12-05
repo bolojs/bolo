@@ -278,6 +278,7 @@ export const createLiveShimRegistry = (
     cluster: nodeWebShims.cluster,
     repl: nodeWebShims.repl,
     inspector: nodeWebShims.inspector,
+    wasi: nodeWebShims.wasi,
     trace_events: nodeWebShims.trace_events,
     // node-web-shims' realm-local contextification (sandbox object identity
     // across the boundary); the QuickJS-backed createVmShim cannot reflect

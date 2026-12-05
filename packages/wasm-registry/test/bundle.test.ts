@@ -294,7 +294,15 @@ describe("wasm-registry: bundleEntry", () => {
     expect(code).toContain('"/self"');
   });
 
-  it("synthesizes a namespace default export for ESM modules without one", async () => {
+  it("keeps pure-ESM namespaces free of synthesized default keys", async () => {
+    // Regression guard for the namespace-pollution fix: wrapping defaultless
+    // ESM modules with a synthesized `export default` made
+    // `Object.keys(import-star-ns)` enumerate a spurious "default" key, which
+    // corrupts namespace iteration — property-information's
+    // `Object.keys(types)` bitmask loop broke on it (mask & <namespace object>
+    // throws). Neither Node nor webpack nor rolldown synthesize default
+    // exports for pure-ESM modules, so resolution must pass them through
+    // untouched.
     const vfs = new VfsBus();
     seed(vfs, "/node_modules/pkg/package.json", JSON.stringify({ name: "pkg", main: "index.mjs" }));
     seed(
@@ -305,15 +313,16 @@ describe("wasm-registry: bundleEntry", () => {
     seed(
       vfs,
       "/src/entry.ts",
-      "import pkg, { load } from 'pkg'; console.log(typeof pkg.load, load());",
+      "import * as ns from 'pkg'; console.log(Object.keys(ns).join(','), ns.load());",
     );
 
     const { code, warnings } = await bundleEntry("/src/entry.ts", { vfs });
 
     expect(warnings).toEqual([]);
-    // The wrapper materializes a namespace object carrying the named exports.
     expect(code).toContain("load");
-    expect(code).not.toMatch(/from\s+["']pkg["']/);
+    // The bundled namespace carries exactly the module's own export names —
+    // no synthesized default leaking into enumeration.
+    expect(code).not.toContain("bolo-ns-default");
   });
 
   it("routes subpath builtins to the parent shim property (fs.promises, path.posix)", async () => {

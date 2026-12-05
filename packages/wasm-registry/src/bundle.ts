@@ -155,6 +155,7 @@ export const NODE_BUILTIN_NAMES = new Set([
   "async_hooks",
   "querystring",
   "worker_threads",
+  "wasi",
   "string_decoder",
   "tty",
   "assert",
@@ -988,7 +989,6 @@ const NATIVE_STUB = {
 // `export default`, `export {x as default}`, and `export {default} from` all
 // provide a default export; `export *` never does.
 const HAS_DEFAULT_EXPORT = /\bexport\s+default\b|\bexport\s*\{[^}]*\bdefault\b/;
-const LOOKS_ESM = /^\s*(?:import|export)\s/m;
 
 // CommonJS markers — `require(...)`, `module.exports`, `exports.foo`, or a
 // top-level `return`. A `.js` file carrying any of these is CommonJS, not
@@ -1042,13 +1042,6 @@ const esbuildWrapperDefaultExport = (contents: string): string => {
 // from "js-yaml"` is a build-time MISSING_EXPORT (js-yaml's .mjs, h3, mkdirp,
 // sass all ship named-only entries). Only applied to real ESM — a CJS file
 // already gets `default = module.exports` from rolldown's commonjs wrapper.
-const maybeWrapNamespaceDefault = (vfs: VfsBus, file: string): string => {
-  const ext = extname(file);
-  if (ext === ".json" || ext === ".cjs") return file;
-  const contents = vfs.hot.readFileSync(file, "utf8") as string;
-  if (!LOOKS_ESM.test(contents) || HAS_DEFAULT_EXPORT.test(contents)) return file;
-  return `${NS_DEFAULT_PREFIX}${file}`;
-};
 
 /**
  * Converts a CommonJS source file to an ES module so the bundler can treat
@@ -1224,12 +1217,19 @@ const cjsToEsm = (
   // every named import). cjs-module-lexer solves this with the same regex
   // class: find the callee invoked with `exports`, recover the factory's
   // first parameter name, then scan `PARAM.NAME =` assignments.
-  if (/"object"\s*==\s*typeof exports/.test(body) || /typeof exports\s*==={0,2}\s*"object"/.test(body)) {
+  if (
+    /"object"\s*==\s*typeof exports/.test(body) ||
+    /typeof exports\s*==={0,2}\s*"object"/.test(body)
+  ) {
     for (const callSite of body.matchAll(/\b([A-Za-z_$][\w$]*)\s*\(\s*exports\s*\)/g)) {
       const callee = callSite[1];
       if (callee === "require" || callee === "module") continue;
       const defPattern = new RegExp(
-        "(?:function\\s+" + callee + "|" + callee + "\\s*=\\s*function|[,!;(){}]\\s*function)\\s*\\(\\s*([A-Za-z_$][\\w$]*)",
+        "(?:function\\s+" +
+          callee +
+          "|" +
+          callee +
+          "\\s*=\\s*function|[,!;(){}]\\s*function)\\s*\\(\\s*([A-Za-z_$][\\w$]*)",
       );
       const def = defPattern.exec(body);
       const param = def?.[1];
@@ -1331,19 +1331,22 @@ const vfsPlugin = (
   warnings?: string[],
   cjsInterop?: "native" | "convert",
   onActivity?: () => void,
+  getShim?: (builtin: string) => Record<string, unknown> | undefined,
 ): Plugin => ({
   name: "bolo-vfs",
   async resolveId(id, importer, options) {
     onActivity?.();
     const importerDir = importer ? dirname(importer) : "/";
 
-    // Wrap resolved ESM files that lack a default export — except files
-    // imported *by* a wrapper itself, whose target must stay the raw module
-    // or the wrapper would import itself in a cycle.
-    const finish = (resolved: string | undefined | null) =>
-      resolved && importer && resolved.startsWith("/") && !importer.startsWith(NS_DEFAULT_PREFIX)
-        ? maybeWrapNamespaceDefault(vfs, resolved)
-        : (resolved ?? null);
+    // Namespace pollution fix: synthesizing a default export for pure-ESM
+    // targets corrupts namespace enumeration — `Object.keys(ns)` picks up the
+    // spurious `default` key (real ESM namespaces never have one unless the
+    // module exports it), which broke property-information's
+    // `Object.keys(types)` bitmask iteration and with it the whole
+    // unified/hast/mdx ecosystem. Webpack/rolldown only synthesize default
+    // interop for CJS modules, and converted CJS already carries a real
+    // default — so pure-ESM files are resolved unwrapped, matching Node.
+    const finish = (resolved: string | undefined | null) => resolved ?? null;
 
     if (id.startsWith("#") && importer) {
       const resolved = resolvePackageImportsSubpath(vfs, importer, id);
@@ -1366,7 +1369,13 @@ const vfsPlugin = (
       // nodeAliasPlugin behind it can bind the live shim.
       const builtinName = id.startsWith("node:") ? id.slice(5) : id;
       const isBuiltin = NODE_BUILTIN_NAMES.has(builtinName);
-      if (!isBuiltin && (kind === "require-call" || kind === "dynamic-import")) {
+      // Builtins with no registered shim (node:wasi, node:sqlite, …) get the
+      // same deferral as missing modules: the optional-dependency require
+      // pattern depends on require throwing a catchable MODULE_NOT_FOUND,
+      // and a build-time failure would kill the bundle before the fallback
+      // branch runs — exactly the native-addon case below.
+      const shimMissing = isBuiltin && !getShim?.(builtinName);
+      if ((!isBuiltin || shimMissing) && (kind === "require-call" || kind === "dynamic-import")) {
         // Packages routinely require() optional modules — native addon
         // paths (./build/Release/*.node), platform bindings
         // (@rollup/rollup-linux-*, @parcel/watcher-*), optional peers —
@@ -2128,7 +2137,7 @@ export const bundleEntry = async (
         rspackWasmUrlPlugin(vfs),
         nativeAddonVariantPlugin,
         jsrAliasPlugin(),
-        vfsPlugin(vfs, warnings, options.cjsInterop, noteActivity),
+        vfsPlugin(vfs, warnings, options.cjsInterop, noteActivity, options.getShim),
         nodeAliasPlugin(options.getShim, warnings),
         esmShFallbackPlugin(vfs, warnings),
       ],

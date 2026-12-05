@@ -37,6 +37,7 @@ const BUILTIN_MODULE_NAMES = [
   "repl",
   "inspector",
   "trace_events",
+  "wasi",
   "stream",
   "stream/consumers",
   "stream/promises",
