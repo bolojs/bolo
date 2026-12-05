@@ -338,6 +338,29 @@ export const createLiveShimRegistry = (
     promise: unknown,
   ) => void);
 
+  // Subpath builtins that live nested on their parent shim get flat
+  // registry keys of their own — the same pattern as stream/promises above.
+  // resolveShim checks the flat key first, and flat keys are populated at
+  // registry construction time, which sidesteps the nested-attachment
+  // ordering issue that broke require("node:fs/promises") inside bundles
+  // (bolojs/bolo#305): shims.fs existed at module-eval time but its promises
+  // member was not yet readable through the worker facade.
+  const subpathSources: Record<string, [string, string]> = {
+    "fs/promises": ["fs", "promises"],
+    "path/posix": ["path", "posix"],
+    "path/win32": ["path", "win32"],
+    "dns/promises": ["dns", "promises"],
+    "readline/promises": ["readline", "promises"],
+    "util/types": ["util", "types"],
+  };
+  for (const [flat, [parent, member]] of Object.entries(subpathSources)) {
+    if (registry[flat] !== undefined) continue;
+    const parentShim = registry[parent] as Record<string, unknown> | undefined;
+    if (parentShim && parentShim[member] !== undefined) {
+      registry[flat] = parentShim[member];
+    }
+  }
+
   const backendDeps: BackendDeps = { vfs: options.vfs, sandbox: options.sandbox };
 
   // Seam resolution is declarative: an ordered candidate list, first present

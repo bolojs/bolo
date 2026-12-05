@@ -730,6 +730,11 @@
       "name": "llamaindex",
       "class": "Agent",
       "source": "import { Document, VectorStoreIndex } from \"llamaindex\";\ntry {\n  const doc = new Document({ text: \"hello world\" });\n  console.log(\"FEATURE document\", doc ? \"pass\" : \"fail\");\n  console.log(\"FEATURE index-surface\", typeof VectorStoreIndex === \"function\" ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(String(e.message || e).slice(0, 120)); process.exit(1); }\n"
+    },
+    {
+      "name": "@langchain/core",
+      "class": "Agent",
+      "source": "import { StringOutputParser } from \"@langchain/core/output_parsers\";\nimport { RunnableLambda } from \"@langchain/core/runnables\";\ntry {\n  const p = new StringOutputParser();\n  console.log(\"FEATURE output-parser\", typeof p.invoke === \"function\" ? \"pass\" : \"fail\");\n  const chain = RunnableLambda.from((x) => x + \"!\");\n  const out = await chain.invoke(\"hi\");\n  console.log(\"FEATURE runnable\", out === \"hi!\" ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(String(e.message || e).slice(0, 120)); process.exit(1); }\n"
     }
   ]
 }
