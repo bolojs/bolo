@@ -33,5 +33,11 @@
     "lane": "C",
     "reason": "turbo is a wrapper around a native Rust binary; there is no browser-compatible build",
     "remediation": "none; keep turbo on Node, no WASM or browser story exists"
+  },
+  "rsbuild": {
+    "lane": "C",
+    "reason": "@rsbuild/core hard-depends on @rspack/core native; the napi binding loader cannot use @rspack/binding-wasm32-wasi even when installed alongside (wasi instantiation needs machinery plain require lacks) — measured 2026-12-05: 'Cannot find native binding'",
+    "location": "packages/wasm-registry — @rspack/browser wasi-asset bridging class, not yet extended to rsbuild's @rspack/core import path",
+    "remediation": "alias or bridge @rspack/core to the wasm binding inside the container; deep lane — the loader path is hard-wired in rsbuild"
   }
 }
