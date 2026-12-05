@@ -695,6 +695,11 @@
       "class": "Content",
       "source": "import { toHast } from \"mdast-util-to-hast\";\ntry {\n  const hast = toHast({ type: \"heading\", depth: 1, children: [{ type: \"text\", value: \"hi\" }] });\n  console.log(\"FEATURE toHast\", hast && hast.tagName === \"h1\" ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(e.message); process.exit(1); }\n",
       "timeoutMs": 120000
+    },
+    {
+      "name": "@langchain/core",
+      "class": "Agent",
+      "source": "import { StringOutputParser } from \"@langchain/core/output_parsers\";\nimport { RunnableLambda } from \"@langchain/core/runnables\";\ntry {\n  const p = new StringOutputParser();\n  console.log(\"FEATURE output-parser\", typeof p.invoke === \"function\" ? \"pass\" : \"fail\");\n  const chain = RunnableLambda.from((x) => x + \"!\");\n  const out = await chain.invoke(\"hi\");\n  console.log(\"FEATURE runnable\", out === \"hi!\" ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(String(e.message || e).slice(0, 120)); process.exit(1); }\n"
     }
   ]
 }
