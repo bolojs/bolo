@@ -1,0 +1,110 @@
+---
+title: The bolo Package Toolkit Architecture
+description: bolo is the runtime (the node); it needs a toolkit (the npm) — modern-standards package management plus the wider toolchain surface, alias-compatible with npm/pnpm/bun.
+---
+
+# The bolo Package Toolkit Architecture
+
+Status: design, 2026-12-05. Trigger: user directive — bolo is the runtime
+like node; it needs a toolkit like npm but modern, aliasing npm/pnpm/bun and
+exploring beyond-package-management functionality (unjs/upm, aube, nubjs,
+bun-style toolchain).
+
+## Framing
+
+Node's tragedy is that npm the registry client, npm the CLI, and npm the
+script runner are one monolith that accreted for a decade. The modern
+toolkits — bun, and the unjs/upm-class explorers — show the shape users
+actually want: one binary, fast, that manages deps AND runs scripts AND
+links bins AND understands workspaces, with the package-manager commands
+being one surface among several.
+
+bolo's position is unique: our toolkit runs **inside the browser container**
+against the vfs, with zero native binary availability, and — the wedge no
+incumbent can copy — it installs faster than native npm on warm paths
+(measured: ~1ms warm re-install vs npm's 250-440ms, cold 0.66-0.91x wall
+clock). The toolkit is where that speed becomes a user experience.
+
+## What exists today (packages/npm)
+
+- registry resolution + tarball extraction (streaming since #287)
+- virtual store + lockfile write/replay + lifecycle scripts
+- peer-dep auto-install (npm v7+ semantics, #265)
+- npm-in-browser: the real npm CLI compiled to run in-container
+
+What is missing is not machinery — it is the **product surface**: the
+toolkit CLI, the aliases, the non-install verbs.
+
+## Architecture: `@bolojs/pm` (working name)
+
+Three layers, matching the repo's shim-factory conventions:
+
+```
+pm-cli        the verb surface — install/add/remove/run/exec/pm itself
+  │           alias-compatible: `npm i`, `pnpm add`, `bun install` all parse
+pm-core       the engine — resolution, store, lockfile, lifecycle, linking
+  │           (evolves today's packages/npm machinery)
+bolo runtime  vfs, exec realms, shims — unchanged, no reverse dependency
+```
+
+### Layer 1: verbs beyond install
+
+| Verb | What it means in-container | Prior art |
+|---|---|---|
+| `pm install/add/remove` | exists in engine; needs CLI surface | npm/pnpm/bun |
+| `pm run <script>` | package.json scripts through the exec realm | npm run, bun run |
+| `pm exec <bin>` / `pmx` | run a package bin without installing (npx/bunx) | npx, bunx |
+| `pm link` / bin linking | node_modules/.bin population + shimmed shebang execution | pnpm |
+| `pm workspaces` | monorepo install hoisting — the repo itself is the testbed | pnpm workspaces |
+| `pm update/outdated` | lockfile-aware version bumping | npm outdated |
+| `pm cache` | the warm-path store is already effectively this; expose it | bun install --cache |
+| `pm init` | scaffold package.json (+ templates later) | npm init, bun init |
+| `pm audit` | honest lane-B: needs advisory DB access design; document until then | npm audit |
+
+### Layer 2: alias compatibility
+
+The parse layer accepts the union of npm/pnpm/bun command shapes — they are
+95% overlapping with real divergence in flags (`--save-dev` vs `-D`,
+`--frozen-lockfile` vs `--immutable`). The right semantics: **parse into one
+intermediate representation, reject nothing silently** — a flag we do not
+implement yet errors loudly with the tracking issue, never gets dropped.
+
+This is also where `aube`/`nubjs`-class exploration lands: those projects
+ask what install means without a node_modules tree at all (URL imports,
+content-addressed stores). Our virtual store is already content-addressed
+in effect — the exploration is whether `pm` can expose import-maps or
+URL-pinning as an alternate resolution target. Lane: research first, no
+commitment.
+
+### Layer 3: the benchmark surface
+
+Install speed is our killer feature and currently lives in a test script.
+The toolkit owns it as a product surface: `pm bench` runs the install
+benchmark battery (tiny/small/medium trees, cold/warm) and emits the same
+numbers the webcontainers-parity doc quotes. Every toolkit PR runs it —
+install regressions are compat regressions.
+
+## Relationship to npm-in-browser
+
+npm-in-browser stays as the compatibility escape hatch — real npm semantics
+for packages that introspect npm itself. `@bolojs/pm` is the default UX.
+They share the engine, not the CLI: npm-in-browser keeps its own argument
+parser (it IS npm), pm gets the modern multi-alias one.
+
+## Implementation order
+
+1. Extract `pm-core` engine surface from packages/npm as a clean factory-API
+   (no CLI deps) — mostly a re-export layering exercise.
+2. `pm-cli` minimal: install + run + exec against the harness container —
+   measured end-to-end in the compat-harness style.
+3. Alias parse layer with loud-reject semantics + the IR.
+4. Bin linking + `pm run` scripts (lifecycle machinery exists).
+5. `pm bench` productized from the existing benchmark scripts.
+6. Workspaces — validated against the bolo monorepo itself in-container.
+7. Research lane: aube/nubjs/unjs-upm resolution models → census section.
+
+## Non-goals
+
+- Not a registry implementation (registry.npmjs.org is upstream; a mirror/
+  cache is an operations question, not toolkit scope).
+- Not replacing npm-in-browser — the compat hatch stays.
