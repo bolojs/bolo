@@ -1624,15 +1624,21 @@ const esmShFallbackPlugin = (vfs: VfsBus, warnings: string[]): Plugin => ({
     const name = isScoped ? parts.slice(0, 2).join("/") : parts[0];
     const subpath = (isScoped ? parts.slice(2) : parts.slice(1)).join("/");
     const pkgDir = findPackageDir(vfs, importerDir, name);
-    const version = pkgDir
-      ? (readPackageJson(vfs, pkgDir).version as string | undefined)
-      : undefined;
+    if (pkgDir) {
+      // The package IS installed — only this subpath/entry failed to resolve.
+      // Falling back to esm.sh here is poison: the CDN serves its own build of
+      // the package (version-skewed, ESM-only) and the import either fetches a
+      // different variant than the tree carries or fails as a network error
+      // instead of the clean MODULE_NOT_FOUND a try/catch fallback chain
+      // (napi loaders!) depends on. Honest unresolved beats wrong resolution.
+      return null;
+    }
     const url = subpath
-      ? `${buildEsmShUrl(name, version)}/${subpath}`
-      : buildEsmShUrl(name, version);
+      ? `${buildEsmShUrl(name)}/${subpath}`
+      : buildEsmShUrl(name);
 
     warnings.push(
-      `"${id}" could not be resolved off the installed node_modules — falling back to ${url}`,
+      `"${id}" is not installed — falling back to ${url}`,
     );
 
     return { id: url, external: true };
