@@ -19,6 +19,16 @@ actually want: one binary, fast, that manages deps AND runs scripts AND
 links bins AND understands workspaces, with the package-manager commands
 being one surface among several.
 
+**Platform scope (2026-12-05 directive): `@bolojs/pm` is a separate package
+in this monorepo — not a separate repo — and is dual-platform by design.**
+The same engine runs in the browser container (vfs + fetch backend) AND on
+plain Node (node:fs + node:https backend), so users can manage server
+projects with it too — the nubjs/upm/aube ambition, without leaving the
+monorepo. Concretely that means every piece of engine machinery takes its
+filesystem and network through injected interfaces — never a bare `fs` or
+`fetch` global — and the package ships two entrypoints: `./node` (server)
+and `./browser` (in-container), sharing `./core`.
+
 bolo's position is unique: our toolkit runs **inside the browser container**
 against the vfs, with zero native binary availability, and — the wedge no
 incumbent can copy — it installs faster than native npm on warm paths
@@ -43,7 +53,9 @@ Three layers, matching the repo's shim-factory conventions:
 pm-cli        the verb surface — install/add/remove/run/exec/pm itself
   │           alias-compatible: `npm i`, `pnpm add`, `bun install` all parse
 pm-core       the engine — resolution, store, lockfile, lifecycle, linking
-  │           (evolves today's packages/npm machinery)
+  │           over INJECTED fs/net interfaces, zero platform imports
+pm-node       node:fs/node:https backend — server projects, nubjs/upm/aube lane
+pm-browser    vfs/fetch backend — the in-container engine (today's machinery)
 bolo runtime  vfs, exec realms, shims — unchanged, no reverse dependency
 ```
 
@@ -93,6 +105,9 @@ parser (it IS npm), pm gets the modern multi-alias one.
 
 ## Implementation order
 
+0. Platform abstraction: audit packages/npm for direct platform coupling
+   (fetch usage, vfs assumptions, path semantics) and define the fs/net
+   interfaces — the dual-platform hinge everything else hangs on.
 1. Extract `pm-core` engine surface from packages/npm as a clean factory-API
    (no CLI deps) — mostly a re-export layering exercise.
 2. `pm-cli` minimal: install + run + exec against the harness container —
