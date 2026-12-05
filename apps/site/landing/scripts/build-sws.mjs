@@ -1,9 +1,7 @@
 // Generates the per-subsite service workers in public/<name>/sw.js plus the
 // root public/sw.js from the single classic-script artifact that
 // packages/sw-sandbox/scripts/build-classic-sw.mjs builds from src/sw.ts.
-// The hand-copied SW debt (see examples/app-builder/README) is fixed by
-// deriving every worker from initSW() so the protocol can evolve in one
-// place.
+// Every worker derives from initSW() so the protocol evolves in one place.
 //
 // Run via `pnpm build:sw` (also wired into `pnpm build`). Requires
 // `pnpm build` in packages/sw-sandbox to have run first (turbo handles the

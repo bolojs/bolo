@@ -8,12 +8,10 @@
  *
  * Usage:
  *   node scripts/qa-ux-flows.mjs [--site http://localhost:4321]
- *                               [--app http://localhost:5183]
- *                               [--flows ide,app,sandbox,vibe,app-builder]
+ *                               [--flows ide,app,sandbox,vibe]
  *
- * The dev servers must already be running:
- *   apps/site/landing   -> astro dev  (COOP/COEP headers)
- *   examples/app-builder-> vite dev
+ * The dev server must already be running:
+ *   apps/site/landing -> astro dev (COOP/COEP headers)
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
@@ -34,8 +32,7 @@ const argOf = (name, fallback) => {
 };
 
 const SITE = argOf("site", "http://localhost:4321");
-const APP = argOf("app", "http://localhost:5183");
-const FLOWS = argOf("flows", "ide,app,sandbox,vibe,app-builder").split(",").filter(Boolean);
+const FLOWS = argOf("flows", "ide,app,sandbox,vibe").split(",").filter(Boolean);
 const HEADLESS = args.includes("--headed") ? false : true;
 
 /** Console/page/request noise that is dev-server plumbing, not a UX bug. */
@@ -203,79 +200,6 @@ const flowSurface = async (browser, name, path, expect) => {
   return record(name, problems.length === 0, problems.join("; "));
 };
 
-const flowAppBuilder = async (browser) => {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  const page = await ctx.newPage();
-  const obs = observe(page);
-  await page.goto(APP, { waitUntil: "domcontentloaded" });
-
-  // Boot + npm install can take a while; the top bar reports the container
-  // status ("Ready" once the starter is mounted and installed).
-  const deadline = Date.now() + 240_000;
-  let installed = false;
-  while (Date.now() < deadline) {
-    const text = await page.locator("body").textContent().catch(() => "");
-    if (text?.includes("Ready")) {
-      installed = true;
-      break;
-    }
-    await page.waitForTimeout(5000);
-  }
-  await shoot(page, "qa-app-builder-1-boot");
-  if (!installed) {
-    await ctx.close();
-    return record("app-builder", false, "npm install never finished");
-  }
-
-  // The preview must render the starter app (not a blank frame).
-  const frame = page.frames().find((f) => f.url().includes("__preview"));
-  let rendered = false;
-  if (frame) {
-    const body = await frame
-      .evaluate(() => document.body?.innerText ?? "")
-      .catch(() => "");
-    rendered = /hello, world/i.test(body);
-  }
-
-  // Preview chrome present.
-  const hasReload = await page.locator("[data-preview-reload]").isVisible().catch(() => false);
-  const hasNewTab = await page.locator("[data-preview-new-tab]").isVisible().catch(() => false);
-
-  // Code tab: file tree + CodeMirror editor.
-  await page.locator('[role="tab"]', { hasText: "Code" }).first().click().catch(() => {});
-  await page.waitForTimeout(2500);
-  // Open the first file in the tree — the editor only mounts with a selection.
-  await page.locator(".group").first().click().catch(() => {});
-  await page.waitForTimeout(2500);
-  const cm = await page.locator(".cm-editor").count().catch(() => 0);
-  await shoot(page, "qa-app-builder-2-code");
-
-  // Interactive terminal: type and echo.
-  // On desktop the terminal is always mounted in the bottom panel (the
-  // "Terminal" tab only exists in the mobile layout).
-  const terminalTab = page.getByText("Terminal", { exact: true }).first();
-  if (await terminalTab.isVisible().catch(() => false)) await terminalTab.click().catch(() => {});
-  await page.waitForTimeout(1500);
-  await page.locator(".xterm-screen").first().click().catch(() => {});
-  await page.keyboard.type("echo ux-parity-ok");
-  await page.keyboard.press("Enter");
-  await page.waitForTimeout(4000);
-  const termText = await page.locator(".xterm-rows").textContent().catch(() => "");
-  const termEchoed = (termText ?? "").includes("ux-parity-ok");
-  await shoot(page, "qa-app-builder-3-terminal");
-
-  await ctx.close();
-
-  const problems = [];
-  if (!rendered) problems.push("preview did not render the starter");
-  if (!hasReload || !hasNewTab) problems.push("preview chrome missing");
-  if (!cm) problems.push("no CodeMirror editor");
-  if (!termEchoed) problems.push("terminal echo missing");
-  if (obs.errors.length) problems.push(`console errors: ${obs.errors[0]}`);
-  if (obs.failed.length) problems.push(`request failures: ${obs.failed[0]}`);
-  return record("app-builder", problems.length === 0, problems.join("; "));
-};
-
 /* ------------------------------------------------------------------- main */
 
 const browser = await chromium.launch({ headless: HEADLESS, args: ["--no-sandbox"] });
@@ -283,7 +207,6 @@ try {
   for (const flow of FLOWS) {
     try {
       if (flow === "ide") await flowIde(browser);
-      else if (flow === "app-builder") await flowAppBuilder(browser);
       else if (flow === "app")
         await flowSurface(browser, "app", "/app", { settle: 30_000, preview: false });
       else if (flow === "sandbox")

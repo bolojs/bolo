@@ -93,7 +93,7 @@ const warnOxcCdn = (): void => {
       "[wasm-registry] oxc-transform: using esm.sh CDN. " +
         "Cross-origin Worker construction may fail on deployed origins. " +
         "Set __preferLocalBundler (or __preferLocalOxc) and add noExternal for oxc-transform " +
-        "in the consumer's vite.config — see examples/app-builder/vite.config.ts.",
+        "in the consumer's vite.config.",
     );
   }
 };

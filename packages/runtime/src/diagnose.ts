@@ -54,8 +54,8 @@ const checkOpfs = async (): Promise<CheckResult> => {
  *
  * ponytail: WASM-tool smoke (oxc.transform on a 1-liner) was here to catch
  * the cross-origin worker failure class, but the bundling fix in
- * examples/app-builder/vite.config.ts (`noExternal` + inlineOxcTransform
- * plugin) plus the static import in packages/wasm-registry/src/bundle.ts
+ * the consumer's vite.config (`noExternal` for oxc-transform and its WASI
+ * binding) plus the static import in packages/wasm-registry/src/bundle.ts
  * make that path guaranteed same-origin at build time. A runtime smoke adds
  * a duplicate dynamic import() literal to the runtime bundle — exactly the
  * class of literal we just spent three iterations removing. Re-add a

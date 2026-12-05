@@ -45,7 +45,7 @@ Each runtime is checked side by side on the [compatibility page](https://bolojs.
 git clone https://github.com/bolojs/bolo
 cd bolo
 pnpm install && pnpm build
-pnpm --filter @bolojs/example-app-builder dev
+pnpm --filter @bolojs/site-landing dev
 ```
 
 ## Packages
