@@ -45,6 +45,32 @@ clock). The toolkit is where that speed becomes a user experience.
 What is missing is not machinery — it is the **product surface**: the
 toolkit CLI, the aliases, the non-install verbs.
 
+## The one-implementation hypothesis (2026-12-05, adversarial POV)
+
+Hypothesis: pm has ONE implementation for both server and browser. bolo IS
+the compat layer — the Wine model: pm written once against Node semantics
+runs in-browser because bolo emulates them. The browser-tuning escape valve
+is a **bolo SDK** pm can optionally hook — the way bun/pnpm use Rust on
+server — potentially including WASM acceleration (which the wasm-registry
+machinery already knows how to load).
+
+Adversarial reads, to be tested rather than assumed:
+
+1. **Wine-model perf risk** — the warm-install win (~1ms measured) depends
+   on vfs-native behavior, not posix emulation. A pure-compat browser path
+   that treats the vfs as "just a filesystem" may lose exactly the edge that
+   makes the toolkit worth using. Measure before committing: install
+   benchmark through the pure-compat path vs the tuned path.
+2. **SDK-as-second-surface** — optional hooks keep one codebase while
+   allowing divergence where it pays, but the SDK itself becomes a compat
+   surface to maintain and version. Mitigation: the SDK is narrow by
+   contract — store layout, tarball extraction acceleration, cache
+   sharing — and everything outside it MUST work unhooked.
+3. **WASM tuning overlaps existing machinery** — the wasm-registry already
+   loads toolchain WASM in-browser; the tuning layer may be mostly built.
+   Conversely on server, WASM tuning competes with just using native — the
+   value there is portability (no per-platform binaries), not speed.
+
 ## Architecture: `@bolojs/pm` (working name)
 
 Three layers, matching the repo's shim-factory conventions:

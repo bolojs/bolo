@@ -290,6 +290,120 @@ export const createModuleShim = (options: ModuleShimOptions) => {
     }
   };
 
+  const looksLikeEsm = (src: string): boolean => {
+    // Cheap structural check: a top-of-line import/export statement that is
+    // not inside a comment or string is good enough for the glue-package
+    // shapes this path serves (generated napi-rs output has no trickery).
+    return /(^|\n)\s*(import\s+[\w{*]|export\s+(\{|const|let|function|class|default))/m.test(src);
+  };
+
+  const esmToCjsSource = (src: string): string => {
+    // Join physical lines into logical statements: napi-glue style imports
+    // span multiple lines (`import {\n  a,\n  b,\n} from 'spec'`). A line
+    // whose brace balance is positive continues onto the next.
+    const physical = src.split("\n");
+    const lines: string[] = [];
+    let pending = "";
+    let balance = 0;
+    for (const pl of physical) {
+      pending = pending ? pending + "\n" + pl : pl;
+      for (const ch of pl) {
+        if (ch === "{") balance += 1;
+        else if (ch === "}") balance -= 1;
+      }
+      if (balance <= 0) {
+        lines.push(pending);
+        pending = "";
+        balance = 0;
+      }
+    }
+    if (pending) lines.push(pending);
+    const out: string[] = [];
+    const exportAssignments: string[] = [];
+    const importRe = /^\s*import\s+(?:([\w$]+)\s*,\s*)?(?:\{([\s\S]*?)\})?(?:\*\s+as\s+([\w$]+))?\s*(?:([\w$]+)\s*)?from\s+['"]([^'"]+)['"]\s*;?\s*$/;
+    const sideEffectImportRe = /^\s*import\s+['"]([^'"]+)['"]\s*;?\s*$/;
+    const exportNamedRe = /^\s*export\s+\{([^}]*)\}\s*;?\s*$/;
+    const exportDeclRe = /^\s*export\s+(const|let|var|function|class|async\s+function)\s+([\w$]+)?/;
+    const exportDefaultRe = /^\s*export\s+default\s+/;
+    for (const line of lines) {
+      const side = sideEffectImportRe.exec(line);
+      if (side) {
+        out.push(`require(${JSON.stringify(side[1])});`);
+        continue;
+      }
+      const imp = importRe.exec(line);
+      if (imp) {
+        const [, def, named, star, bareDef, spec] = imp;
+        const req = `require(${JSON.stringify(spec)})`;
+        if (star) {
+          out.push(`const ${star} = ${req};`);
+        } else {
+          const parts: string[] = [];
+          if (named && named.trim()) {
+            const entries = named.split(",").map((n) => n.trim()).filter(Boolean).map((n) => {
+              const asMatch = /^(\w+)\s+as\s+(\w+)$/.exec(n);
+              return asMatch ? `${asMatch[1]}: ${asMatch[2]}` : n;
+            });
+            parts.push(`const { ${entries.join(", ")} } = ${req};`);
+          }
+          const localDefault = def || bareDef;
+          if (localDefault) {
+            parts.push(`const ${localDefault} = (${req}).default ?? (${req});`);
+          }
+          out.push(parts.length ? parts.join("\n") : `void ${req};`);
+        }
+        continue;
+      }
+      const starReExport = /^\s*export\s+\*\s+from\s+['"]([^'"]+)['"]\s*;?\s*$/.exec(line);
+      if (starReExport) {
+        out.push(`Object.assign(exports, require(${JSON.stringify(starReExport[1])}));`);
+        continue;
+      }
+      const namedReExport = /^\s*export\s+\{([\s\S]*?)\}\s+from\s+['"]([^'"]+)['"]\s*;?\s*$/.exec(line);
+      if (namedReExport) {
+        const req = `require(${JSON.stringify(namedReExport[2])})`;
+        const entries = namedReExport[1].split(",").map((n) => n.trim()).filter(Boolean);
+        const tmp = `__reexport_${Math.abs(entries.join("").length * 2654435761 % 100000)}`;
+        out.push(`const ${tmp} = ${req};`);
+        for (const entry of entries) {
+          const asMatch = /^(\w+)\s+as\s+(\w+)$/.exec(entry);
+          if (asMatch) {
+            out.push(`exports.${asMatch[2]} = ${tmp}.${asMatch[1]};`);
+          } else {
+            out.push(`exports.${entry} = ${tmp}.${entry};`);
+          }
+        }
+        continue;
+      }
+      const enamed = exportNamedRe.exec(line);
+      if (enamed) {
+        for (const n of enamed[1].split(",")) {
+          const t = n.trim();
+          if (!t) continue;
+          const asMatch = /^(\w+)\s+as\s+(\w+)$/.exec(t);
+          exportAssignments.push(
+            asMatch ? `exports.${asMatch[2]} = ${asMatch[1]};` : `exports.${t} = ${t};`,
+          );
+        }
+        continue;
+      }
+      const edecl = exportDeclRe.exec(line);
+      if (edecl) {
+        const rest = line.replace(/^\s*export\s+/, "");
+        out.push(rest);
+        const nameMatch = /^(?:const|let|var|function|class|async\s+function)\s+([\w$]+)/.exec(rest);
+        if (nameMatch) exportAssignments.push(`exports.${nameMatch[1]} = ${nameMatch[1]};`);
+        continue;
+      }
+      if (exportDefaultRe.test(line)) {
+        out.push(line.replace(exportDefaultRe, "exports.default = "));
+        continue;
+      }
+      out.push(line);
+    }
+    return out.join("\n") + "\n" + exportAssignments.join("\n") + "\n";
+  };
+
   const compileCjsModule = (pathArg: string): unknown => {
     const path = canonicalize(pathArg);
     const cached = moduleCache.get(path);
@@ -300,7 +414,16 @@ export const createModuleShim = (options: ModuleShimOptions) => {
       moduleCache.set(path, { exports: json });
       return json;
     }
-    const source = vfs.hot.readFileSync(path, "utf8") as string;
+    let source = vfs.hot.readFileSync(path, "utf8") as string;
+    if (looksLikeEsm(source)) {
+      // Dynamic requires of packages whose resolved entry is ESM-shaped (the
+      // napi-rs wasm glue class: `astro.wasi-browser.js` uses `import ... from`
+      // inside a CJS entry chain). Node never faces this — its createRequire
+      // would throw ERR_REQUIRE_ESM — but browser packages depend on the
+      // require succeeding, so translate the common static ESM shapes rather
+      // than die with "Cannot use import statement outside a module".
+      source = esmToCjsSource(source);
+    }
     const module = { id: path, filename: path, exports: {} as unknown, loaded: false };
     moduleCache.set(path, module);
     const require = createRequire(path);
@@ -321,9 +444,19 @@ export const createModuleShim = (options: ModuleShimOptions) => {
       fn = new Function(`return ${wrapperSource}`)() as typeof fn;
     } catch (err) {
       moduleCache.delete(path);
+      if (err instanceof Error && !err.message.includes(path)) {
+        err.message = `${err.message} (in dynamic-require compile of ${path})`;
+      }
       throw err;
     }
-    fn.call(module.exports, module.exports, require, module, path, dirname(path));
+    try {
+      fn.call(module.exports, module.exports, require, module, path, dirname(path));
+    } catch (err) {
+      if (err instanceof Error && !err.message.includes(path)) {
+        err.message = `${err.message} (in dynamic-require eval of ${path})`;
+      }
+      throw err;
+    }
     module.loaded = true;
     return module.exports;
   };
