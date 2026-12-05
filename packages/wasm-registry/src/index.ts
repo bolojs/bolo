@@ -45,10 +45,12 @@ export type {
   WasmNativeAddonLoaderOptions,
   WasmAddonModuleLoader,
 } from "./native-addon-resolver.js";
-export { bundleEntry, transformScript, resetBundler } from "./bundle.js";
+export { bundleEntry, transformScript, resetBundler, createUsage } from "./bundle.js";
 export type {
   BundleEntryOptions,
   BundleEntryResult,
+  BundleUsage,
+  MutableUsage,
   RawBundleSourceMap,
   TransformScriptOptions,
   TransformScriptResult,

@@ -4,6 +4,7 @@ import type { SWSandbox } from "@bolojs/sandbox";
 import {
   bundleEntry,
   bundleEntryOffthread,
+  createUsage,
   type RawBundleSourceMap,
   resetBundler,
   bundleHasNativeAddon,
@@ -237,9 +238,18 @@ const bundleWithCache = async (
   } catch {
     /* noop */
   }
-  const { code } = useOffthread
+  // Usage collection rides the bundle result (serialized back across the
+  // worker boundary when bundling is off-thread) and is exposed on the
+  // container global — the compat-harness reads it per probe to build the
+  // feature-usage matrix (docs/internal/feature-usage-tracking.md).
+  const usage = createUsage();
+  const result = useOffthread
     ? await bundleEntryOffthread(filename, { vfs, cwd, getShim })
-    : await bundleEntry(filename, { vfs, cwd, getShim });
+    : await bundleEntry(filename, { vfs, cwd, getShim, usage });
+  const { code } = result;
+  if (result.usage) {
+    (globalThis as { __boloUsage?: unknown }).__boloUsage = result.usage;
+  }
   bundleCache.set(filename, { code, mtimeMs: mtime });
   return { code };
 };
@@ -851,10 +861,24 @@ export class ShellService {
     }
     const getShim = (builtin: string) =>
       globalThis.__browserContainers?.shims[builtin] as Record<string, unknown> | undefined;
+    // The usage record rides the bundle result either way — the worker
+    // always collects and it serializes back, main-thread collects into the
+    // passed object — and lands on the container global so the compat matrix
+    // can attribute regressions to runtime surfaces (see
+    // docs/internal/feature-usage-tracking.md).
+    const tapUsage = <T extends { usage?: unknown }>(promise: Promise<T>): Promise<T> =>
+      promise.then((result) => {
+        if (result.usage) {
+          (globalThis as { __boloUsage?: unknown }).__boloUsage = result.usage;
+        }
+        return result;
+      });
     return Promise.race([
-      useOffthread
-        ? bundleEntryOffthread(entry, { vfs: this.deps.vfs, cwd: this.cwd, getShim })
-        : bundleEntry(entry, { vfs: this.deps.vfs, cwd: this.cwd, getShim }),
+      tapUsage(
+        useOffthread
+          ? bundleEntryOffthread(entry, { vfs: this.deps.vfs, cwd: this.cwd, getShim })
+          : bundleEntry(entry, { vfs: this.deps.vfs, cwd: this.cwd, getShim, usage: createUsage() }),
+      ),
       new Promise<never>((_resolve, reject) => {
         bundleTimer = setTimeout(() => {
           // The bundler's WASM instance may be poisoned (Atomics.wait

@@ -254,8 +254,44 @@ export interface BundleEntryOptions {
    * a standalone browser module that consumers import with named imports
    * (browsers have no CJS interop).
    */
-  readonly cjsInterop?: "native" | "convert";
+  readonly cjsInterop?: "native" | "convert";  /** Mutable usage collector — when present, bundling records runtime-surface
+   * usage into it and the result echoes it as `usage`. */
+  readonly usage?: MutableUsage;
+
 }
+
+/** Runtime-surface usage observed while bundling one entry — see
+ * docs/internal/feature-usage-tracking.md. Everything the bundler decided
+ * about this package, recorded once, so regression attribution is a join
+ * instead of a guess. */
+export interface BundleUsage {
+  /** Builtin modules resolved to shims, with the import kind that first hit them. */
+  readonly builtins: Record<string, string>;
+  /** Modules whose require was deferred to require-time MODULE_NOT_FOUND. */
+  readonly deferrals: string[];
+  /** Builtins that deferred because no shim is registered. */
+  readonly builtinDeferrals: string[];
+  /** Conversion counters across the bundle. */
+  readonly conversions: {
+    cjs: number;
+    umd: number;
+    bareRequires: number;
+  };
+}
+
+export type MutableUsage = {
+  builtins: Record<string, string>;
+  deferrals: string[];
+  builtinDeferrals: string[];
+  conversions: { cjs: number; umd: number; bareRequires: number };
+};
+
+export const createUsage = (): MutableUsage => ({
+  builtins: {},
+  deferrals: [],
+  builtinDeferrals: [],
+  conversions: { cjs: 0, umd: 0, bareRequires: 0 },
+});
 
 export interface BundleEntryResult {
   readonly code: string;
@@ -270,6 +306,9 @@ export interface BundleEntryResult {
    * the falsy expression) without a filesystem.
    */
   readonly map?: RawBundleSourceMap;
+  /** Runtime-surface usage observed during bundling — present when the
+   * caller passed a collector via options. */
+  readonly usage?: BundleUsage;
 }
 
 /** The source-map shape `bundleEntry` returns (a v3 map). */
@@ -1339,6 +1378,7 @@ const vfsPlugin = (
   cjsInterop?: "native" | "convert",
   onActivity?: () => void,
   getShim?: (builtin: string) => Record<string, unknown> | undefined,
+  usage?: MutableUsage,
 ): Plugin => ({
   name: "bolo-vfs",
   async resolveId(id, importer, options) {
@@ -1382,6 +1422,9 @@ const vfsPlugin = (
       // and a build-time failure would kill the bundle before the fallback
       // branch runs — exactly the native-addon case below.
       const shimMissing = isBuiltin && !getShim?.(builtinName);
+      if (shimMissing && (options?.kind === "require-call" || options?.kind === "dynamic-import")) {
+        usage?.builtinDeferrals.push(builtinName);
+      }
       if ((!isBuiltin || shimMissing) && (kind === "require-call" || kind === "dynamic-import")) {
         // Packages routinely require() optional modules — native addon
         // paths (./build/Release/*.node), platform bindings
@@ -1398,6 +1441,7 @@ const vfsPlugin = (
           warnings?.push(
             `"${id}" required by "${importer}" is not installed — deferring to a require-time MODULE_NOT_FOUND`,
           );
+          usage?.deferrals.push(id);
           return `${MISSING_MODULE_PREFIX}${id}`;
         }
       }
@@ -1522,6 +1566,7 @@ const vfsPlugin = (
           : resolveBarePackage(vfs, resolveDir, spec),
       );
       if (converted !== undefined) {
+        if (usage) usage.conversions.cjs += 1;
         // No warning: the conversion is a routine internal transform, and
         // every CommonJS dependency in a package tree would otherwise add a
         // line of noise to the probe output (winston pulls 20+ such files).
@@ -1979,12 +2024,16 @@ const resolveShim = (
 const nodeAliasPlugin = (
   getShim?: (builtin: string) => Record<string, unknown> | undefined,
   warnings?: string[],
+  usage?: MutableUsage,
 ): Plugin => ({
   name: "bolo-node-alias",
-  async resolveId(id) {
+  async resolveId(id, _importer, options) {
     const builtin = id.startsWith("node:") ? id.slice(5) : id;
     if (!NODE_BUILTIN_NAMES.has(builtin)) return null;
 
+    if (usage && !(builtin in usage.builtins)) {
+      usage.builtins[builtin] = options?.kind ?? "import";
+    }
     const resolved = resolveShim(builtin, getShim);
     if (!resolved) {
       warnings?.push(`no browser shim registered for node builtin "node:${builtin}"`);
@@ -2146,8 +2195,8 @@ export const bundleEntry = async (
         rspackWasmUrlPlugin(vfs),
         nativeAddonVariantPlugin,
         jsrAliasPlugin(),
-        vfsPlugin(vfs, warnings, options.cjsInterop, noteActivity, options.getShim),
-        nodeAliasPlugin(options.getShim, warnings),
+        vfsPlugin(vfs, warnings, options.cjsInterop, noteActivity, options.getShim, options.usage),
+        nodeAliasPlugin(options.getShim, warnings, options.usage),
         esmShFallbackPlugin(vfs, warnings),
       ],
       transform: {
@@ -2269,6 +2318,7 @@ export const bundleEntry = async (
   return {
     code,
     warnings,
+    usage: options.usage,
     // The CJS helper is prepended after the map was rendered — shift the map
     // so its generated lines match the shipped code.
     map: rawMap ? shiftSourceMapLines(rawMap, prependedLines + rolldownPreludeLines) : undefined,
