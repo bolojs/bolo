@@ -280,3 +280,28 @@ The matrix entry still probes `@rspack/core` (native binding, honest skip);
 the browser-consumable surface is `@rspack/browser` and deserves its own
 FEATURE-scored entry once compilation unblocks. rsbuild depends on
 `@rspack/core` native directly — no browser artifact, lane-C documented.
+
+## jest JSON_PARSE lane — deepened analysis (2026-12-05)
+
+The 7 identical `[JSON_PARSE] expected value at line 1 column 1` errors
+carry no file context from rolldown. Instrumentation evidence gathered:
+
+- 32 json files load through the plugin hook during the jest-tree bundle,
+  all logged with valid content shape (start `{`, normal lengths,
+  including every `@unrs/resolver-binding-*` platform package.json). The
+  hook validates with JSON.parse before handing contents to rolldown's
+  native serde_json — none of the 32 is corrupt.
+- The failing 7 therefore bypass the plugin load path. Prime suspect:
+  rolldown's internal resolver reading package.json files through its own
+  fs channel (wasi-fs → node:fs shim → vfs) rather than the plugin — but
+  that channel works for every other passing package, so jest's graph
+  must hit a distinct variant (virtual-store symlinked package.json
+  layout is the remaining candidate: link-target text as content would
+  produce exactly a column-1 parse failure).
+- vfs-read instrumentation inside the bundling worker never fires for
+  matrix probes — exec bundling does not use the off-thread worker path
+  (worker exists for production bundling), so matrix probe bundling is
+  main-thread.
+
+Lane remains B (deep): even past the parse wall, jest needs worker farms
+and node:vm. ROI decision: documented here; higher-value lanes first.
