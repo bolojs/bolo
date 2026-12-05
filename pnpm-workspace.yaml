@@ -2,7 +2,6 @@ packages:
   - packages/*
   - apps/*
   - apps/site/*
-  - examples/*
   - tests
   - tests/e2e
   - spikes

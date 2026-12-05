@@ -11,9 +11,22 @@ import {
 import Icons from "unplugin-icons/vite";
 import { siteIcons } from "../shared/icons.mjs";
 
+// The E2E suite drives this page on `astro dev`; production builds omit it.
+const e2eHarness = {
+  name: "bolo:e2e-harness",
+  hooks: {
+    "astro:config:setup": ({ command, injectRoute }) => {
+      if (command === "dev") {
+        injectRoute({ pattern: "/e2e", entrypoint: "./src/harness/e2e.astro" });
+      }
+    },
+  },
+};
+
 export default defineConfig({
   site: process.env.SITE_DOMAIN ? `https://${process.env.SITE_DOMAIN}` : "https://bolojs.dev",
   integrations: [
+    e2eHarness,
     react({ include: ["**/shared/components/**/*", "**/src/components/**/*"], exclude: ["**/demo/**/*", "**/subsites/**/*"] }),
     solid({ include: ["**/demo/**/*", "**/subsites/**/*"] }),
   ],

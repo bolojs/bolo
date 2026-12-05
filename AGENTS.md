@@ -117,7 +117,7 @@ Dev servers use [portless](https://github.com/vercel-labs/portless) for stable `
 
 Interactive browser QA: `playwright-cli` skill. Details and known-gap workarounds: [tests/AGENTS.md](tests/AGENTS.md).
 
-Always install observability hooks (page console, pageerror, requestfailed, worker/SW lifecycle) before debugging preview, container, worker, or service-worker failures; see `tests/AGENTS.md` and `examples/app-builder/scripts/pw-observe.js`.
+Always install observability hooks (page console, pageerror, requestfailed, worker/SW lifecycle) before debugging preview, container, worker, or service-worker failures; see `tests/AGENTS.md` and `tests/e2e/scripts/pw-observe.js`.
 
 ## Logging
 

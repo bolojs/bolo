@@ -68,9 +68,8 @@ Missing any one of the three breaks the boot. If you build with
 `@bolojs/vite-preset`, this is done for you: the preset emits a `_headers`
 file (Cloudflare Pages / Netlify format) into your build output and sends the
 same headers on its dev and preview servers, so dev and production agree.
-Otherwise, `examples/app-builder/public/_headers` in the bolo repo is a
-working reference for a Cloudflare Pages-style deploy; copy its pattern for
-your host.
+Otherwise, set the three headers above for every path in your host's
+configuration.
 
 ## Service worker
 
@@ -82,23 +81,17 @@ the build output and serves it on the dev server automatically; the script is
 generated from the sandbox protocol source in `packages/sw-sandbox/src/sw.ts`,
 so there is one implementation to keep in sync.
 
-## Run the demo
+## Run the site locally
 
 ```bash
 git clone https://github.com/bolojs/bolo
 cd bolo
 pnpm install
 pnpm build
-pnpm --filter @bolojs/example-app-builder dev
+pnpm --filter @bolojs/site-landing dev
 ```
 
-Open the URL Vite prints. The demo shows a split terminal + preview pane. Try:
-
-```
-npm install lodash
-runtime run /hello.js
-agent run /untrusted.js
-```
+Open the URL it prints, then visit `/sandbox/` to run Node.js scripts or `/vibe/` to build a Vite app by chatting with a model (bring your own key).
 
 ## Manual wiring
 

@@ -73,8 +73,8 @@ const BARE_BUILTINS = ["crypto", "events", "path", "stream", "util", "assert", "
  * per-module collides when the same module graph is hydrated more than once
  * on a page (`Identifier '__buffer_polyfill' has already been declared`).
  * Install it once yourself via a `globalThis.Buffer = ...` shim imported
- * before any other module (see the app-builder example's
- * `client-globals.ts`).
+ * before any other module (see
+ * `apps/site/landing/src/demo/client-globals.ts`).
  */
 export function bolojsShimPlugins(): Plugin[] {
   return [

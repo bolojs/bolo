@@ -62,9 +62,8 @@ export interface VibeChatOptions {
 
 /**
  * Framework-agnostic chat controller (Solid store underneath) driving the
- * two-phase plan/build loop ported from examples/app-builder, hardened for
- * the subsite: allowlisted tools, container scoping, snapshot persistence
- * after every completed turn.
+ * two-phase plan/build loop: allowlisted tools, container scoping, snapshot
+ * persistence after every completed turn.
  */
 export function createVibeChat(options: VibeChatOptions) {
   const [state, setState] = createStore<VibeChatState>({ turns: [], busy: false });

@@ -1,12 +1,12 @@
-// Observability harness for debugging app-builder preview/worker/SW failures.
+// Observability harness for debugging preview/worker/SW failures.
 // Installs Playwright event listeners in the playwright-cli daemon process
 // (Node side), buffering to a closure; drain via `window.__boloObsDrain()`.
-// See examples/app-builder/AGENTS.md "Observability before debugging".
+// See tests/AGENTS.md.
 //
 // Usage:
 //   playwright-cli -s=appdbg open --persistent
-//   playwright-cli -s=appdbg run-code --filename=examples/app-builder/scripts/pw-observe.js
-//   playwright-cli -s=appdbg goto http://127.0.0.1:4402/
+//   playwright-cli -s=appdbg run-code --filename=tests/e2e/scripts/pw-observe.js
+//   playwright-cli -s=appdbg goto http://localhost:4321/vibe/
 //   ... reproduce the failure ...
 //   playwright-cli -s=appdbg eval "await window.__boloObsDrain()"
 async (page) => {

@@ -57,8 +57,7 @@ const HINTS: readonly HintRule[] = [
       "classic Worker, which browsers forbid. Set __preferLocalBundler = true (or " +
       "__preferLocalOxc / __preferLocalRolldown) before boot, and add " +
       "noExternal: ['oxc-transform', '@oxc-transform/binding-wasm32-wasi'] in the consumer's " +
-      "vite.config — see examples/app-builder/vite.config.ts and " +
-      "packages/wasm-registry/src/bundle.ts.",
+      "vite.config — see packages/wasm-registry/src/bundle.ts.",
   },
   {
     match: /CompileError|Wasm.*unreachable|RuntimeError.*unreachable/i,
@@ -85,7 +84,7 @@ const HINTS: readonly HintRule[] = [
     hint:
       "Bundler module not bundled into the static build. Add " +
       "noExternal: ['oxc-transform', '@oxc-transform/binding-wasm32-wasi'] in the " +
-      "consumer's vite.config — see examples/app-builder/vite.config.ts.",
+      "consumer's vite.config.",
   },
 ];
 
