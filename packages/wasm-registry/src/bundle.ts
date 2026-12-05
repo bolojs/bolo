@@ -1428,8 +1428,19 @@ const vfsPlugin = (
     }
     let contents = vfs.hot.readFileSync(id, "utf8") as string;
     if (contents.includes("\0")) {
-      warnings?.push(`"${id}" is binary content — stubbed as an empty module (no browser build)`);
-      return { ...NATIVE_STUB };
+      // NUL bytes are valid inside JS string/template literals (vue-router's
+      // chunks embed `\0`-prefixed virtual-module matchers as raw NULs), but
+      // the wasm string boundary truncates at them. Escaping to the two-char
+      // `\0` sequence is semantics-preserving in every position where raw
+      // NUL can appear in valid JS. Genuine binary content in a non-JS file
+      // still stubs empty — that heuristic was only ever meant for binary
+      // payloads misread as utf8, not for parseable source.
+      if (/\.(m?js|cjs|ts|tsx|jsx|mts|cts)$/.test(ext)) {
+        contents = contents.split("\0").join("\\0");
+      } else {
+        warnings?.push(`"${id}" is binary content — stubbed as an empty module (no browser build)`);
+        return { ...NATIVE_STUB };
+      }
     }
     const resolveDir = dirname(id);
     if (ext === ".json") {
