@@ -72,6 +72,7 @@ export type {
 export { createClusterShim, default as cluster } from "./cluster.js";
 export { createReplShim, default as repl } from "./repl.js";
 export { createInspectorShim, default as inspector } from "./inspector.js";
+export { createWasiShim, default as wasi } from "./wasi.js";
 export { createTraceEventsShim, default as trace_events } from "./trace_events.js";
 export {
   installNavigatorUserAgent,

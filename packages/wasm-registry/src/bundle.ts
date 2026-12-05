@@ -155,6 +155,7 @@ export const NODE_BUILTIN_NAMES = new Set([
   "async_hooks",
   "querystring",
   "worker_threads",
+  "wasi",
   "string_decoder",
   "tty",
   "assert",
