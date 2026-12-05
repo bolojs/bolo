@@ -1378,6 +1378,7 @@ const vfsPlugin = (
   cjsInterop?: "native" | "convert",
   onActivity?: () => void,
   getShim?: (builtin: string) => Record<string, unknown> | undefined,
+  usage?: MutableUsage,
 ): Plugin => ({
   name: "bolo-vfs",
   async resolveId(id, importer, options) {
@@ -1421,6 +1422,9 @@ const vfsPlugin = (
       // and a build-time failure would kill the bundle before the fallback
       // branch runs — exactly the native-addon case below.
       const shimMissing = isBuiltin && !getShim?.(builtinName);
+      if (shimMissing && (options?.kind === "require-call" || options?.kind === "dynamic-import")) {
+        usage?.builtinDeferrals.push(builtinName);
+      }
       if ((!isBuiltin || shimMissing) && (kind === "require-call" || kind === "dynamic-import")) {
         // Packages routinely require() optional modules — native addon
         // paths (./build/Release/*.node), platform bindings
@@ -1437,6 +1441,7 @@ const vfsPlugin = (
           warnings?.push(
             `"${id}" required by "${importer}" is not installed — deferring to a require-time MODULE_NOT_FOUND`,
           );
+          usage?.deferrals.push(id);
           return `${MISSING_MODULE_PREFIX}${id}`;
         }
       }
@@ -1561,6 +1566,7 @@ const vfsPlugin = (
           : resolveBarePackage(vfs, resolveDir, spec),
       );
       if (converted !== undefined) {
+        if (usage) usage.conversions.cjs += 1;
         // No warning: the conversion is a routine internal transform, and
         // every CommonJS dependency in a package tree would otherwise add a
         // line of noise to the probe output (winston pulls 20+ such files).
@@ -2018,12 +2024,16 @@ const resolveShim = (
 const nodeAliasPlugin = (
   getShim?: (builtin: string) => Record<string, unknown> | undefined,
   warnings?: string[],
+  usage?: MutableUsage,
 ): Plugin => ({
   name: "bolo-node-alias",
-  async resolveId(id) {
+  async resolveId(id, _importer, options) {
     const builtin = id.startsWith("node:") ? id.slice(5) : id;
     if (!NODE_BUILTIN_NAMES.has(builtin)) return null;
 
+    if (usage && !(builtin in usage.builtins)) {
+      usage.builtins[builtin] = options?.kind ?? "import";
+    }
     const resolved = resolveShim(builtin, getShim);
     if (!resolved) {
       warnings?.push(`no browser shim registered for node builtin "node:${builtin}"`);
@@ -2185,8 +2195,8 @@ export const bundleEntry = async (
         rspackWasmUrlPlugin(vfs),
         nativeAddonVariantPlugin,
         jsrAliasPlugin(),
-        vfsPlugin(vfs, warnings, options.cjsInterop, noteActivity, options.getShim),
-        nodeAliasPlugin(options.getShim, warnings),
+        vfsPlugin(vfs, warnings, options.cjsInterop, noteActivity, options.getShim, options.usage),
+        nodeAliasPlugin(options.getShim, warnings, options.usage),
         esmShFallbackPlugin(vfs, warnings),
       ],
       transform: {
