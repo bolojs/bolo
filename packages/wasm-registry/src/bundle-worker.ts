@@ -188,6 +188,8 @@ const run = async (job: BundleWorkerJob): Promise<BundleEntryResult> => {
 };
 
 let __jobStarted = false;
+let __chunkFiles: Record<string, string | Uint8Array> | null = null;
+let __chunksSeen = new Set<number>();
 let __pendingMeta: Omit<BundleWorkerJob, "files"> | null = null;
 
 // Inverse of the host-side packing: index JSON header then utf8 payload slices.
@@ -224,6 +226,8 @@ self.addEventListener("message", (event: MessageEvent) => {
   // host reposts idempotent under FIFO ordering.
   if (data.meta) {
     __pendingMeta = data.meta as Omit<BundleWorkerJob, "files">;
+    __chunkFiles = null;
+    __chunksSeen = new Set();
     bcPost("[bw] meta received");
     return;
   }
@@ -233,8 +237,20 @@ self.addEventListener("message", (event: MessageEvent) => {
       (self as unknown as Worker).postMessage({ ack: true });
       return;
     }
+    // Chunked transfer: accumulate unpacked files per chunk — no single
+    // giant contiguous buffer ever exists on either side, which is what
+    // killed astro-scale trees with "Array buffer allocation failed".
+    const expected = (__pendingMeta as { packedChunks?: number }).packedChunks ?? 1;
+    const index = (data.chunkIndex as number | undefined) ?? 0;
+    if (!__chunkFiles) __chunkFiles = {};
+    Object.assign(__chunkFiles, unpackFiles(data.packed));
+    __chunksSeen.add(index);
+    if (__chunksSeen.size < expected) {
+      bcPost("[bw] chunk " + (index + 1) + "/" + expected);
+      return;
+    }
     __jobStarted = true;
-    const files = unpackFiles(data.packed);
+    const files = __chunkFiles;
     bcPost("[bw] job assembled " + Object.keys(files).length + " files");
     (self as unknown as Worker).postMessage({ ack: true });
     const job = { ...__pendingMeta, files } as BundleWorkerJob;

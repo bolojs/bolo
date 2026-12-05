@@ -161,6 +161,35 @@ const packFiles = (files: Record<string, string | Uint8Array>): ArrayBuffer => {
   return out;
 };
 
+/**
+ * Pack files into bounded-size packed buffers (same per-chunk wire format as
+ * packFiles). Large trees die when packed into one contiguous ArrayBuffer —
+ * the browser refuses the single giant allocation. 8 MiB chunks keep every
+ * allocation small while staying few enough for message overhead to vanish.
+ */
+const packFilesChunked = (
+  files: Record<string, string | Uint8Array>,
+  maxChunkBytes = 8 * 1024 * 1024,
+): ArrayBuffer[] => {
+  const encoder = new TextEncoder();
+  const chunks: ArrayBuffer[] = [];
+  let group: Record<string, string | Uint8Array> = {};
+  let groupBytes = 0;
+  const flush = () => {
+    if (Object.keys(group).length > 0) chunks.push(packFiles(group));
+    group = {};
+    groupBytes = 0;
+  };
+  for (const [path, contents] of Object.entries(files)) {
+    const size = typeof contents === "string" ? encoder.encode(contents).byteLength : contents.byteLength;
+    if (groupBytes + size > maxChunkBytes && groupBytes > 0) flush();
+    group[path] = contents;
+    groupBytes += size;
+  }
+  flush();
+  return chunks;
+};
+
 export const bundleEntryOffthread = async (
   entry: string,
   options: BundleEntryOffthreadOptions,
@@ -282,11 +311,11 @@ export const bundleEntryOffthread = async (
         // graphs are tens of MB of source). Packing once into a transferable
         // ArrayBuffer hands the bytes to the worker with zero structured-clone
         // serialization cost.
-        const packed = packFiles(job.files);
-        const { files: _files, ...meta } = job;
-        worker.postMessage({ meta: { ...meta, packedByteLength: packed.byteLength } });
-        worker.postMessage({ packed }, [packed]);
-        bcp("[off] job posted packed " + packed.byteLength + " bytes");
+                const { files: _files, ...meta } = job;
+        const packedChunks = packFilesChunked(job.files);
+        worker.postMessage({ meta: { ...meta, packedByteLength: packedChunks.reduce((n, b) => n + b.byteLength, 0), packedChunks: packedChunks.length } });
+        packedChunks.forEach((buf, chunkIndex) => worker.postMessage({ packed: buf, chunkIndex }, [buf]));
+        bcp("[off] job posted in " + packedChunks.length + " chunks");
         return true;
       } catch (err) {
         bcp("[off] post failed: " + String(err).slice(0, 120));
@@ -310,10 +339,10 @@ export const bundleEntryOffthread = async (
       }
       if (jobPosted) {
         try {
-          const repacked = packFiles(job.files);
-          const { files: _files2, ...meta2 } = job;
-          worker.postMessage({ meta: { ...meta2, packedByteLength: repacked.byteLength } });
-          worker.postMessage({ packed: repacked }, [repacked]);
+                    const { files: _files2, ...meta2 } = job;
+          const repackedChunks = packFilesChunked(job.files);
+          worker.postMessage({ meta: { ...meta2, packedByteLength: repackedChunks.reduce((n, b) => n + b.byteLength, 0), packedChunks: repackedChunks.length } });
+          repackedChunks.forEach((buf, chunkIndex) => worker.postMessage({ packed: buf, chunkIndex }, [buf]));
           bcp("[off] repost");
         } catch {
           /* noop */
