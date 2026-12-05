@@ -1,6 +1,6 @@
 {
   "meta": {
-    "generatedAt": "2026-12-04T02:43:17.011Z",
+    "generatedAt": "2026-12-05T10:00:19.577Z",
     "harness": "@bolojs/parity-harness 0.1.0",
     "userAgent": "Mozilla/5.0 (bolo; V8) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36",
     "crossOriginIsolated": true
@@ -34,7 +34,7 @@
       "cells": {
         "bolo": {
           "status": "pass",
-          "durationMs": 1751,
+          "durationMs": 1364,
           "data": {
             "interactive": true
           },
@@ -42,7 +42,7 @@
         },
         "webcontainer": {
           "status": "pass",
-          "durationMs": 1360,
+          "durationMs": 1183,
           "data": {
             "interactive": true
           },
@@ -50,7 +50,7 @@
         },
         "almostnode": {
           "status": "pass",
-          "durationMs": 9,
+          "durationMs": 8,
           "data": {
             "interactive": true
           },
@@ -66,7 +66,7 @@
       "cells": {
         "bolo": {
           "status": "pass",
-          "durationMs": 1236,
+          "durationMs": 981,
           "data": {
             "checks": 3
           },
@@ -74,7 +74,7 @@
         },
         "webcontainer": {
           "status": "pass",
-          "durationMs": 553,
+          "durationMs": 516,
           "data": {
             "checks": 3
           },
@@ -82,7 +82,7 @@
         },
         "almostnode": {
           "status": "pass",
-          "durationMs": 5,
+          "durationMs": 3,
           "data": {
             "checks": 3
           },
@@ -98,7 +98,7 @@
       "cells": {
         "bolo": {
           "status": "pass",
-          "durationMs": 2610,
+          "durationMs": 2448,
           "data": {
             "granularity": "file",
             "output": "dir:none | file:add:/home/parity/probe-watch/trigger.txt | event:add:/home/parity/probe-watch/trigger.txt"
@@ -107,7 +107,7 @@
         },
         "webcontainer": {
           "status": "unsupported",
-          "durationMs": 320,
+          "durationMs": 327,
           "note": "fs.watch threw: watch-error:ENOENT: no such file or directory, watch '/home/mm7mh4hlopzummzm3fjb983il750l7-n3uz/probe-watch/trigger.txt'\r\n",
           "attempts": 1
         },
@@ -130,7 +130,7 @@
       "cells": {
         "bolo": {
           "status": "pass",
-          "durationMs": 2517,
+          "durationMs": 2241,
           "data": {
             "installed": [
               "react",
@@ -145,7 +145,7 @@
         },
         "webcontainer": {
           "status": "pass",
-          "durationMs": 5725,
+          "durationMs": 4224,
           "data": {
             "installed": [
               "react",
@@ -160,7 +160,7 @@
         },
         "almostnode": {
           "status": "pass",
-          "durationMs": 4004,
+          "durationMs": 2283,
           "data": {
             "installed": [
               "react",
@@ -189,13 +189,13 @@
         },
         "webcontainer": {
           "status": "pass",
-          "durationMs": 2251,
+          "durationMs": 1952,
           "data": {
             "url": "https://mm7mh4hlopzummzm3fjb983il750l7-n3uz--5173--9d3f0376.local-corp.webcontainer-api.io/index.html",
-            "moduleUrl": "https://mm7mh4hlopzummzm3fjb983il750l7-n3uz--5173--9d3f0376.local-corp.webcontainer-api.io/src/main.jsx?parity-cold=1796352093713-0.256130004010481",
+            "moduleUrl": "https://mm7mh4hlopzummzm3fjb983il750l7-n3uz--5173--9d3f0376.local-corp.webcontainer-api.io/src/main.jsx?parity-cold=1796464719708-0.7709798146758361",
             "asset": "src/main.jsx",
             "serverMode": "spawned",
-            "ttfbMs": 2250,
+            "ttfbMs": 1952,
             "mode": "opaque"
           },
           "attempts": 1
@@ -222,11 +222,11 @@
         },
         "webcontainer": {
           "status": "pass",
-          "durationMs": 3417,
+          "durationMs": 2590,
           "data": {
-            "initialMs": 921,
-            "editToVisibleMs": 59,
-            "writeToVisibleMs": 52,
+            "initialMs": 671,
+            "editToVisibleMs": 32,
+            "writeToVisibleMs": 29,
             "url": "https://mm7mh4hlopzummzm3fjb983il750l7-n3uz--5173--9d3f0376.local-corp.webcontainer-api.io/index.html",
             "hmrMode": "module",
             "observation": "iframe postMessage"
@@ -249,7 +249,7 @@
       "cells": {
         "bolo": {
           "status": "pass",
-          "durationMs": 1225,
+          "durationMs": 1206,
           "data": {
             "modules": [
               "path",
@@ -262,7 +262,7 @@
         },
         "webcontainer": {
           "status": "pass",
-          "durationMs": 647,
+          "durationMs": 439,
           "data": {
             "modules": [
               "path",
@@ -296,7 +296,7 @@
       "cells": {
         "bolo": {
           "status": "pass",
-          "durationMs": 1127,
+          "durationMs": 1087,
           "data": {
             "exitCode": 7
           },
@@ -304,7 +304,7 @@
         },
         "webcontainer": {
           "status": "pass",
-          "durationMs": 513,
+          "durationMs": 444,
           "data": {
             "exitCode": 7
           },
@@ -312,7 +312,7 @@
         },
         "almostnode": {
           "status": "pass",
-          "durationMs": 0,
+          "durationMs": 1,
           "data": {
             "exitCode": 7
           },
@@ -328,7 +328,7 @@
       "cells": {
         "bolo": {
           "status": "pass",
-          "durationMs": 1269,
+          "durationMs": 1235,
           "data": {
             "status": 200
           },
@@ -336,13 +336,13 @@
         },
         "webcontainer": {
           "status": "fail",
-          "durationMs": 567,
+          "durationMs": 393,
           "note": "fetch probe failed: exit=1 error:connect ECONNREFUSED 127.0.0.1:5174\r\n (also failed before retry: fetch probe failed: exit=1 error:connect ECONNREFUSED 127.0.0.1:5174\r\n)",
           "attempts": 2
         },
         "almostnode": {
           "status": "fail",
-          "durationMs": 45000,
+          "durationMs": 45001,
           "note": "spawn node /probe-fetch.cjs timed out after 45000ms (also failed before retry: spawn node /probe-fetch.cjs timed out after 45000ms)",
           "attempts": 2
         }
@@ -356,7 +356,7 @@
       "cells": {
         "bolo": {
           "status": "pass",
-          "durationMs": 1143,
+          "durationMs": 1058,
           "data": {
             "isolated": true
           },
@@ -364,7 +364,7 @@
         },
         "webcontainer": {
           "status": "pass",
-          "durationMs": 1976,
+          "durationMs": 1691,
           "data": {
             "isolated": true
           },
@@ -383,42 +383,42 @@
   ],
   "timings": {
     "bolo": {
-      "bootMs": 64,
-      "PARITY-N001": 1751,
-      "PARITY-N002": 1236,
-      "PARITY-N003": 2610,
-      "PARITY-N004": 2517,
+      "bootMs": 45,
+      "PARITY-N001": 1364,
+      "PARITY-N002": 981,
+      "PARITY-N003": 2448,
+      "PARITY-N004": 2241,
       "PARITY-N005": 30000,
       "PARITY-N006": 30001,
-      "PARITY-N007": 1225,
-      "PARITY-N008": 1127,
-      "PARITY-N009": 1269,
-      "PARITY-N010": 1143
+      "PARITY-N007": 1206,
+      "PARITY-N008": 1087,
+      "PARITY-N009": 1235,
+      "PARITY-N010": 1058
     },
     "webcontainer": {
-      "bootMs": 1445,
-      "PARITY-N001": 1360,
-      "PARITY-N002": 553,
-      "PARITY-N003": 320,
-      "PARITY-N004": 5725,
-      "PARITY-N005": 2251,
-      "PARITY-N006": 3417,
-      "PARITY-N007": 647,
-      "PARITY-N008": 513,
-      "PARITY-N009": 567,
-      "PARITY-N010": 1976
+      "bootMs": 888,
+      "PARITY-N001": 1183,
+      "PARITY-N002": 516,
+      "PARITY-N003": 327,
+      "PARITY-N004": 4224,
+      "PARITY-N005": 1952,
+      "PARITY-N006": 2590,
+      "PARITY-N007": 439,
+      "PARITY-N008": 444,
+      "PARITY-N009": 393,
+      "PARITY-N010": 1691
     },
     "almostnode": {
       "bootMs": 1,
-      "PARITY-N001": 9,
-      "PARITY-N002": 5,
+      "PARITY-N001": 8,
+      "PARITY-N002": 3,
       "PARITY-N003": 1502,
-      "PARITY-N004": 4004,
+      "PARITY-N004": 2283,
       "PARITY-N005": 1,
       "PARITY-N006": 0,
       "PARITY-N007": 1,
-      "PARITY-N008": 0,
-      "PARITY-N009": 45000,
+      "PARITY-N008": 1,
+      "PARITY-N009": 45001,
       "PARITY-N010": 1
     }
   }

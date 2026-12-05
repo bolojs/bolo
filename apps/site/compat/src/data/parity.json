@@ -1,6 +1,6 @@
 {
   "meta": {
-    "generatedAt": "2026-12-04T02:43:17.011Z",
+    "generatedAt": "2026-12-05T10:00:19.577Z",
     "source": "apps/parity-harness/results/latest.json",
     "harness": "@bolojs/parity-harness 0.1.0",
     "userAgent": "Mozilla/5.0 (bolo; V8) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36",
@@ -37,7 +37,7 @@
       "cells": {
         "bolo": {
           "status": "pass",
-          "durationMs": 1751,
+          "durationMs": 1364,
           "data": {
             "interactive": true
           },
@@ -45,7 +45,7 @@
         },
         "webcontainer": {
           "status": "pass",
-          "durationMs": 1360,
+          "durationMs": 1183,
           "data": {
             "interactive": true
           },
@@ -53,7 +53,7 @@
         },
         "almostnode": {
           "status": "pass",
-          "durationMs": 9,
+          "durationMs": 8,
           "data": {
             "interactive": true
           },
@@ -69,7 +69,7 @@
       "cells": {
         "bolo": {
           "status": "pass",
-          "durationMs": 1236,
+          "durationMs": 981,
           "data": {
             "checks": 3
           },
@@ -77,7 +77,7 @@
         },
         "webcontainer": {
           "status": "pass",
-          "durationMs": 553,
+          "durationMs": 516,
           "data": {
             "checks": 3
           },
@@ -85,7 +85,7 @@
         },
         "almostnode": {
           "status": "pass",
-          "durationMs": 5,
+          "durationMs": 3,
           "data": {
             "checks": 3
           },
@@ -101,7 +101,7 @@
       "cells": {
         "bolo": {
           "status": "pass",
-          "durationMs": 2610,
+          "durationMs": 2448,
           "data": {
             "granularity": "file",
             "output": "dir:none | file:add:/home/parity/probe-watch/trigger.txt | event:add:/home/parity/probe-watch/trigger.txt"
@@ -110,7 +110,7 @@
         },
         "webcontainer": {
           "status": "unsupported",
-          "durationMs": 320,
+          "durationMs": 327,
           "note": "fs.watch threw: watch-error:ENOENT: no such file or directory, watch '/home/mm7mh4hlopzummzm3fjb983il750l7-n3uz/probe-watch/trigger.txt'\r\n",
           "attempts": 1
         },
@@ -133,7 +133,7 @@
       "cells": {
         "bolo": {
           "status": "pass",
-          "durationMs": 2517,
+          "durationMs": 2241,
           "data": {
             "installed": [
               "react",
@@ -148,7 +148,7 @@
         },
         "webcontainer": {
           "status": "pass",
-          "durationMs": 5725,
+          "durationMs": 4224,
           "data": {
             "installed": [
               "react",
@@ -163,7 +163,7 @@
         },
         "almostnode": {
           "status": "pass",
-          "durationMs": 4004,
+          "durationMs": 2283,
           "data": {
             "installed": [
               "react",
@@ -192,13 +192,13 @@
         },
         "webcontainer": {
           "status": "pass",
-          "durationMs": 2251,
+          "durationMs": 1952,
           "data": {
             "url": "https://mm7mh4hlopzummzm3fjb983il750l7-n3uz--5173--9d3f0376.local-corp.webcontainer-api.io/index.html",
-            "moduleUrl": "https://mm7mh4hlopzummzm3fjb983il750l7-n3uz--5173--9d3f0376.local-corp.webcontainer-api.io/src/main.jsx?parity-cold=1796352093713-0.256130004010481",
+            "moduleUrl": "https://mm7mh4hlopzummzm3fjb983il750l7-n3uz--5173--9d3f0376.local-corp.webcontainer-api.io/src/main.jsx?parity-cold=1796464719708-0.7709798146758361",
             "asset": "src/main.jsx",
             "serverMode": "spawned",
-            "ttfbMs": 2250,
+            "ttfbMs": 1952,
             "mode": "opaque"
           },
           "attempts": 1
@@ -225,11 +225,11 @@
         },
         "webcontainer": {
           "status": "pass",
-          "durationMs": 3417,
+          "durationMs": 2590,
           "data": {
-            "initialMs": 921,
-            "editToVisibleMs": 59,
-            "writeToVisibleMs": 52,
+            "initialMs": 671,
+            "editToVisibleMs": 32,
+            "writeToVisibleMs": 29,
             "url": "https://mm7mh4hlopzummzm3fjb983il750l7-n3uz--5173--9d3f0376.local-corp.webcontainer-api.io/index.html",
             "hmrMode": "module",
             "observation": "iframe postMessage"
@@ -252,7 +252,7 @@
       "cells": {
         "bolo": {
           "status": "pass",
-          "durationMs": 1225,
+          "durationMs": 1206,
           "data": {
             "modules": [
               "path",
@@ -265,7 +265,7 @@
         },
         "webcontainer": {
           "status": "pass",
-          "durationMs": 647,
+          "durationMs": 439,
           "data": {
             "modules": [
               "path",
@@ -299,7 +299,7 @@
       "cells": {
         "bolo": {
           "status": "pass",
-          "durationMs": 1127,
+          "durationMs": 1087,
           "data": {
             "exitCode": 7
           },
@@ -307,7 +307,7 @@
         },
         "webcontainer": {
           "status": "pass",
-          "durationMs": 513,
+          "durationMs": 444,
           "data": {
             "exitCode": 7
           },
@@ -315,7 +315,7 @@
         },
         "almostnode": {
           "status": "pass",
-          "durationMs": 0,
+          "durationMs": 1,
           "data": {
             "exitCode": 7
           },
@@ -331,7 +331,7 @@
       "cells": {
         "bolo": {
           "status": "pass",
-          "durationMs": 1269,
+          "durationMs": 1235,
           "data": {
             "status": 200
           },
@@ -339,13 +339,13 @@
         },
         "webcontainer": {
           "status": "fail",
-          "durationMs": 567,
+          "durationMs": 393,
           "note": "fetch probe failed: exit=1 error:connect ECONNREFUSED 127.0.0.1:5174\r\n (also failed before retry: fetch probe failed: exit=1 error:connect ECONNREFUSED 127.0.0.1:5174\r\n)",
           "attempts": 2
         },
         "almostnode": {
           "status": "fail",
-          "durationMs": 45000,
+          "durationMs": 45001,
           "note": "spawn node /probe-fetch.cjs timed out after 45000ms (also failed before retry: spawn node /probe-fetch.cjs timed out after 45000ms)",
           "attempts": 2
         }
@@ -359,7 +359,7 @@
       "cells": {
         "bolo": {
           "status": "pass",
-          "durationMs": 1143,
+          "durationMs": 1058,
           "data": {
             "isolated": true
           },
@@ -367,7 +367,7 @@
         },
         "webcontainer": {
           "status": "pass",
-          "durationMs": 1976,
+          "durationMs": 1691,
           "data": {
             "isolated": true
           },
@@ -627,91 +627,91 @@
       "id": "boot",
       "label": "Cold boot to interactive",
       "values": {
-        "bolo": 64,
-        "webcontainer": 1445,
+        "bolo": 45,
+        "webcontainer": 888,
         "almostnode": 1
       },
       "winner": "almostnode",
       "fastest": 1,
-      "slowest": 1445
+      "slowest": 888
     },
     {
       "id": "PARITY-N001",
       "label": "cold boot to interactive",
       "probe": "PARITY-N001",
       "values": {
-        "bolo": 1751,
-        "webcontainer": 1360,
-        "almostnode": 9
+        "bolo": 1364,
+        "webcontainer": 1183,
+        "almostnode": 8
       },
       "winner": "almostnode",
-      "fastest": 9,
-      "slowest": 1751
+      "fastest": 8,
+      "slowest": 1364
     },
     {
       "id": "PARITY-N002",
       "label": "fs write/read/readdir/stat semantics",
       "probe": "PARITY-N002",
       "values": {
-        "bolo": 1236,
-        "webcontainer": 553,
-        "almostnode": 5
+        "bolo": 981,
+        "webcontainer": 516,
+        "almostnode": 3
       },
       "winner": "almostnode",
-      "fastest": 5,
-      "slowest": 1236
+      "fastest": 3,
+      "slowest": 981
     },
     {
       "id": "PARITY-N004",
       "label": "install pinned react@19.1.1 + react-dom",
       "probe": "PARITY-N004",
       "values": {
-        "bolo": 2517,
-        "webcontainer": 5725,
-        "almostnode": 4004
+        "bolo": 2241,
+        "webcontainer": 4224,
+        "almostnode": 2283
       },
       "winner": "bolo",
-      "fastest": 2517,
-      "slowest": 5725
+      "fastest": 2241,
+      "slowest": 4224
     },
     {
       "id": "PARITY-N007",
       "label": "node script: path/fs/crypto/events",
       "probe": "PARITY-N007",
       "values": {
-        "bolo": 1225,
-        "webcontainer": 647,
+        "bolo": 1206,
+        "webcontainer": 439,
         "almostnode": 1
       },
       "winner": "almostnode",
       "fastest": 1,
-      "slowest": 1225
+      "slowest": 1206
     },
     {
       "id": "PARITY-N008",
       "label": "subprocess exit-code propagation",
       "probe": "PARITY-N008",
       "values": {
-        "bolo": 1127,
-        "webcontainer": 513,
-        "almostnode": 0
+        "bolo": 1087,
+        "webcontainer": 444,
+        "almostnode": 1
       },
       "winner": "almostnode",
-      "fastest": 0,
-      "slowest": 1127
+      "fastest": 1,
+      "slowest": 1087
     },
     {
       "id": "PARITY-N010",
       "label": "teardown + reboot isolation",
       "probe": "PARITY-N010",
       "values": {
-        "bolo": 1143,
-        "webcontainer": 1976,
+        "bolo": 1058,
+        "webcontainer": 1691,
         "almostnode": 1
       },
       "winner": "almostnode",
       "fastest": 1,
-      "slowest": 1976
+      "slowest": 1691
     }
   ],
   "deltas": [
