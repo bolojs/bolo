@@ -695,6 +695,16 @@
       "class": "Content",
       "source": "import { toHast } from \"mdast-util-to-hast\";\ntry {\n  const hast = toHast({ type: \"heading\", depth: 1, children: [{ type: \"text\", value: \"hi\" }] });\n  console.log(\"FEATURE toHast\", hast && hast.tagName === \"h1\" ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(e.message); process.exit(1); }\n",
       "timeoutMs": 120000
+    },
+    {
+      "name": "openai",
+      "class": "Agent",
+      "source": "import OpenAI from \"openai\";\ntry {\n  // dangerouslyAllowBrowser is the correct in-browser construction \u2014 bolo\n  // honestly presents as a browser environment, and the guard is upstream\n  // behavior, not a compat failure.\n  const c = new OpenAI({ apiKey: \"sk-test\", dangerouslyAllowBrowser: true });\n  console.log(\"FEATURE construct\", c ? \"pass\" : \"fail\");\n  console.log(\"FEATURE chat-surface\", typeof c.chat?.completions?.create === \"function\" ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(String(e.message || e).slice(0, 120)); process.exit(1); }\n"
+    },
+    {
+      "name": "@anthropic-ai/sdk",
+      "class": "Agent",
+      "source": "import Anthropic from \"@anthropic-ai/sdk\";\ntry {\n  const c = new Anthropic({ apiKey: \"sk-test\" });\n  console.log(\"FEATURE construct\", c ? \"pass\" : \"fail\");\n  console.log(\"FEATURE messages-surface\", typeof c.messages?.create === \"function\" ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(String(e.message || e).slice(0, 120)); process.exit(1); }\n"
     }
   ]
 }
