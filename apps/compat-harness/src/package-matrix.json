@@ -705,6 +705,21 @@
       "name": "@anthropic-ai/sdk",
       "class": "Agent",
       "source": "import Anthropic from \"@anthropic-ai/sdk\";\ntry {\n  const c = new Anthropic({ apiKey: \"sk-test\" });\n  console.log(\"FEATURE construct\", c ? \"pass\" : \"fail\");\n  console.log(\"FEATURE messages-surface\", typeof c.messages?.create === \"function\" ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(String(e.message || e).slice(0, 120)); process.exit(1); }\n"
+    },
+    {
+      "name": "yaml",
+      "class": "Data",
+      "source": "import YAML from \"yaml\";\ntry {\n  const doc = YAML.parse(\"a: 1\");\n  console.log(\"FEATURE parse\", doc.a === 1 ? \"pass\" : \"fail\");\n  console.log(\"FEATURE stringify\", YAML.stringify({b: 2}).indexOf(\"b: 2\") >= 0 ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(String(e.message || e).slice(0, 120)); process.exit(1); }\n"
+    },
+    {
+      "name": "commander",
+      "class": "Node core API",
+      "source": "import { Command } from \"commander\";\ntry {\n  const c = new Command();\n  c.option(\"-x\");\n  c.parse([\"node\", \"t\", \"-x\"]);\n  console.log(\"FEATURE parse\", c.opts().x === true ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(String(e.message || e).slice(0, 120)); process.exit(1); }\n"
+    },
+    {
+      "name": "highlight.js",
+      "class": "Content",
+      "source": "import hljs from \"highlight.js\";\ntry {\n  const h = hljs.highlight(\"const x=1\", { language: \"javascript\" });\n  console.log(\"FEATURE highlight\", h.value.indexOf(\"const\") >= 0 ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(String(e.message || e).slice(0, 120)); process.exit(1); }\n"
     }
   ]
 }
