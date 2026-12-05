@@ -254,8 +254,44 @@ export interface BundleEntryOptions {
    * a standalone browser module that consumers import with named imports
    * (browsers have no CJS interop).
    */
-  readonly cjsInterop?: "native" | "convert";
+  readonly cjsInterop?: "native" | "convert";  /** Mutable usage collector — when present, bundling records runtime-surface
+   * usage into it and the result echoes it as `usage`. */
+  readonly usage?: MutableUsage;
+
 }
+
+/** Runtime-surface usage observed while bundling one entry — see
+ * docs/internal/feature-usage-tracking.md. Everything the bundler decided
+ * about this package, recorded once, so regression attribution is a join
+ * instead of a guess. */
+export interface BundleUsage {
+  /** Builtin modules resolved to shims, with the import kind that first hit them. */
+  readonly builtins: Record<string, string>;
+  /** Modules whose require was deferred to require-time MODULE_NOT_FOUND. */
+  readonly deferrals: string[];
+  /** Builtins that deferred because no shim is registered. */
+  readonly builtinDeferrals: string[];
+  /** Conversion counters across the bundle. */
+  readonly conversions: {
+    cjs: number;
+    umd: number;
+    bareRequires: number;
+  };
+}
+
+export type MutableUsage = {
+  builtins: Record<string, string>;
+  deferrals: string[];
+  builtinDeferrals: string[];
+  conversions: { cjs: number; umd: number; bareRequires: number };
+};
+
+export const createUsage = (): MutableUsage => ({
+  builtins: {},
+  deferrals: [],
+  builtinDeferrals: [],
+  conversions: { cjs: 0, umd: 0, bareRequires: 0 },
+});
 
 export interface BundleEntryResult {
   readonly code: string;
@@ -270,6 +306,9 @@ export interface BundleEntryResult {
    * the falsy expression) without a filesystem.
    */
   readonly map?: RawBundleSourceMap;
+  /** Runtime-surface usage observed during bundling — present when the
+   * caller passed a collector via options. */
+  readonly usage?: BundleUsage;
 }
 
 /** The source-map shape `bundleEntry` returns (a v3 map). */
@@ -2269,6 +2308,7 @@ export const bundleEntry = async (
   return {
     code,
     warnings,
+    usage: options.usage,
     // The CJS helper is prepended after the map was rendered — shift the map
     // so its generated lines match the shipped code.
     map: rawMap ? shiftSourceMapLines(rawMap, prependedLines + rolldownPreludeLines) : undefined,

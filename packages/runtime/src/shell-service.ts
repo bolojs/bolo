@@ -4,6 +4,7 @@ import type { SWSandbox } from "@bolojs/sandbox";
 import {
   bundleEntry,
   bundleEntryOffthread,
+  createUsage,
   type RawBundleSourceMap,
   resetBundler,
   bundleHasNativeAddon,
@@ -237,9 +238,18 @@ const bundleWithCache = async (
   } catch {
     /* noop */
   }
-  const { code } = useOffthread
+  // Usage collection rides the bundle result (serialized back across the
+  // worker boundary when bundling is off-thread) and is exposed on the
+  // container global — the compat-harness reads it per probe to build the
+  // feature-usage matrix (docs/internal/feature-usage-tracking.md).
+  const usage = createUsage();
+  const result = useOffthread
     ? await bundleEntryOffthread(filename, { vfs, cwd, getShim })
-    : await bundleEntry(filename, { vfs, cwd, getShim });
+    : await bundleEntry(filename, { vfs, cwd, getShim, usage });
+  const { code } = result;
+  if (result.usage) {
+    (globalThis as { __boloUsage?: unknown }).__boloUsage = result.usage;
+  }
   bundleCache.set(filename, { code, mtimeMs: mtime });
   return { code };
 };

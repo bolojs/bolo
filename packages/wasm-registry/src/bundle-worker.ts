@@ -57,7 +57,7 @@ const bcPost = (m: string) => {
  * wasm instances, so every job gets a fresh worker and the host terminates
  * it after the answer.
  */
-import { bundleEntry, type BundleEntryResult } from "./bundle.js";
+import { createUsage, bundleEntry, type BundleEntryResult } from "./bundle.js";
 
 /** Minimal sync vfs backed by a flat path→contents snapshot. */
 const snapshotVfs = (files: Record<string, string | Uint8Array>, dirs: string[]) => {
@@ -177,11 +177,16 @@ const run = async (job: BundleWorkerJob): Promise<BundleEntryResult> => {
     return shimObjects.get(builtin);
   };
   bcPost("[bw] vfs ready, bundling");
+  // Usage is always collected — it serializes back with the result at
+  // negligible cost and feeds the feature-usage matrix (see
+  // docs/internal/feature-usage-tracking.md).
+  const usage = createUsage();
   const out = await bundleEntry(job.entry, {
     vfs,
     cwd: job.cwd,
     cjsInterop: job.cjsInterop,
     getShim,
+    usage,
   });
   bcPost("[bw] bundle done");
   return out;
