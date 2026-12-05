@@ -1191,7 +1191,14 @@ const cjsToEsm = (
   // value to plain `x.default` reads); a plain namespace keeps the old
   // `mo ?? default ?? ns` chain.
   const body = source.replace(CJS_REQUIRE_CALL, (_match, quote: string, spec: string) => {
-    if (!spec.startsWith(".")) return _match;
+    // Bare specifiers resolve too: a literal `require('@scope/pkg')` is as
+    // statically analyzable as a relative one, and leaving it as a runtime
+    // require means the module never enters the bundle graph — the runtime
+    // require shim cannot load modules the bundler never saw, which broke the
+    // entire napi-loader class (try/catch multi-candidate binding probing in
+    // astro's compiler-binding, satteri, rolldown). Unresolvable bare
+    // specifiers (optional deps genuinely absent) still fall through to the
+    // runtime require, preserving the honest MODULE_NOT_FOUND.
     const resolved = resolveRelative(spec);
     if (!resolved) return _match;
     const name = `__cjs${counter++}`;
@@ -1510,7 +1517,9 @@ const vfsPlugin = (
       (cjsInterop === "convert" || !HAS_EXPORTS_WRITE.test(contents))
     ) {
       const converted = cjsToEsm(contents, id, (spec) =>
-        resolveFile(vfs, joinPath(resolveDir, spec)),
+        spec.startsWith(".") || spec.startsWith("/")
+          ? resolveFile(vfs, joinPath(resolveDir, spec))
+          : resolveBarePackage(vfs, resolveDir, spec),
       );
       if (converted !== undefined) {
         // No warning: the conversion is a routine internal transform, and
