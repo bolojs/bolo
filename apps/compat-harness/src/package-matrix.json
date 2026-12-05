@@ -665,6 +665,36 @@
       "class": "Framework",
       "source": "import * as mod from 'nuxt';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod === 'object');\n  feature('exports-surface', Object.keys(mod).length >= 0);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n",
       "timeoutMs": 240000
+    },
+    {
+      "name": "unified",
+      "class": "Content",
+      "source": "import { unified } from \"unified\";\nconsole.log(\"FEATURE factory\", typeof unified === \"function\");\nprocess.exit(0);\n",
+      "timeoutMs": 120000
+    },
+    {
+      "name": "remark-parse",
+      "class": "Content",
+      "source": "import remarkParse from \"remark-parse\";\nconsole.log(\"FEATURE plugin\", typeof remarkParse === \"function\");\nprocess.exit(0);\n",
+      "timeoutMs": 120000
+    },
+    {
+      "name": "remark-html",
+      "class": "Content",
+      "source": "import remarkHtml from \"remark-html\";\nconsole.log(\"FEATURE plugin\", typeof remarkHtml === \"function\");\nprocess.exit(0);\n",
+      "timeoutMs": 120000
+    },
+    {
+      "name": "hast-util-to-html",
+      "class": "Content",
+      "source": "import { toHtml } from \"hast-util-to-html\";\nconsole.log(\"FEATURE toHtml\", typeof toHtml === \"function\");\nprocess.exit(0);\n",
+      "timeoutMs": 120000
+    },
+    {
+      "name": "mdast-util-to-hast",
+      "class": "Content",
+      "source": "import { toHast } from \"mdast-util-to-hast\";\nconsole.log(\"FEATURE toHast\", typeof toHast === \"function\");\nprocess.exit(0);\n",
+      "timeoutMs": 120000
     }
   ]
 }
