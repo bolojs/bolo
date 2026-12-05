@@ -106,6 +106,30 @@ export const snapshotVfsTree = async (
       }
       if (isDir) await walk(full, depth + 1);
       else {
+        // Dead weight that is never a resolution target in runtime bundling:
+        // sourcemaps (often larger than the sources they describe), type
+        // declarations (the types condition is not part of Node resolution),
+        // docs/changelogs/licenses, and native binaries (unusable in-browser —
+        // the load hook stubs them anyway). Large trees carry several-fold
+        // their useful size in these, which is what pushed nuxt-scale trees
+        // past the tab memory ceiling.
+        const base = name.toLowerCase();
+        if (
+          base.endsWith(".map") ||
+          base.endsWith(".d.ts") ||
+          base.endsWith(".d.mts") ||
+          base.endsWith(".d.cts") ||
+          base.endsWith(".node") ||
+          base.endsWith(".md") ||
+          base.endsWith(".txt") ||
+          base.startsWith("license") ||
+          base.startsWith("changelog") ||
+          base.startsWith("authors") ||
+          base === "contributors" ||
+          base.endsWith(".coffee")
+        ) {
+          continue;
+        }
         try {
           const raw = vfs.hot.readFileSync(full) as unknown;
           if (typeof raw === "string") {
@@ -181,7 +205,8 @@ const packFilesChunked = (
     groupBytes = 0;
   };
   for (const [path, contents] of Object.entries(files)) {
-    const size = typeof contents === "string" ? encoder.encode(contents).byteLength : contents.byteLength;
+    const size =
+      typeof contents === "string" ? encoder.encode(contents).byteLength : contents.byteLength;
     if (groupBytes + size > maxChunkBytes && groupBytes > 0) flush();
     group[path] = contents;
     groupBytes += size;
@@ -311,10 +336,18 @@ export const bundleEntryOffthread = async (
         // graphs are tens of MB of source). Packing once into a transferable
         // ArrayBuffer hands the bytes to the worker with zero structured-clone
         // serialization cost.
-                const { files: _files, ...meta } = job;
+        const { files: _files, ...meta } = job;
         const packedChunks = packFilesChunked(job.files);
-        worker.postMessage({ meta: { ...meta, packedByteLength: packedChunks.reduce((n, b) => n + b.byteLength, 0), packedChunks: packedChunks.length } });
-        packedChunks.forEach((buf, chunkIndex) => worker.postMessage({ packed: buf, chunkIndex }, [buf]));
+        worker.postMessage({
+          meta: {
+            ...meta,
+            packedByteLength: packedChunks.reduce((n, b) => n + b.byteLength, 0),
+            packedChunks: packedChunks.length,
+          },
+        });
+        packedChunks.forEach((buf, chunkIndex) =>
+          worker.postMessage({ packed: buf, chunkIndex }, [buf]),
+        );
         bcp("[off] job posted in " + packedChunks.length + " chunks");
         return true;
       } catch (err) {
@@ -339,10 +372,18 @@ export const bundleEntryOffthread = async (
       }
       if (jobPosted) {
         try {
-                    const { files: _files2, ...meta2 } = job;
+          const { files: _files2, ...meta2 } = job;
           const repackedChunks = packFilesChunked(job.files);
-          worker.postMessage({ meta: { ...meta2, packedByteLength: repackedChunks.reduce((n, b) => n + b.byteLength, 0), packedChunks: repackedChunks.length } });
-          repackedChunks.forEach((buf, chunkIndex) => worker.postMessage({ packed: buf, chunkIndex }, [buf]));
+          worker.postMessage({
+            meta: {
+              ...meta2,
+              packedByteLength: repackedChunks.reduce((n, b) => n + b.byteLength, 0),
+              packedChunks: repackedChunks.length,
+            },
+          });
+          repackedChunks.forEach((buf, chunkIndex) =>
+            worker.postMessage({ packed: buf, chunkIndex }, [buf]),
+          );
           bcp("[off] repost");
         } catch {
           /* noop */
