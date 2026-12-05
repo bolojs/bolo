@@ -720,6 +720,16 @@
       "name": "highlight.js",
       "class": "Content",
       "source": "import hljs from \"highlight.js\";\ntry {\n  const h = hljs.highlight(\"const x=1\", { language: \"javascript\" });\n  console.log(\"FEATURE highlight\", h.value.indexOf(\"const\") >= 0 ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(String(e.message || e).slice(0, 120)); process.exit(1); }\n"
+    },
+    {
+      "name": "@langchain/openai",
+      "class": "Agent",
+      "source": "import { ChatOpenAI } from \"@langchain/openai\";\ntry {\n  const m = new ChatOpenAI({ apiKey: \"sk-test\", model: \"gpt-4o-mini\" });\n  console.log(\"FEATURE construct\", m ? \"pass\" : \"fail\");\n  console.log(\"FEATURE invoke-surface\", typeof m.invoke === \"function\" ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(String(e.message || e).slice(0, 120)); process.exit(1); }\n"
+    },
+    {
+      "name": "llamaindex",
+      "class": "Agent",
+      "source": "import { Document, VectorStoreIndex } from \"llamaindex\";\ntry {\n  const doc = new Document({ text: \"hello world\" });\n  console.log(\"FEATURE document\", doc ? \"pass\" : \"fail\");\n  console.log(\"FEATURE index-surface\", typeof VectorStoreIndex === \"function\" ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(String(e.message || e).slice(0, 120)); process.exit(1); }\n"
     }
   ]
 }
