@@ -305,7 +305,17 @@ export const createProcessShim = (options: ProcessShimOptions = {}) => {
     // (e.g. rspack requires >=20.19 or >=22.12), and 22.0.0 fails those checks
     // even when the shimmed APIs they actually call are present.
     version: BOLO_NODE_VERSION,
-    versions: { node: BOLO_NODE_VERSION.slice(1) },
+    versions: {
+      node: BOLO_NODE_VERSION.slice(1),
+      // The de-facto browser-node runtime detection marker: webcontainer-aware
+      // packages (astro's compiler-binding, rolldown's wasi fallback, and the
+      // napi-rs wasm32-wasi loader class) gate their browser-capable binding
+      // path on `process.versions.webcontainer` being truthy. bolo is a
+      // webcontainer-class runtime — same architectural contract — so the
+      // marker is honest attribution, and it is what lets those packages
+      // reach their wasm fallback bindings through the node:wasi shim.
+      webcontainer: BOLO_NODE_VERSION.slice(1),
+    },
     release: { name: "node", version: BOLO_NODE_VERSION.slice(1) },
     features: {
       inspector: false,
