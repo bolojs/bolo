@@ -63,7 +63,7 @@ jobs:
       # (and give the optimizer time to settle) before gauge starts.
       - name: Warm up dev server
         run: |
-          for p in /e2e/ /sandbox/ /app/ /ide/ /vibe/ /catalog/ /; do
+          for p in /e2e/ /sandbox/ /app/ /ide/ /vibe/ /examples/ /; do
             for i in {1..10}; do
               code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:4321$p" || true)
               echo "$p -> $code"
