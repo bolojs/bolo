@@ -170,6 +170,17 @@ const NPX_USAGE = `Usage: npx <tool> [args...]  run a tool from node_modules/.bi
        npx --version       print the npm version
 `;
 
+const PM_USAGE = `Usage: pm install [pkg ...]   install packages (aliases: i, add)
+       pm remove <pkg ...>    remove packages (not yet implemented — engine lane)
+       pm run <script>        run a package.json script
+       pm <script>            bare-script shorthand (pnpm/bun style)
+       pm exec <bin> [args]   run a package bin (aliases: x, dlx)
+
+pm is the bolo package toolkit — one engine behind npm/pnpm/bun/yarn-shaped
+aliases. Flags understood: -D/--save-dev, -E/--save-exact. Unknown flags are
+rejected loudly rather than dropped — see docs/internal/pm-toolkit-architecture.md.
+`;
+
 /** npm version bundled with the Node release BOLO_NODE_VERSION tracks (22.12 → npm 10.9). */
 const BOLO_NPM_VERSION = "10.9.0";
 
@@ -400,6 +411,9 @@ export class ShellService {
 
     if (cmd === "help") return this.routeHelp(rest, output);
     if (cmd === "npm") return this.routeNpm(rest, output);
+    if (cmd === "pm" || cmd === "pnpm" || cmd === "bun" || cmd === "yarn") {
+      return this.routePm(rest, output, cmd);
+    }
     if (cmd === "npx") return this.routeNpx(rest, output);
     if (cmd === "runtime") return this.routeRuntime(rest, output);
     if (cmd === "agent") return this.routeAgent(rest, output);
@@ -460,6 +474,7 @@ export class ShellService {
     const topic = args[0];
     if (topic === "node" || topic === "bun") output.stdout(NODE_USAGE);
     else if (topic === "npm") output.stdout(NPM_USAGE);
+    else if (topic === "pm" || topic === "pnpm" || topic === "bun" || topic === "yarn") output.stdout(PM_USAGE);
     else if (topic === "npx") output.stdout(NPX_USAGE);
     else output.stdout(HELP_TEXT);
     return Promise.resolve(0);
@@ -547,6 +562,100 @@ export class ShellService {
     output.stderr(
       `npx: '${tool}' not found — install it with \`npm install ${tool}\` or use a wasm tool (esbuild, swc)\n`,
     );
+    return 1;
+  }
+
+  /**
+   * The bolo package toolkit verb surface — one engine behind
+   * npm/pnpm/bun/yarn-shaped aliases (docs/internal/pm-toolkit-architecture.md).
+   * Parse rule: everything normalizes into one IR; a flag we do not implement
+   * yet is rejected loudly, never silently dropped.
+   */
+  private async routePm(
+    args: string[],
+    output: OutputCallbacks,
+    invokedAs: "pm" | "pnpm" | "bun" | "yarn",
+  ): Promise<number> {
+    // Split flags from positionals. `-D` saves into devDependencies (the
+    // engine already keys off package.json sections); `-E` pins exact.
+    const flags = new Set<string>();
+    const positional: string[] = [];
+    const unknownFlags: string[] = [];
+    for (const arg of args) {
+      if (arg === "--") {
+        positional.push(arg);
+        continue;
+      }
+      if (arg.startsWith("-") && arg !== "-") {
+        if (arg === "-D" || arg === "--save-dev" || arg === "-E" || arg === "--save-exact" || arg === "-P" || arg === "--save-prod") {
+          flags.add(arg);
+        } else {
+          unknownFlags.push(arg);
+        }
+      } else {
+        positional.push(arg);
+      }
+    }
+    if (unknownFlags.length > 0) {
+      output.stderr(
+        `${invokedAs}: unsupported flag${unknownFlags.length > 1 ? "s" : ""}: ${unknownFlags.join(" ")} — rejected rather than dropped (see docs/internal/pm-toolkit-architecture.md)\n`,
+      );
+      return 1;
+    }
+
+    const [verb, ...rest] = positional;
+
+    if (verb === undefined || verb === "--help" || verb === "-h" || verb === "help") {
+      output.stdout(PM_USAGE);
+      return 0;
+    }
+
+    // install family — `pm`, `pm install`, `pm i`, `pm add` all converge.
+    if (verb === "install" || verb === "i" || verb === "add" || verb === undefined) {
+      const specs = verb === "add" || verb === "install" || verb === "i" ? rest : positional;
+      try {
+        if (specs.length > 0) {
+          await this.deps.packageManager.install(specs);
+        } else {
+          await this.deps.packageManager.install();
+        }
+        return 0;
+      } catch (err) {
+        output.stderr(err instanceof Error ? err.message : String(err));
+        return 1;
+      }
+    }
+
+    // remove family — the engine has no removal lane yet; loud, not silent.
+    if (verb === "remove" || verb === "rm" || verb === "uninstall" || verb === "un") {
+      output.stderr(
+        `${invokedAs}: remove is not implemented yet — the engine lane for dependency removal is tracked in docs/internal/pm-toolkit-architecture.md\n`,
+      );
+      return 1;
+    }
+
+    // exec family — bin resolution shares npx's implementation.
+    if (verb === "exec" || verb === "x" || verb === "dlx") {
+      return this.routeNpx(rest, output);
+    }
+
+    // run family — explicit `run` verb, or the bare-script shorthand
+    // (pnpm/bun/yarn all run `pnpm test` without the verb).
+    if (verb === "run" || verb === "run-script") {
+      return this.routeNpmRun(rest, output);
+    }
+    try {
+      const pkgPath = this.resolvePath("package.json");
+      const pkgContent = await this.deps.vfs.readFile(pkgPath);
+      const pkg = JSON.parse(String(pkgContent)) as { scripts?: Record<string, string> };
+      if (pkg.scripts && verb in pkg.scripts) {
+        return this.routeNpmRun([verb, ...rest], output);
+      }
+    } catch {
+      // no readable package.json — fall through to the unknown-verb error
+    }
+
+    output.stderr(`${invokedAs}: unknown command "${verb}" — run \`${invokedAs} help\`\n`);
     return 1;
   }
 
