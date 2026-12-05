@@ -361,6 +361,7 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
           OVERRIDE_PACKAGES: ${{ github.event.inputs.packages }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           node --input-type=module - <<'EOF'
           import { readFileSync, appendFileSync } from 'node:fs';
@@ -390,6 +391,35 @@ jobs:
               changedFiles = diff.split('\n').filter(Boolean);
             } catch {}
 
+            // Usage-driven control selection: the nightly matrix carries
+            // per-package records of the runtime surfaces each package
+            // exercises (docs/internal/feature-usage-tracking.md). When the
+            // artifact is fetchable, union its picks with the heuristic ones —
+            // usage data only covers packages that have run since the
+            // instrumentation landed, so the hand-maintained map stays as
+            // the floor rather than being replaced outright.
+            let usagePicks = [];
+            try {
+              execSync('rm -rf /tmp/nightly-matrix && mkdir -p /tmp/nightly-matrix', { stdio: 'ignore' });
+              execSync(
+                'gh run download --name compat-results --dir /tmp/nightly-matrix --repo bolojs/bolo 2>/dev/null',
+                { stdio: 'ignore' },
+              );
+              const { existsSync, writeFileSync } = await import('node:fs');
+              const matrixPath = '/tmp/nightly-matrix/apps/site/landing/public/results/package-matrix.json';
+              if (existsSync(matrixPath) && changedFiles.length > 0) {
+                writeFileSync('/tmp/changed-files.txt', changedFiles.join('\n'));
+                const out = execSync(
+                  `node apps/compat-harness/bin/controls.js --matrix ${matrixPath} --stdin < /tmp/changed-files.txt`,
+                  { encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] },
+                );
+                usagePicks = out.split('\n').map(x => x.trim()).filter(Boolean);
+                console.log(`usage-driven picks: ${usagePicks.length}`);
+              }
+            } catch (err) {
+              console.log('usage-driven selection unavailable, falling back to heuristic only');
+            }
+
             const runtimeDirs = ['packages/runtime/', 'packages/node-runtime-shims/'];
             const runtimeChanged = changedFiles.some(f => runtimeDirs.some(d => f.startsWith(d)));
 
@@ -417,6 +447,9 @@ jobs:
                 }
               }
               affected = [...new Set(affected)];
+            }
+            if (usagePicks.length > 0) {
+              affected = [...new Set([...affected, ...usagePicks])];
             }
           }
 
