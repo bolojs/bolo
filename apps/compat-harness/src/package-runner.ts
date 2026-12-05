@@ -24,6 +24,10 @@ export interface PackageResult {
   status: "pass" | "fail" | "skip" | "partial";
   /** Granular feature tally when the probe emits FEATURE lines. */
   features?: { passed: number; total: number };
+  /** Runtime-surface usage recorded while bundling this probe — see
+   * docs/internal/feature-usage-tracking.md. Absent when the exec reused a
+   * cached bundle (no fresh bundling, no fresh signal). */
+  usage?: unknown;
   error?: string;
   /** Full combined stdout+stderr of the probe (and install) — kept for passes too. */
   output?: string;
@@ -275,6 +279,7 @@ export class PackageMatrixRunner {
         output: outcome.output,
         duration,
       };
+      if (outcome.usage) result.usage = outcome.usage;
       const tally = tallyFeatures(outcome.output);
       if (tally) result.features = { passed: tally.passed, total: tally.total };
       if (status === "fail" || status === "partial") {
@@ -296,7 +301,7 @@ export class PackageMatrixRunner {
 
   private async runPackage(
     pkg: PackageEntry,
-  ): Promise<{ phase: "install" | "probe"; exitCode: number; output: string }> {
+  ): Promise<{ phase: "install" | "probe"; exitCode: number; output: string; usage?: unknown }> {
     if (this.isolation === "fresh-boot") await this.reboot();
     else if (!this.harness.ready) await this.harness.boot();
 
@@ -311,8 +316,13 @@ export class PackageMatrixRunner {
       }
     }
     await this.harness.write(path, source);
+    // Reset the usage slot before exec so a cached bundle (no fresh
+    // bundling) yields an absent usage rather than the previous package's —
+    // honest absence beats wrong attribution.
+    (globalThis as { __boloUsage?: unknown }).__boloUsage = undefined;
     const probe = await this.harness.exec(path);
-    return { phase: "probe", exitCode: probe.exitCode, output: probe.output };
+    const usage = (globalThis as { __boloUsage?: unknown }).__boloUsage;
+    return { phase: "probe", exitCode: probe.exitCode, output: probe.output, usage };
   }
 
   private async reboot(): Promise<void> {
