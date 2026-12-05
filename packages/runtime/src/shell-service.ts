@@ -175,6 +175,7 @@ const PM_USAGE = `Usage: pm install [pkg ...]   install packages (aliases: i, ad
        pm run <script>        run a package.json script
        pm <script>            bare-script shorthand (pnpm/bun style)
        pm exec <bin> [args]   run a package bin (aliases: x, dlx)
+       pm bench               install benchmark battery — cold/warm wall times
 
 pm is the bolo package toolkit — one engine behind npm/pnpm/bun/yarn-shaped
 aliases. Flags understood: -D/--save-dev, -E/--save-exact. Unknown flags are
@@ -624,6 +625,35 @@ export class ShellService {
         output.stderr(err instanceof Error ? err.message : String(err));
         return 1;
       }
+    }
+
+    // bench — the install benchmark battery as a product surface. Cold vs
+    // warm per canonical set; cold numbers are only meaningful in a fresh
+    // container, which the output says rather than pretending otherwise.
+    if (verb === "bench") {
+      const sets: Array<[string, string[]]> = [
+        ["tiny", ["is-odd"]],
+        ["small", ["is-odd", "is-even", "kind-of", "is-number"]],
+        ["medium", ["zod"]],
+      ];
+      output.stdout("pm bench — install benchmark (cold numbers need a fresh container)\n");
+      for (const [label, specs] of sets) {
+        try {
+          const coldStart = performance.now();
+          await this.deps.packageManager.install(specs);
+          const coldMs = performance.now() - coldStart;
+          const warmStart = performance.now();
+          await this.deps.packageManager.install(specs);
+          const warmMs = performance.now() - warmStart;
+          output.stdout(
+            `  ${label} (${specs.length} pkg${specs.length > 1 ? "s" : ""}): cold ${coldMs.toFixed(0)}ms warm ${warmMs.toFixed(1)}ms\n`,
+          );
+        } catch (err) {
+          output.stderr(`  ${label}: failed — ${err instanceof Error ? err.message : String(err)}\n`);
+          return 1;
+        }
+      }
+      return 0;
     }
 
     // remove family — the engine has no removal lane yet; loud, not silent.
