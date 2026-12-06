@@ -1,3 +1,5 @@
+export { toPmFs, vfsBusPmFs, isVfsBus } from "./fs-interface.js";
+export type { PmFs } from "./fs-interface.js";
 export { PackageManager } from "./package-manager.js";
 export type {
   ImportMap,
