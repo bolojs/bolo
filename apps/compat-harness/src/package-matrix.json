@@ -735,6 +735,21 @@
       "name": "@langchain/core",
       "class": "Agent",
       "source": "import { StringOutputParser } from \"@langchain/core/output_parsers\";\nimport { RunnableLambda } from \"@langchain/core/runnables\";\ntry {\n  const p = new StringOutputParser();\n  console.log(\"FEATURE output-parser\", typeof p.invoke === \"function\" ? \"pass\" : \"fail\");\n  const chain = RunnableLambda.from((x) => x + \"!\");\n  const out = await chain.invoke(\"hi\");\n  console.log(\"FEATURE runnable\", out === \"hi!\" ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(String(e.message || e).slice(0, 120)); process.exit(1); }\n"
+    },
+    {
+      "name": "zustand",
+      "class": "State management",
+      "source": "import { create } from 'zustand';\ntry {\n  const store = create((set) => ({ count: 0, inc: () => set((s) => ({ count: s.count + 1 })) }));\n  store.getState().inc();\n  if (store.getState().count !== 1) throw new Error('state update failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "jotai",
+      "class": "State management",
+      "source": "import { atom, createStore } from 'jotai';\ntry {\n  const countAtom = atom(0);\n  const store = createStore();\n  store.set(countAtom, 5);\n  if (store.get(countAtom) !== 5) throw new Error('atom update failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "valtio",
+      "class": "State management",
+      "source": "import { proxy, snapshot } from 'valtio';\ntry {\n  const state = proxy({ count: 0 });\n  state.count = 3;\n  if (snapshot(state).count !== 3) throw new Error('proxy update failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
     }
   ]
 }
