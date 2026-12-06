@@ -825,6 +825,21 @@
       "name": "bcryptjs",
       "class": "Crypto",
       "source": "import bcrypt from 'bcryptjs';\ntry {\n  if (!(bcrypt.compareSync('pw', bcrypt.hashSync('pw', 4)) === true)) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "@modelcontextprotocol/sdk",
+      "class": "Agent",
+      "source": "import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof McpServer === 'function');\n  const server = new McpServer({ name: 'test', version: '1.0.0' });\n  feature('instantiates', !!server);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "@ai-sdk/openai",
+      "class": "Agent",
+      "source": "import { createOpenAI } from '@ai-sdk/openai';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof createOpenAI === 'function');\n  const openai = createOpenAI({ apiKey: 'test' });\n  feature('provider-factory', typeof openai === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "zod-to-json-schema",
+      "class": "Agent",
+      "source": "import { zodToJsonSchema } from 'zod-to-json-schema';\nimport { z } from 'zod';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof zodToJsonSchema === 'function');\n  const schema = zodToJsonSchema(z.object({ a: z.string() }));\n  feature('converts', schema.type === 'object' && !!schema.properties.a);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
     }
   ]
 }
