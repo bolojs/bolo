@@ -1012,6 +1012,12 @@
       "name": "content-type",
       "class": "Utility",
       "source": "import { parse } from 'content-type';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof parse === 'function');\n  const parsed = parse('text/html; charset=utf-8');\n  feature('parses', parsed.type === 'text/html' && parsed.parameters.charset === 'utf-8');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "mocha",
+      "class": "Toolchain",
+      "source": "import Mocha from 'mocha';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof Mocha === 'function' || typeof Mocha === 'object');\n  const ifaces = (Mocha && Mocha.interfaces) || {};\n  const keys = Object.keys(ifaces);\n  feature('interfaces-materialize', keys.includes('bdd') && keys.includes('tdd') && keys.includes('qunit'));\n  feature('bdd-callable', typeof ifaces.bdd === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }",
+      "timeoutMs": 120000
     }
   ]
 }
