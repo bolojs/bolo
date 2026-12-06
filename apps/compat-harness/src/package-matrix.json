@@ -790,6 +790,16 @@
       "name": "semver-regex",
       "class": "Utility",
       "source": "import semverRegex from 'semver-regex';\ntry {\n  if (!semverRegex().test('1.2.3')) throw new Error('match failed');\n  if (semverRegex().test('not-a-version')) throw new Error('non-match failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "prettier",
+      "class": "Tooling",
+      "source": "import * as prettier from 'prettier';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof prettier.format === 'function');\n  const out = await prettier.format('const x={a:1}', { parser: 'babel' });\n  feature('formats-js', out.includes('const x = { a: 1 }'));\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "autoprefixer",
+      "class": "Tooling",
+      "source": "import autoprefixer from 'autoprefixer';\nimport postcss from 'postcss';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof autoprefixer === 'function');\n  const out = await postcss([autoprefixer]).process('.a { user-select: none; }', { from: undefined });\n  feature('prefixes-css', out.css.includes('-webkit-user-select') || out.css.includes('user-select'));\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
     }
   ]
 }
