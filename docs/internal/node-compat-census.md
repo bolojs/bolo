@@ -351,3 +351,19 @@ pressure in the conversion worker rather than time, or (c) the vite
 dev-server path rather than the harness bundle path. The next profiling step
 should measure conversion time per module type (ESM vs CJS-converted) and
 heap usage across the run — module count alone does not reproduce the wall.
+
+Follow-up series same day — the wall is not time anywhere in the harness
+bundle path:
+
+| measurement | result |
+|---|---|
+| CJS-converted chain, 100→800 modules | marginal ~2.3ms/module — same as ESM |
+| single CJS file, 100kb→2MB | marginal ~0.28ms/kb, 2MB converts in ~500ms |
+
+cjsToEsm regex rewriting scales linearly with file size too. Since the
+original census note says svelte exceeds the **memory** budget before the
+time budget, the wall is almost certainly heap pressure in the bundling
+worker under real-toolchain load (many large converted modules resident at
+once) or the vite dev-server path — not CPU time. Next profiling step:
+measure heap across a large conversion run (performance.memory series in
+the bundling worker) rather than wall time.
