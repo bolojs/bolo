@@ -1113,6 +1113,12 @@
       "name": "is-interactive",
       "class": "CLI",
       "source": "const results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const isInteractive = (await import('is-interactive')).default;\n  feature('module-loads', typeof isInteractive === 'function');\n  feature('returns-boolean', typeof isInteractive() === 'boolean');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "socket.io",
+      "class": "realtime",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const { Server } = await import('socket.io');\n  feature('module-loads', typeof Server === 'function');\n  const http = await import('node:http');\n  const httpServer = http.createServer();\n  const io = new Server(httpServer);\n  feature('server-constructs', !!io);\n  feature('has-engine', !!(io.engine));\n  const ns = io.of('/test');\n  feature('namespace-creates', !!ns && typeof ns.emit === 'function');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (!probeError && results.length >= 4 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }",
+      "timeoutMs": 120000
     }
   ]
 }
