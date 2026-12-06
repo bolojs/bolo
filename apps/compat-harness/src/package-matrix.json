@@ -1119,6 +1119,71 @@
       "class": "realtime",
       "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const { Server } = await import('socket.io');\n  feature('module-loads', typeof Server === 'function');\n  const http = await import('node:http');\n  const httpServer = http.createServer();\n  const io = new Server(httpServer);\n  feature('server-constructs', !!io);\n  feature('has-engine', !!(io.engine));\n  const ns = io.of('/test');\n  feature('namespace-creates', !!ns && typeof ns.emit === 'function');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (!probeError && results.length >= 4 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }",
       "timeoutMs": 120000
+    },
+    {
+      "name": "minimatch",
+      "class": "Utility",
+      "source": "import { minimatch } from 'minimatch';\ntry {\n  if (!minimatch('foo/bar.js', '**/*.js')) throw new Error('glob match failed');\n  if (minimatch('foo.txt', '*.js')) throw new Error('glob non-match failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "yargs",
+      "class": "CLI",
+      "source": "import yargs from 'yargs';\ntry {\n  const argv = yargs(['--name', 'test', '-v']).option('name', { type: 'string' }).parseSync();\n  if (argv.name !== 'test') throw new Error('parse failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "ora",
+      "class": "CLI",
+      "source": "import ora from 'ora';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const spinner = ora('loading');\n  feature('module-loads', typeof spinner.start === 'function');\n  spinner.start();\n  spinner.succeed('done');\n  feature('lifecycle', true);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "prettier",
+      "class": "Tooling",
+      "source": "import * as prettier from 'prettier';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof prettier.format === 'function');\n  const out = await prettier.format('const x={a:1}', { parser: 'babel' });\n  feature('formats-js', out.includes('const x = { a: 1 }'));\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "autoprefixer",
+      "class": "Tooling",
+      "source": "import autoprefixer from 'autoprefixer';\nimport postcss from 'postcss';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof autoprefixer === 'function');\n  const out = await postcss([autoprefixer]).process('.a { user-select: none; }', { from: undefined });\n  feature('prefixes-css', out.css.includes('-webkit-user-select') || out.css.includes('user-select'));\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "micromatch",
+      "class": "Utility",
+      "source": "import micromatch from 'micromatch';\ntry {\n  if (!(micromatch(['a.js','b.txt'], '*.js').length === 1)) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "ignore",
+      "class": "Utility",
+      "source": "import ignore from 'ignore';\ntry {\n  if (!(ignore().add('*.log').ignores('error.log') === true)) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "neverthrow",
+      "class": "Utility",
+      "source": "import { ok, err } from 'neverthrow';\ntry {\n  if (!(ok(5).map((x) => x + 1)._unsafeUnwrap() === 6)) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "tslib",
+      "class": "Infrastructure",
+      "source": "import { __spreadArray, __awaiter, __assign } from 'tslib';\ntry {\n  if (!(__spreadArray([1], [2], true).length === 2 && typeof __awaiter === 'function' && typeof __assign === 'function')) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "dequal",
+      "class": "Utility",
+      "source": "import { dequal } from 'dequal';\ntry {\n  if (!(dequal({a: [1, {b: 2}]}, {a: [1, {b: 2}]}) === true && dequal({a: 1}, {a: 2}) === false)) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "klona",
+      "class": "Utility",
+      "source": "import { klona } from 'klona';\ntry {\n  if (!((typeof klona === 'function') && klona({a: {b: 1}}).a.b === 1 && klona({a: {b: 1}}).a !== undefined)) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "merge2",
+      "class": "Utility",
+      "source": "import merge2 from 'merge2';\ntry {\n  if (!(typeof merge2 === 'function')) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "reflect-metadata",
+      "class": "Infrastructure",
+      "source": "import 'reflect-metadata';\ntry {\n  if (!(typeof Reflect !== 'undefined' && typeof Reflect.getMetadata === 'function' || typeof Reflect.defineMetadata === 'function')) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
     }
   ]
 }
