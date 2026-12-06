@@ -825,6 +825,26 @@
       "name": "bcryptjs",
       "class": "Crypto",
       "source": "import bcrypt from 'bcryptjs';\ntry {\n  if (!(bcrypt.compareSync('pw', bcrypt.hashSync('pw', 4)) === true)) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "fast-glob",
+      "class": "Filesystem",
+      "source": "import fg from 'fast-glob';\ntry {\n  if (!(Array.isArray(await fg.glob('*.json', { cwd: '/home/harness' })))) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "moment",
+      "class": "Utility",
+      "source": "import moment from 'moment';\ntry {\n  if (!(moment('2024-01-15').add(1, 'day').date() === 16)) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "fp-ts",
+      "class": "Utility",
+      "source": "import { pipe } from 'fp-ts/function';\ntry {\n  if (!(pipe(3, (x) => x * 2, (x) => x + 1) === 7)) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "sanitize-html",
+      "class": "HTML",
+      "source": "import sanitizeHtml from 'sanitize-html';\ntry {\n  if (!(sanitizeHtml('<b>hi</b><script>x</script>').includes('<b>hi</b>') && !sanitizeHtml('<script>x</script>').includes('script'))) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
     }
   ]
 }
