@@ -790,6 +790,41 @@
       "name": "semver-regex",
       "class": "Utility",
       "source": "import semverRegex from 'semver-regex';\ntry {\n  if (!semverRegex().test('1.2.3')) throw new Error('match failed');\n  if (semverRegex().test('not-a-version')) throw new Error('non-match failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "validator",
+      "class": "Utility",
+      "source": "import validator from 'validator';\ntry {\n  if (!(validator.isEmail('a@b.com') && !validator.isEmail('nope'))) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "cookie",
+      "class": "Utility",
+      "source": "import { parseCookie, stringifyCookie } from 'cookie';\ntry {\n  if (!(parseCookie('a=1; b=2').a === '1' && stringifyCookie({ x: 'y' }).includes('x=y'))) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "qs",
+      "class": "Utility",
+      "source": "import qs from 'qs';\ntry {\n  if (!(qs.parse('a[b]=c').a.b === 'c' && qs.stringify({x:1}) === 'x=1')) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "picomatch",
+      "class": "Utility",
+      "source": "import picomatch from 'picomatch';\ntry {\n  if (!(picomatch('**/*.js')('a/b.js') === true && picomatch('*.js')('a/b.js') === false)) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "ini",
+      "class": "Utility",
+      "source": "import ini from 'ini';\ntry {\n  if (!(ini.parse('a=1').a === '1' && ini.stringify({b:'2'}).includes('b=2'))) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "path-to-regexp",
+      "class": "Utility",
+      "source": "import { match } from 'path-to-regexp';\ntry {\n  if (!(match('/user/:id')('/user/42').params.id === '42')) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "bcryptjs",
+      "class": "Crypto",
+      "source": "import bcrypt from 'bcryptjs';\ntry {\n  if (!(bcrypt.compareSync('pw', bcrypt.hashSync('pw', 4)) === true)) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
     }
   ]
 }
