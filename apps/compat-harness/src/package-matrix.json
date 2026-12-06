@@ -1194,6 +1194,12 @@
       "name": "ws-server-check",
       "class": "realtime",
       "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const ws = await import('ws');\n  feature('module-loads', typeof ws === 'object');\n  feature('server-is-constructor', typeof ws.Server === 'function' || typeof ws.WebSocketServer === 'function');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (!probeError && results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "@astrojs/compiler-binding",
+      "class": "Bundler",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  process.env.NAPI_RS_FORCE_WASI = '1';\n  const binding = require('@astrojs/compiler-binding');\n  feature('module-loads', typeof binding === 'object' && typeof binding.compileAstroSync === 'function');\n  const ast = binding.parseAstroSync('---const x = 1;---<h1>{x}</h1>');\n  feature('parse-astro', ast && typeof ast.ast === 'string' || (ast && typeof ast === 'object'));\n  const compiled = binding.compileAstroSync('---const x = 1;---<h1>{x}</h1>', { filename: 'test.astro' });\n  feature('compile-astro', compiled && typeof compiled.code === 'string' && compiled.code.length > 100);\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (!probeError && results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }",
+      "timeoutMs": 240000
     }
   ]
 }
