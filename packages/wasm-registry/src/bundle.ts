@@ -1071,6 +1071,23 @@ const CJS_REQUIRE_CALL = /\brequire\s*\(\s*(['"])(\.[^'"\n]*)\1\s*\)/g;
 // inside a script-style file must not disqualify the esbuild-wrapper path.
 const HAS_ESM_STATEMENT = /^\s*(?:import\s*\.\s*meta|import(?!\s*\()[\s{'"*]|export[\s{'"*.])/m;
 
+// String literals carry false CJS markers: the import specifier in
+// `import ... from "./exports.js"` matches the `exports\.\w` alternative of
+// LOOKS_CJS, misclassifying a pure-ESM file as CommonJS — mocha's
+// interfaces/index.js hits exactly this via `./exports.js`, and the
+// conversion gate then mangles it (require(esm) of the module binds an
+// empty synthetic module record: zero keys). Heuristic tests must run on
+// code with strings and comments blanked out. Template-literal stripping is
+// approximate (nested `${}` is not parsed), which is acceptable for a
+// heuristic: real CJS markers live in code positions, not strings.
+const stripStringsAndComments = (code: string): string =>
+  code
+    .replace(/'(?:\\.|[^'\\\n])*'/g, "''")
+    .replace(/"(?:\\.|[^"\\\n])*"/g, '""')
+    .replace(/`(?:\\.|[^`\\])*`/gs, "``")
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/\/\/[^\n]*/g, "");
+
 // esbuild's dual-format CJS wrapper — `var api = {}; ((module) => { ... })
 // ({ get exports() { return api; }, set exports(v) { api = v; if (typeof
 // module !== "undefined" && module.exports) module.exports = v; } })` — used
@@ -1571,11 +1588,13 @@ const vfsPlugin = (
     // no exports writes (parcel's `lib/bin.js`: `require('./cli')`) — those
     // classify "unknown", and `import x from "<that file>"` then fails the
     // build with MISSING_EXPORT "default". Convert only those here.
+    const heuristicProbe =
+      ext === ".js" ? stripStringsAndComments(contents) : contents;
     if (
       ext === ".js" &&
-      LOOKS_CJS.test(contents) &&
-      !HAS_DEFAULT_EXPORT.test(contents) &&
-      (cjsInterop === "convert" || !HAS_EXPORTS_WRITE.test(contents))
+      LOOKS_CJS.test(heuristicProbe) &&
+      !HAS_DEFAULT_EXPORT.test(heuristicProbe) &&
+      (cjsInterop === "convert" || !HAS_EXPORTS_WRITE.test(heuristicProbe))
     ) {
       const converted = cjsToEsm(contents, id, (spec) =>
         spec.startsWith(".") || spec.startsWith("/")
