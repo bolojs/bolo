@@ -845,6 +845,21 @@
       "name": "sanitize-html",
       "class": "HTML",
       "source": "import sanitizeHtml from 'sanitize-html';\ntry {\n  if (!(sanitizeHtml('<b>hi</b><script>x</script>').includes('<b>hi</b>') && !sanitizeHtml('<script>x</script>').includes('script'))) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "pdf-lib",
+      "class": "Documents",
+      "source": "import { PDFDocument } from 'pdf-lib';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof PDFDocument === 'function' || typeof PDFDocument.create === 'function');\n  const doc = await PDFDocument.create();\n  doc.addPage();\n  const bytes = await doc.save();\n  feature('pdf-roundtrip', bytes.length > 100);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "papaparse",
+      "class": "Data",
+      "source": "import Papa from 'papaparse';\ntry {\n  const r = Papa.parse('a,b\\n1,2', { header: true });\n  if (!(r.data[0].a === '1' && r.data[0].b === '2')) throw new Error('parse failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "jszip",
+      "class": "Data",
+      "source": "import JSZip from 'jszip';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof JSZip === 'function');\n  const zip = new JSZip();\n  zip.file('a.txt', 'hello');\n  const out = await zip.generateAsync({ type: 'uint8array' });\n  feature('zip-roundtrip', out.length > 50);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
     }
   ]
 }
