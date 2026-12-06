@@ -728,6 +728,21 @@ const TIMER_GLOBALS = [
 // globals below — which only rewrites UNBOUND references, so a module that
 // declares its own `Buffer`/`process`/`console` keeps it untouched.
 const GLOBALS_BANNER = `
+// Intrinsics are captured off globalThis: the banner is raw text prepended
+// into the bundle's flat top-level scope, and a bundled module's top-level
+// var of the same name (lodash-es literally declares var WeakMap / var
+// Promise / var Map / var Symbol in its native-detection modules) hoists
+// above EVERYTHING and shadows the global binding — bare new WeakMap()
+// here died "WeakMap is not a constructor" (lodash-es lane, issue #324).
+// globalThis property access is immune to var hoisting.
+var __bc_WeakMap = globalThis.WeakMap;
+var __bc_Reflect = globalThis.Reflect;
+var __bc_Object = globalThis.Object;
+var __bc_Error = globalThis.Error;
+var __bc_JSON = globalThis.JSON;
+var __bc_String = globalThis.String;
+var __bc_Date = globalThis.Date;
+var __bc_Function = globalThis.Function;
 var __bcGlobals = () => globalThis.__browserContainers;
 var __bc_process = __bcGlobals()?.shims?.process;
 var __bc_Buffer = __bcGlobals()?.shims?.buffer?.Buffer;
@@ -761,14 +776,14 @@ var __bc_clearImmediate = __bcTimers?.clearImmediate ?? ((imm) => { if (imm) imm
 // function-based constructors do.
 var __bc_isClass = (v) => {
   if (typeof v !== 'function') return false;
-  try { return /^class[\\s{]/.test(Function.prototype.toString.call(v)); } catch { return false; }
+  try { return /^class[\\s{]/.test(__bc_Function.prototype.toString.call(v)); } catch { return false; }
 };
-var __bc_callCompatCache = new WeakMap();
+var __bc_callCompatCache = new __bc_WeakMap();
 var __bc_callCompat = (C) => {
   // Generated shim code calls this on values that were classes at bundle
   // build time; the live registry can differ (missing key, primitive,
   // already-wrapped function, plain function). Anything that is not a real
-  // class must pass through — feeding a non-object/function to the WeakMap
+  // class must pass through — feeding a non-object/function to the __bc_WeakMap
   // below throws "Invalid value used as weak map key", and wrapping a
   // non-class changes its call semantics.
   if (!__bc_isClass(C)) return C;
@@ -776,37 +791,37 @@ var __bc_callCompat = (C) => {
   if (cached) return cached;
   var F = function (...args) {
     // new F() / class S extends F: a real instance with S's prototype.
-    if (new.target !== undefined) return Reflect.construct(C, args, new.target);
+    if (new.target !== undefined) return __bc_Reflect.construct(C, args, new.target);
     // F() with no receiver (or a primitive receiver): behave like new F().
     if (this === undefined || this === null || this === globalThis ||
         (typeof this !== 'object' && typeof this !== 'function')) {
-      return Reflect.construct(C, args);
+      return __bc_Reflect.construct(C, args);
     }
     // F.call(this): initialize the foreign object like Node's function ctor.
-    var inst = Reflect.construct(C, args);
-    for (var k of Reflect.ownKeys(inst)) {
-      var d = Object.getOwnPropertyDescriptor(inst, k);
-      if (d) Object.defineProperty(this, k, d);
+    var inst = __bc_Reflect.construct(C, args);
+    for (var k of __bc_Reflect.ownKeys(inst)) {
+      var d = __bc_Object.getOwnPropertyDescriptor(inst, k);
+      if (d) __bc_Object.defineProperty(this, k, d);
     }
     return this;
   };
   // Cache BEFORE copying statics so a class whose own properties reference
   // back to it (or another wrapped class) cannot recurse.
   __bc_callCompatCache.set(C, F);
-  for (var k2 of Reflect.ownKeys(C)) {
+  for (var k2 of __bc_Reflect.ownKeys(C)) {
     if (k2 === 'prototype' || k2 === 'length' || k2 === 'name' || k2 === 'arguments' || k2 === 'caller') continue;
-    var desc = Object.getOwnPropertyDescriptor(C, k2);
+    var desc = __bc_Object.getOwnPropertyDescriptor(C, k2);
     if (desc && 'value' in desc) {
       // \`events.EventEmitter === events\`: self-references point at the
       // wrapper so \`require('events').EventEmitter\` stays call-compatible.
       if (desc.value === C) desc = { ...desc, value: F };
       else if (__bc_isClass(desc.value)) desc = { ...desc, value: __bc_callCompat(desc.value) };
     }
-    Object.defineProperty(F, k2, desc);
+    __bc_Object.defineProperty(F, k2, desc);
   }
-  Object.setPrototypeOf(F, C);
-  Object.defineProperty(F, 'prototype', { value: C.prototype, writable: true });
-  Object.defineProperty(F, 'name', { value: C.name, configurable: true });
+  __bc_Object.setPrototypeOf(F, C);
+  __bc_Object.defineProperty(F, 'prototype', { value: C.prototype, writable: true });
+  __bc_Object.defineProperty(F, 'name', { value: C.name, configurable: true });
   return F;
 };
 
@@ -835,7 +850,7 @@ var __bc_require = (id) => {
     }
     if (v !== undefined) return __bc_isClass(v) ? __bc_callCompat(v) : v;
   }
-  var err = new Error('Cannot find module ' + JSON.stringify(id));
+  var err = new __bc_Error('Cannot find module ' + __bc_JSON.stringify(id));
   err.code = 'MODULE_NOT_FOUND';
   throw err;
 };
@@ -861,7 +876,7 @@ var __bc_modRequireInner;
 var __bc_modRequire = function (id) {
   if (!__bc_modRequireInner) {
     var createRequire = __bcGlobals()?.shims?.module?.createRequire;
-    if (typeof createRequire !== 'function') throw new Error('Cannot find module ' + JSON.stringify(id));
+    if (typeof createRequire !== 'function') throw new __bc_Error('Cannot find module ' + __bc_JSON.stringify(id));
     __bc_modRequireInner = createRequire(__BC_REQUIRE_CWD__ + '/.require-anchor.js');
   }
   return __bc_modRequireInner(id);
@@ -895,9 +910,9 @@ if (typeof globalThis.require !== 'function') globalThis.require = __bc_require;
 var __bc_cjsNs = (ns) => ns["module.exports"] ?? (ns.__esModule ? ns : ns.default ?? ns);
 var __bcFormat = (args) => args.map((a) => {
   if (typeof a === 'string') return a;
-  if (a instanceof Error) return a.stack || String(a);
-  if (typeof a === 'object' && a !== null) { try { return JSON.stringify(a); } catch { return String(a); } }
-  return String(a);
+  if (a instanceof __bc_Error) return a.stack || __bc_String(a);
+  if (typeof a === 'object' && a !== null) { try { return __bc_JSON.stringify(a); } catch { return __bc_String(a); } }
+  return __bc_String(a);
 }).join(' ');
 var __bcWrite = (stream, args) => __bcGlobals()?.shims?.process?.[stream]?.write(__bcFormat(args) + '\\n');
 // Minimal node:console.Console — stdout/stderr args are accepted (a real
@@ -907,8 +922,8 @@ var __bc_Console = class {
   constructor(stdout, stderr) {
     this._stdout = stdout;
     this._stderr = stderr ?? stdout;
-    this._counts = Object.create(null);
-    this._times = Object.create(null);
+    this._counts = __bc_Object.create(null);
+    this._times = __bc_Object.create(null);
     this._indent = 0;
     // Node's console methods are bound to the instance: extracting one
     // (const log = console.log; log('x')) works there. Prototype methods
@@ -916,14 +931,14 @@ var __bc_Console = class {
     // (argon2-wasm does exactly that with console.error), and the extracted
     // call would die with "Cannot read properties of undefined (reading
     // '_write')".
-    for (var k of Object.getOwnPropertyNames(__bc_Console.prototype)) {
+    for (var k of __bc_Object.getOwnPropertyNames(__bc_Console.prototype)) {
       if (k === 'constructor') continue;
       var m = this[k];
       if (typeof m === 'function') {
         var bound = m.bind(this);
         // bind renames the function to "bound log"; node keeps the method
         // name ("log"), and test-console-methods asserts exactly that.
-        try { Object.defineProperty(bound, 'name', { value: k, configurable: true }); } catch (_) {}
+        try { __bc_Object.defineProperty(bound, 'name', { value: k, configurable: true }); } catch (_) {}
         this[k] = bound;
       }
     }
@@ -966,18 +981,18 @@ var __bc_Console = class {
     this._write('stdout', [label + ': ' + n]);
   }
   countReset(label = 'default') { label = '' + label; delete this._counts[label]; }
-  time(label = 'default') { this._times[label] = globalThis.performance?.now?.() ?? Date.now(); }
+  time(label = 'default') { this._times[label] = globalThis.performance?.now?.() ?? __bc_Date.now(); }
   timeEnd(label = 'default') {
     var start = this._times[label];
     if (start === undefined) { this._write('stderr', ['Warning: No such label \\'' + label + '\\' for console.timeEnd()']); return; }
     delete this._times[label];
-    var ms = (globalThis.performance?.now?.() ?? Date.now()) - start;
+    var ms = (globalThis.performance?.now?.() ?? __bc_Date.now()) - start;
     this._write('stdout', [label + ': ' + ms.toFixed(3) + 'ms']);
   }
   timeLog(label = 'default', ...args) {
     var start = this._times[label];
     if (start === undefined) { this._write('stderr', ['Warning: No such label \\'' + label + '\\' for console.timeLog()']); return; }
-    var ms = (globalThis.performance?.now?.() ?? Date.now()) - start;
+    var ms = (globalThis.performance?.now?.() ?? __bc_Date.now()) - start;
     this._write('stdout', [label + ': ' + ms.toFixed(3) + 'ms', ...args]);
   }
   group(...args) { if (args.length) this._write('stdout', args); this._indent++; }

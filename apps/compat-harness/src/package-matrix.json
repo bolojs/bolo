@@ -1018,6 +1018,11 @@
       "class": "Toolchain",
       "source": "import Mocha from 'mocha';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof Mocha === 'function' || typeof Mocha === 'object');\n  const ifaces = (Mocha && Mocha.interfaces) || {};\n  const keys = Object.keys(ifaces);\n  feature('interfaces-materialize', keys.includes('bdd') && keys.includes('tdd') && keys.includes('qunit'));\n  feature('bdd-callable', typeof ifaces.bdd === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }",
       "timeoutMs": 120000
+    },
+    {
+      "name": "lodash-es",
+      "class": "Utility",
+      "source": "import { memoize, chunk } from 'lodash-es';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof memoize === 'function');\n  const fn = memoize((x) => x * 2);\n  feature('memoize-works', fn(4) === 8);\n  feature('chunk-works', JSON.stringify(chunk([1,2,3,4], 2)) === '[[1,2],[3,4]]');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
     }
   ]
 }
