@@ -875,6 +875,16 @@
       "name": "ofetch",
       "class": "HTTP client",
       "source": "import { ofetch } from 'ofetch';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof ofetch === 'function');\n  feature('create', typeof ofetch.create === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "sql.js",
+      "class": "Database",
+      "source": "import initSqlJs from 'sql.js';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof initSqlJs === 'function');\n  const SQL = await initSqlJs();\n  const db = new SQL.Database();\n  db.run('CREATE TABLE t (x INTEGER)');\n  db.run('INSERT INTO t VALUES (42)');\n  const rows = db.exec('SELECT x FROM t');\n  feature('sqlite-roundtrip', rows[0] && rows[0].values[0][0] === 42);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "eventemitter3",
+      "class": "Utility",
+      "source": "import EventEmitter from 'eventemitter3';\ntry {\n  const ee = new EventEmitter();\n  let got = 0;\n  ee.on('x', (v) => { got = v; });\n  ee.emit('x', 7);\n  if (got !== 7) throw new Error('emit failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
     }
   ]
 }
