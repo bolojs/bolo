@@ -860,6 +860,31 @@
       "name": "jszip",
       "class": "Data",
       "source": "import JSZip from 'jszip';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof JSZip === 'function');\n  const zip = new JSZip();\n  zip.file('a.txt', 'hello');\n  const out = await zip.generateAsync({ type: 'uint8array' });\n  feature('zip-roundtrip', out.length > 50);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "tslib",
+      "class": "Infrastructure",
+      "source": "import { __spreadArray, __awaiter, __assign } from 'tslib';\ntry {\n  if (!(__spreadArray([1], [2], true).length === 2 && typeof __awaiter === 'function' && typeof __assign === 'function')) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "dequal",
+      "class": "Utility",
+      "source": "import { dequal } from 'dequal';\ntry {\n  if (!(dequal({a: [1, {b: 2}]}, {a: [1, {b: 2}]}) === true && dequal({a: 1}, {a: 2}) === false)) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "klona",
+      "class": "Utility",
+      "source": "import { klona } from 'klona';\ntry {\n  if (!((typeof klona === 'function') && klona({a: {b: 1}}).a.b === 1 && klona({a: {b: 1}}).a !== undefined)) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "merge2",
+      "class": "Utility",
+      "source": "import merge2 from 'merge2';\ntry {\n  if (!(typeof merge2 === 'function')) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "reflect-metadata",
+      "class": "Infrastructure",
+      "source": "import 'reflect-metadata';\ntry {\n  if (!(typeof Reflect !== 'undefined' && typeof Reflect.getMetadata === 'function' || typeof Reflect.defineMetadata === 'function')) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
     }
   ]
 }
