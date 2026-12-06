@@ -205,6 +205,7 @@ export const createModuleShim = (options: ModuleShimOptions) => {
   };
 
   const resolveBarePackageEntry = (specifier: string, from: string): string | undefined => {
+    const trace = (globalThis as { __resolveTrace?: string[] }).__resolveTrace;
     const isScoped = specifier.startsWith("@");
     const parts = specifier.split("/");
     const name = isScoped ? parts.slice(0, 2).join("/") : parts[0];
@@ -212,6 +213,7 @@ export const createModuleShim = (options: ModuleShimOptions) => {
     let dir = dirname(from);
     for (;;) {
       const pkgDir = joinPath(dir, "node_modules", name);
+      trace?.push(`probe:${pkgDir}:${vfs.hot.existsSync(pkgDir)}`);
       if (vfs.hot.existsSync(pkgDir)) {
         const pkgJsonPath = joinPath(pkgDir, "package.json");
         let pkgJson: { main?: string; exports?: ExportsEntry } = {};
@@ -229,6 +231,7 @@ export const createModuleShim = (options: ModuleShimOptions) => {
         if (pkgJson.exports !== undefined) {
           const subpathKey = subpath.length > 0 ? `./${subpath.join("/")}` : ".";
           const target = resolvePackageExports(pkgJson.exports, subpathKey);
+          trace?.push(`exports:${subpathKey}->${target}`);
           if (target === undefined || !target.startsWith("./")) return undefined;
           // Exports targets are exact files — no extension searching beyond
           // the target itself, but keep the directory-index fallback for
@@ -415,6 +418,8 @@ export const createModuleShim = (options: ModuleShimOptions) => {
       return json;
     }
     let source = vfs.hot.readFileSync(path, "utf8") as string;
+    const traceSink = (globalThis as { __compilePaths?: string[] }).__compilePaths;
+    if (traceSink) traceSink.push(path);
     if (looksLikeEsm(source)) {
       // Dynamic requires of packages whose resolved entry is ESM-shaped (the
       // napi-rs wasm glue class: `astro.wasi-browser.js` uses `import ... from`
@@ -427,6 +432,10 @@ export const createModuleShim = (options: ModuleShimOptions) => {
     const module = { id: path, filename: path, exports: {} as unknown, loaded: false };
     moduleCache.set(path, module);
     const require = createRequire(path);
+    // Node's Module API: every module object carries its own require bound to
+    // the module's path — package internals (notably @napi-rs/wasm-runtime's
+    // builtins probing) call module.require() directly.
+    (module as { require?: unknown }).require = require;
     const wrapperSource = Module.wrapper[0] + source + Module.wrapper[1];
     let fn: (
       exports: unknown,
@@ -554,6 +563,7 @@ export const createModuleShim = (options: ModuleShimOptions) => {
       );
     };
 
+    require.cache = moduleCache as unknown as Record<string, unknown>;
     require.resolve = Object.assign(
       (specifier: string): string => {
         const bare = stripNodePrefix(specifier);
