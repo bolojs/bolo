@@ -855,6 +855,26 @@
       "name": "tempy",
       "class": "Filesystem",
       "source": "import { temporaryDirectory } from 'tempy';\ntry {\n  if (!(typeof temporaryDirectory() === 'string')) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "@tanstack/react-query",
+      "class": "Data",
+      "source": "import { QueryClient } from '@tanstack/react-query';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof QueryClient === 'function');\n  const client = new QueryClient();\n  client.setQueryData(['k'], { v: 1 });\n  feature('cache-roundtrip', client.getQueryData(['k']).v === 1);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "swr",
+      "class": "Data",
+      "source": "import useSWR, { mutate } from 'swr';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof useSWR === 'function');\n  feature('mutate-exported', typeof mutate === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "react-router",
+      "class": "Routing",
+      "source": "import { createMemoryRouter, RouterProvider } from 'react-router';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof createMemoryRouter === 'function');\n  const router = createMemoryRouter([{ path: '/', element: null }]);\n  feature('router-creates', !!router);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "ofetch",
+      "class": "HTTP client",
+      "source": "import { ofetch } from 'ofetch';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof ofetch === 'function');\n  feature('create', typeof ofetch.create === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
     }
   ]
 }
