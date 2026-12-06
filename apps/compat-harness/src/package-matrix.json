@@ -907,6 +907,41 @@
       "class": "Process",
       "source": "import { execaSync } from 'execa';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof execaSync === 'function');\n  const r = execaSync('echo', ['hi']);\n  feature('sync-echo', r.stdout === 'hi');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }",
       "timeoutMs": 90000
+    },
+    {
+      "name": "strip-ansi",
+      "class": "Utility",
+      "source": "import stripAnsi from 'strip-ansi';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof stripAnsi === 'function');\n  feature('strips-codes', stripAnsi('\\x1B[31mred\\x1B[39m') === 'red');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "ansi-styles",
+      "class": "Utility",
+      "source": "import ansiStyles from 'ansi-styles';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', !!ansiStyles && typeof ansiStyles.red === 'object');\n  feature('open-close', ansiStyles.red.open.includes('[') && ansiStyles.red.close.includes('['));\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "underscore",
+      "class": "Utility",
+      "source": "import _ from 'underscore';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof _.map === 'function');\n  feature('map-works', JSON.stringify(_.map([1,2,3], (x) => x * 2)) === '[2,4,6]');\n  feature('debounce-exists', typeof _.debounce === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "supports-color",
+      "class": "Utility",
+      "source": "import supportsColor from 'supports-color';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', supportsColor !== undefined);\n  feature('shape', typeof supportsColor === 'object' || typeof supportsColor === 'boolean' || typeof supportsColor === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "wrap-ansi",
+      "class": "Utility",
+      "source": "import wrapAnsi from 'wrap-ansi';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof wrapAnsi === 'function');\n  const out = wrapAnsi('hello world foo bar', 5);\n  feature('wraps', out.split('\\n').length > 1);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "escodegen",
+      "class": "Toolchain",
+      "source": "import escodegen from 'escodegen';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof escodegen.generate === 'function');\n  const code = escodegen.generate({ type: 'Literal', value: 42, raw: '42' });\n  feature('generates', code === '42');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "estraverse",
+      "class": "Toolchain",
+      "source": "import estraverse from 'estraverse';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof estraverse.traverse === 'function');\n  let count = 0;\n  estraverse.traverse({ type: 'Program', body: [{ type: 'EmptyStatement' }] }, { enter: () => count++ });\n  feature('traverses', count === 2);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
     }
   ]
 }
