@@ -750,6 +750,21 @@
       "name": "valtio",
       "class": "State management",
       "source": "import { proxy, snapshot } from 'valtio';\ntry {\n  const state = proxy({ count: 0 });\n  state.count = 3;\n  if (snapshot(state).count !== 3) throw new Error('proxy update failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "rxjs",
+      "class": "Reactive",
+      "source": "import { of, map } from 'rxjs';\ntry {\n  let out = 0;\n  of(2).pipe(map((x) => x * 3)).subscribe((v) => { out = v; });\n  if (out !== 6) throw new Error('pipe failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "classnames",
+      "class": "Utility",
+      "source": "import classnames from 'classnames';\ntry {\n  if (classnames('a', { b: true, c: false }) !== 'a b') throw new Error('classnames failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "clsx",
+      "class": "Utility",
+      "source": "import { clsx } from 'clsx';\ntry {\n  if (clsx('a', { b: true }) !== 'a b') throw new Error('clsx failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
     }
   ]
 }
