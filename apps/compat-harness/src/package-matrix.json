@@ -790,6 +790,21 @@
       "name": "semver-regex",
       "class": "Utility",
       "source": "import semverRegex from 'semver-regex';\ntry {\n  if (!semverRegex().test('1.2.3')) throw new Error('match failed');\n  if (semverRegex().test('not-a-version')) throw new Error('non-match failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "micromatch",
+      "class": "Utility",
+      "source": "import micromatch from 'micromatch';\ntry {\n  if (!(micromatch(['a.js','b.txt'], '*.js').length === 1)) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "ignore",
+      "class": "Utility",
+      "source": "import ignore from 'ignore';\ntry {\n  if (!(ignore().add('*.log').ignores('error.log') === true)) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "neverthrow",
+      "class": "Utility",
+      "source": "import { ok, err } from 'neverthrow';\ntry {\n  if (!(ok(5).map((x) => x + 1)._unsafeUnwrap() === 6)) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
     }
   ]
 }
