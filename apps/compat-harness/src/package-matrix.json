@@ -825,6 +825,21 @@
       "name": "bcryptjs",
       "class": "Crypto",
       "source": "import bcrypt from 'bcryptjs';\ntry {\n  if (!(bcrypt.compareSync('pw', bcrypt.hashSync('pw', 4)) === true)) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "@babel/core",
+      "class": "Tooling",
+      "source": "import * as babel from '@babel/core';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof babel.transformSync === 'function');\n  const out = babel.transformSync('const x = () => 1;', { presets: [], babelrc: false, configFile: false });\n  feature('transforms', typeof out.code === 'string' && out.code.length > 0);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "terser",
+      "class": "Tooling",
+      "source": "import { minify } from 'terser';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof minify === 'function');\n  const out = await minify('function add(a, b) { return a + b; }');\n  feature('minifies', typeof out.code === 'string' && out.code.length < 45);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "mocha",
+      "class": "Testing",
+      "source": "import Mocha from 'mocha';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\nfeature('module-loads', typeof Mocha === 'function');\ntry {\n  const m = new Mocha();\n  feature('instantiates', !!m && typeof m.suite === 'object');\n} catch (e) {\n  feature('instantiates', false);\n  console.log('probe note:', String(e && e.message || e).slice(0, 120));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
     }
   ]
 }
