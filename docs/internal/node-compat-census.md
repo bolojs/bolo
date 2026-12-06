@@ -305,3 +305,28 @@ carry no file context from rolldown. Instrumentation evidence gathered:
 
 Lane remains B (deep): even past the parse wall, jest needs worker farms
 and node:vm. ROI decision: documented here; higher-value lanes first.
+
+## 2026-12-06: importer-aware export-condition ordering (#359/#360)
+
+The 2026-12-03 condition-priority fix ordered `import` before `require`
+unconditionally — correct for import edges, wrong for require() edges.
+Dual packages can differ in export SHAPE across branches, not just module
+system: `ws`'s import branch (`wrapper.mjs`) exports `WebSocketServer` but
+no `Server`; its require branch (`index.js`) assigns
+`WebSocket.Server = WebSocketServer`. engine.io's `require("ws").Server`
+therefore only resolves through the require branch — the unconditional
+import-first ordering handed CJS importers the wrong-shaped branch and
+`new this.opts.wsEngine()` threw "not a constructor", killing socket.io's
+Server construction end-to-end.
+
+Fix: `REQUIRE_CONDITIONS` ordering (require before import) applied when the
+resolution edge is require-kind — derived from rolldown's
+`options.kind === "require-call"` at the resolveId hook, and inherently
+true for the CJS-conversion resolution callback. Verified: socket.io passes
+in-container (server constructs, engine present, namespaces); winston,
+zod, fastify, ws, mocha, lodash-es, inquirer controls unchanged.
+
+Diagnostic note: the empty-selection trap (`--packages` filtering to zero
+entries) repeatedly masqueraded as a harness wedge for socket.io — it was
+never in the matrix. Any measurement yielding `packages: []` means the
+entry is absent, not that the harness wedged.
