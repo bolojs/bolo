@@ -1,9 +1,11 @@
 import { maxSatisfying, satisfies } from "semver";
+import type { PmFs } from "./fs-interface.js";
+import { toPmFs } from "./fs-interface.js";
 import type { VfsBus } from "@bolojs/fs";
 import type { ResolvedGraph, ResolvedGraphPackage } from "@bolojs/lockfile";
 
 export interface MaterializeOptions {
-  vfs: VfsBus;
+  vfs: PmFs | VfsBus;
   cwd: string;
   graph: ResolvedGraph;
   /** Fetch the tarball for `pkg` and extract it into `targetDir` (package.json lands at `targetDir/package.json`). */
@@ -19,10 +21,10 @@ const storeDirFor = (cwd: string, pkg: ResolvedGraphPackage): string =>
 const packageDirFor = (cwd: string, pkg: ResolvedGraphPackage): string =>
   `${storeDirFor(cwd, pkg)}/node_modules/${pkg.name}`;
 
-const ensureParentDir = (vfs: VfsBus, path: string): void => {
+const ensureParentDir = (vfs: PmFs, path: string): void => {
   const dir = path.substring(0, path.lastIndexOf("/"));
-  if (dir && !vfs.hot.existsSync(dir)) {
-    vfs.hot.mkdirSync(dir, { recursive: true });
+  if (dir && !vfs.existsSync(dir)) {
+    vfs.mkdirSync(dir, { recursive: true });
   }
 };
 
@@ -30,24 +32,24 @@ const ensureParentDir = (vfs: VfsBus, path: string): void => {
  * symlink target rather than acting on the link itself in memfs, so a stale
  * link survives `rmSync` and the next `symlinkSync` at the same path throws
  * EEXIST; `lstatSync` + `unlinkSync` operate on the link entry directly. */
-const removeExistingLink = (vfs: VfsBus, path: string): void => {
+const removeExistingLink = (vfs: PmFs, path: string): void => {
   try {
-    vfs.hot.lstatSync(path);
+    vfs.lstatSync(path);
   } catch {
     return;
   }
-  vfs.hot.unlinkSync(path);
+  vfs.unlinkSync(path);
 };
 
-const linkPackage = (vfs: VfsBus, linkPath: string, targetDir: string): void => {
+const linkPackage = (vfs: PmFs, linkPath: string, targetDir: string): void => {
   removeExistingLink(vfs, linkPath);
   ensureParentDir(vfs, linkPath);
-  vfs.hot.symlinkSync(targetDir, linkPath, "dir");
+  vfs.symlinkSync(targetDir, linkPath, "dir");
 };
 
 /** Link every bin script of `edges`' targets into `<nodeModulesDir>/.bin/`. */
 const linkBins = (
-  vfs: VfsBus,
+  vfs: PmFs,
   nodeModulesDir: string,
   edges: Record<string, string>,
   packages: Map<string, ResolvedGraphPackage>,
@@ -63,7 +65,7 @@ const linkBins = (
       const targetPath = `${nodeModulesDir}/${depName}/${binRelPath}`;
       ensureParentDir(vfs, linkPath);
       removeExistingLink(vfs, linkPath);
-      vfs.hot.symlinkSync(targetPath, linkPath, "file");
+      vfs.symlinkSync(targetPath, linkPath, "file");
       const execMode = execBits?.get(targetPath);
       if (execBits && execMode) {
         execBits.set(linkPath, execMode);
@@ -102,13 +104,14 @@ const findSatisfyingPeer = (
  * graph; an unsatisfied peer is a warning, not an error (pnpm-lite semantics).
  */
 export const materializeVirtualStore = async (options: MaterializeOptions): Promise<void> => {
-  const { vfs, cwd, graph, fetchAndExtract, onWarn } = options;
+  const { vfs: vfsInput, cwd, graph, fetchAndExtract, onWarn } = options;
+  const vfs = toPmFs(vfsInput);
   const warn = onWarn ?? (() => {});
   const materialized = new Set<string>();
 
   for (const [depKey, pkg] of graph.packages) {
     const targetDir = packageDirFor(cwd, pkg);
-    if (vfs.hot.existsSync(targetDir)) {
+    if (vfs.existsSync(targetDir)) {
       materialized.add(depKey);
       continue;
     }
@@ -182,9 +185,9 @@ export const materializeVirtualStore = async (options: MaterializeOptions): Prom
   for (const [depKey, pkg] of graph.packages) {
     if (!materialized.has(depKey)) continue;
     const linkPath = `${rootNodeModules}/${pkg.name}`;
-    if (vfs.hot.existsSync(linkPath)) continue;
+    if (vfs.existsSync(linkPath)) continue;
     try {
-      vfs.hot.lstatSync(linkPath);
+      vfs.lstatSync(linkPath);
       continue;
     } catch {
       // No link or package at this path — free to hoist.

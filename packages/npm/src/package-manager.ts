@@ -1,6 +1,7 @@
 import type { VfsBus } from "@bolojs/fs";
+import { toPmFs } from "./fs-interface.js";
+import type { PmFs } from "./fs-interface.js";
 import { getLogger } from "@bolojs/log/browser";
-import { createFsFromVolume } from "memfs";
 import { parse, resolveGraph } from "@bolojs/lockfile";
 import type { LockfileGraph, ResolvedGraph, ResolvedGraphPackage } from "@bolojs/lockfile";
 import { buildEsmShUrl } from "./esm-sh.js";
@@ -31,14 +32,14 @@ export type InstallStrategy = "lockfile-only" | "browser-native" | InstallStrate
 
 export interface InstallContext {
   lockfileGraph: LockfileGraph;
-  vfs: VfsBus;
+  vfs: PmFs;
   cwd: string;
   stdout: (chunk: string) => void;
   stderr: (chunk: string) => void;
 }
 
 export interface PackageManagerOptions {
-  vfs: VfsBus;
+  vfs: PmFs | VfsBus;
   cwd?: string;
   stdout?: (chunk: string) => void;
   stderr?: (chunk: string) => void;
@@ -104,11 +105,10 @@ const LOCKFILE_CANDIDATES = [
  * A custom function can also be provided as the strategy.
  */
 export class PackageManager {
-  private vfs: VfsBus;
+  private vfs: PmFs;
   private cwd: string;
   private stdout?: (chunk: string) => void;
   private stderr?: (chunk: string) => void;
-  private fs: ReturnType<typeof createFsFromVolume>;
   private installStrategy: InstallStrategy;
   private lastImportMapSpecifiers: string[] | null = null;
   // ponytail: sidecar exec-bit map; lift into VfsBus metadata when more than two consumers need it
@@ -121,11 +121,10 @@ export class PackageManager {
   private lifecycleQueue: QueuedLifecyclePackage[] = [];
 
   constructor(options: PackageManagerOptions) {
-    this.vfs = options.vfs;
+    this.vfs = toPmFs(options.vfs);
     this.cwd = options.cwd ?? DEFAULT_CWD;
     this.stdout = options.stdout;
     this.stderr = options.stderr;
-    this.fs = createFsFromVolume(this.vfs["vol"]) as ReturnType<typeof createFsFromVolume>;
     this.installStrategy = options.installStrategy ?? "browser-native";
     this.registryBase = options.registryBase;
     this.runScripts = options.runScripts;
@@ -322,7 +321,7 @@ export class PackageManager {
       get: async (name) => {
         const cachePath = `${this.cwd}/.npm-cache/${name}.json`;
         try {
-          const content = this.fs.readFileSync(cachePath, "utf8") as string;
+          const content = this.vfs.readFileSync(cachePath, "utf8") as string;
           const cached = JSON.parse(content);
           if (Date.now() - cached.timestamp < PACKUMENT_CACHE_TTL) {
             return cached.packument as NpmPackument;
@@ -335,10 +334,10 @@ export class PackageManager {
       set: async (name, packument) => {
         const cachePath = `${this.cwd}/.npm-cache/${name}.json`;
         const dir = cachePath.substring(0, cachePath.lastIndexOf("/"));
-        if (!this.vfs.hot.existsSync(dir)) {
-          this.vfs.hot.mkdirSync(dir, { recursive: true });
+        if (!this.vfs.existsSync(dir)) {
+          this.vfs.mkdirSync(dir, { recursive: true });
         }
-        this.fs.writeFileSync(cachePath, JSON.stringify({ timestamp: Date.now(), packument }));
+        this.vfs.writeFileSync(cachePath, JSON.stringify({ timestamp: Date.now(), packument }));
       },
     };
 
@@ -359,7 +358,7 @@ export class PackageManager {
     devDependencies: Record<string, string>;
   } | null {
     try {
-      const content = this.fs.readFileSync(`${this.cwd}/package.json`, "utf8") as string;
+      const content = this.vfs.readFileSync(`${this.cwd}/package.json`, "utf8") as string;
       const { data: pkg } = readPackageJsonWithMeta(content);
       return {
         name: pkg.name ?? "app",
@@ -376,7 +375,7 @@ export class PackageManager {
     const path = `${this.cwd}/package.json`;
     let content: string;
     try {
-      const existing = this.fs.readFileSync(path, "utf8") as string;
+      const existing = this.vfs.readFileSync(path, "utf8") as string;
       const { indent, trailingNewline } = readPackageJsonWithMeta(existing);
       content = writePackageJsonWithMeta(data, indent, trailingNewline);
     } catch {
@@ -412,11 +411,11 @@ export class PackageManager {
   private detectLockfile(): { content: string | Uint8Array; filename: string } | null {
     for (const name of LOCKFILE_CANDIDATES) {
       const path = `${this.cwd}/${name}`;
-      if (!this.vfs.hot.existsSync(path)) continue;
+      if (!this.vfs.existsSync(path)) continue;
       const isBinary = name.endsWith(".lockb");
       const content = isBinary
-        ? new Uint8Array(this.vfs.hot.readFileSync(path) as Uint8Array)
-        : (this.vfs.hot.readFileSync(path, "utf8") as string);
+        ? new Uint8Array(this.vfs.readFileSync(path) as Uint8Array)
+        : (this.vfs.readFileSync(path, "utf8") as string);
       return { content, filename: name };
     }
     return null;
@@ -440,19 +439,19 @@ export class PackageManager {
       }
     }
 
-    if (this.vfs.hot.existsSync(targetDir)) {
-      this.vfs.hot.rmSync(targetDir, { recursive: true });
+    if (this.vfs.existsSync(targetDir)) {
+      this.vfs.rmSync(targetDir, { recursive: true });
     }
-    this.vfs.hot.mkdirSync(targetDir, { recursive: true });
+    this.vfs.mkdirSync(targetDir, { recursive: true });
 
     await extractTarballStreaming(buffer, targetDir, this.vfs, this.execBits);
 
     try {
-      const pkgJsonContent = this.fs.readFileSync(`${targetDir}/package.json`, "utf8") as string;
+      const pkgJsonContent = this.vfs.readFileSync(`${targetDir}/package.json`, "utf8") as string;
       const { data: pkgJson } = readPackageJsonWithMeta(pkgJsonContent);
       const { scripts, hasBindingGyp } = collectLifecycleScripts(
         pkgJson.scripts,
-        this.vfs.hot.existsSync(`${targetDir}/binding.gyp`),
+        this.vfs.existsSync(`${targetDir}/binding.gyp`),
       );
       if (Object.keys(scripts).length > 0) {
         this.lifecycleQueue.push({
@@ -550,7 +549,7 @@ export class PackageManager {
   private getImportMapPackageSpecifiers(): string[] {
     try {
       const packageJsonPath = `${this.cwd}/package.json`;
-      const content = this.fs.readFileSync(packageJsonPath, "utf8") as string;
+      const content = this.vfs.readFileSync(packageJsonPath, "utf8") as string;
       const { data: pkg } = readPackageJsonWithMeta(content);
       const declared: Record<string, string> = { ...pkg.dependencies, ...pkg.devDependencies };
 
@@ -572,7 +571,7 @@ export class PackageManager {
   private readInstalledVersion(name: string): string | undefined {
     try {
       const packageJsonPath = `${this.cwd}/node_modules/${name}/package.json`;
-      const content = this.fs.readFileSync(packageJsonPath, "utf8") as string;
+      const content = this.vfs.readFileSync(packageJsonPath, "utf8") as string;
       return JSON.parse(content).version;
     } catch {
       return undefined;
@@ -628,7 +627,7 @@ const decompressGzip = async (compressed: Uint8Array): Promise<Uint8Array> => {
 const extractTarballStreaming = async (
   compressed: Uint8Array,
   targetDir: string,
-  vfs: VfsBus,
+  vfs: PmFs,
   execBits?: Map<string, number>,
 ): Promise<void> => {
   const stream = new ReadableStream({
@@ -699,27 +698,27 @@ const extractTarballStreaming = async (
 
     const targetPath = `${targetDir}/${relative}`;
     if (type === "5" || fullName.endsWith("/")) {
-      if (!vfs.hot.existsSync(targetPath)) {
-        vfs.hot.mkdirSync(targetPath, { recursive: true });
+      if (!vfs.existsSync(targetPath)) {
+        vfs.mkdirSync(targetPath, { recursive: true });
       }
     } else if (type === "2") {
       const linkParent = relative.substring(0, relative.lastIndexOf("/"));
       const linkTarget = linkParent ? `${linkParent}/${linkname}` : linkname;
-      if (typeof vfs.hot.symlinkSync === "function") {
+      if (typeof vfs.symlinkSync === "function") {
         ensureParentDir(vfs, targetPath);
-        vfs.hot.symlinkSync(linkTarget, targetPath, "file");
+        vfs.symlinkSync(linkTarget, targetPath, "file");
       }
     } else if (type === "1") {
       const sourceContent = hardLinkContent.get(linkname);
       if (sourceContent) {
         ensureParentDir(vfs, targetPath);
-        vfs.hot.writeFileSync(targetPath, sourceContent);
+        vfs.writeFileSync(targetPath, sourceContent);
         hardLinkContent.set(fullName, sourceContent);
         if (execBits && (mode & 0o111) !== 0) execBits.set(targetPath, mode & 0o111);
       }
     } else {
       ensureParentDir(vfs, targetPath);
-      vfs.hot.writeFileSync(targetPath, fileBytes);
+      vfs.writeFileSync(targetPath, fileBytes);
       hardLinkContent.set(fullName, fileBytes);
       if (execBits && (mode & 0o111) !== 0) execBits.set(targetPath, mode & 0o111);
     }
@@ -772,10 +771,10 @@ export const verifyIntegrity = async (
   return true;
 };
 
-const ensureParentDir = (vfs: VfsBus, path: string): void => {
+const ensureParentDir = (vfs: PmFs, path: string): void => {
   const dir = path.substring(0, path.lastIndexOf("/"));
-  if (dir && !vfs.hot.existsSync(dir)) {
-    vfs.hot.mkdirSync(dir, { recursive: true });
+  if (dir && !vfs.existsSync(dir)) {
+    vfs.mkdirSync(dir, { recursive: true });
   }
 };
 
@@ -797,9 +796,10 @@ function sanitizeEntryPath(rawPath: string): string | null {
 export const extractTarball = (
   buffer: Uint8Array,
   targetDir: string,
-  vfs: VfsBus,
+  vfsInput: PmFs | VfsBus,
   execBits?: Map<string, number>,
 ): void => {
+  const vfs = toPmFs(vfsInput);
   const hardLinkContent = new Map<string, Uint8Array>();
   let offset = 0;
   while (offset < buffer.length) {
@@ -835,15 +835,15 @@ export const extractTarball = (
     const content = buffer.slice(offset + 512, offset + 512 + size);
 
     if (type === "5" || fullName.endsWith("/")) {
-      if (!vfs.hot.existsSync(targetPath)) {
-        vfs.hot.mkdirSync(targetPath, { recursive: true });
+      if (!vfs.existsSync(targetPath)) {
+        vfs.mkdirSync(targetPath, { recursive: true });
       }
     } else if (type === "2") {
       const linkParent = relative.substring(0, relative.lastIndexOf("/"));
       const linkTarget = linkParent ? `${linkParent}/${linkname}` : linkname;
-      if (typeof vfs.hot.symlinkSync === "function") {
+      if (typeof vfs.symlinkSync === "function") {
         ensureParentDir(vfs, targetPath);
-        vfs.hot.symlinkSync(linkTarget, targetPath, "file");
+        vfs.symlinkSync(linkTarget, targetPath, "file");
       } else {
         // ponytail: VfsBus lacks a symlink method; in-tarball symlinks are skipped
       }
@@ -851,7 +851,7 @@ export const extractTarball = (
       const sourceContent = hardLinkContent.get(linkname);
       if (sourceContent) {
         ensureParentDir(vfs, targetPath);
-        vfs.hot.writeFileSync(targetPath, sourceContent);
+        vfs.writeFileSync(targetPath, sourceContent);
         hardLinkContent.set(fullName, sourceContent);
         if (execBits && (mode & 0o111) !== 0) {
           execBits.set(targetPath, mode & 0o111);
@@ -861,7 +861,7 @@ export const extractTarball = (
       }
     } else {
       ensureParentDir(vfs, targetPath);
-      vfs.hot.writeFileSync(targetPath, content);
+      vfs.writeFileSync(targetPath, content);
       hardLinkContent.set(fullName, content);
       if (execBits && (mode & 0o111) !== 0) {
         execBits.set(targetPath, mode & 0o111);
