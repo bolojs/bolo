@@ -840,6 +840,21 @@
       "name": "zod-to-json-schema",
       "class": "Agent",
       "source": "import { zodToJsonSchema } from 'zod-to-json-schema';\nimport { z } from 'zod';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof zodToJsonSchema === 'function');\n  const schema = zodToJsonSchema(z.object({ a: z.string() }));\n  feature('converts', schema.type === 'object' && !!schema.properties.a);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "find-up",
+      "class": "Filesystem",
+      "source": "import { findUp } from 'find-up';\ntry {\n  const r = await findUp('definitely-nonexistent-xyz-123.txt', { cwd: '/home/harness' });\n  if (!(r === undefined || r === null)) throw new Error('unexpected hit');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "cosmiconfig",
+      "class": "Filesystem",
+      "source": "import { cosmiconfigSync } from 'cosmiconfig';\ntry {\n  if (!(typeof cosmiconfigSync === 'function')) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "tempy",
+      "class": "Filesystem",
+      "source": "import { temporaryDirectory } from 'tempy';\ntry {\n  if (!(typeof temporaryDirectory() === 'string')) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
     }
   ]
 }
