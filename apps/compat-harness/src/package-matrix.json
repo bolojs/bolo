@@ -1043,6 +1043,11 @@
       "name": "immer",
       "class": "Utility",
       "source": "import { produce } from 'immer';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof produce === 'function');\n  const next = produce({ a: 1 }, (d) => { d.a = 2; });\n  feature('produces', next.a === 2);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "inquirer",
+      "class": "CLI",
+      "source": "import inquirer from 'inquirer';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof inquirer === 'object' || typeof inquirer === 'function');\n  const prompt = inquirer.prompt || (inquirer.default && inquirer.default.prompt);\n  feature('prompt-exists', typeof prompt === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
     }
   ]
 }

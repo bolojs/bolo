@@ -98,6 +98,79 @@ export const stripVTControlCharacters = (str: string): string =>
     "",
   );
 
+/**
+ * `util.styleText` — wraps text in the ANSI SGR sequences for the named
+ * formats. unenv stubs it as notImplemented, which kills CLI prompt
+ * packages (inquirer dies at import time). Covers Node's documented color,
+ * background-color and modifier names; unknown names throw the same
+ * TypeError shape Node raises for them.
+ */
+const STYLE_TEXT_CODES: Record<string, [number, number]> = {
+  reset: [0, 0],
+  bold: [1, 22],
+  dim: [2, 22],
+  italic: [3, 23],
+  underline: [4, 24],
+  blink: [5, 25],
+  inverse: [7, 27],
+  hidden: [8, 28],
+  strikethrough: [9, 29],
+  doubleunderline: [21, 24],
+  black: [30, 39],
+  red: [31, 39],
+  green: [32, 39],
+  yellow: [33, 39],
+  blue: [34, 39],
+  magenta: [35, 39],
+  cyan: [36, 39],
+  white: [37, 39],
+  gray: [90, 39],
+  grey: [90, 39],
+  brightred: [91, 39],
+  brightgreen: [92, 39],
+  brightyellow: [93, 39],
+  brightblue: [94, 39],
+  brightmagenta: [95, 39],
+  brightcyan: [96, 39],
+  brightwhite: [97, 39],
+  bgblack: [40, 49],
+  bgred: [41, 49],
+  bggreen: [42, 49],
+  bgyellow: [43, 49],
+  bgblue: [44, 49],
+  bgmagenta: [45, 49],
+  bgcyan: [46, 49],
+  bgwhite: [47, 49],
+  bggray: [100, 49],
+  bggrey: [100, 49],
+  bgbrightred: [101, 49],
+  bgbrightgreen: [102, 49],
+  bgbrightyellow: [103, 49],
+  bgbrightblue: [104, 49],
+  bgbrightmagenta: [105, 49],
+  bgbrightcyan: [106, 49],
+  bgbrightwhite: [107, 49],
+};
+
+export const styleText = (
+  format: string | string[],
+  text: string,
+): string => {
+  const formats = Array.isArray(format) ? format : [format];
+  const parts = formats.map((name) => {
+    const codes = STYLE_TEXT_CODES[String(name).toLowerCase()];
+    if (!codes) {
+      throw new TypeError(
+        `The argument 'format' must be one of ${Object.keys(STYLE_TEXT_CODES).join(", ")}. Received '${name}'`,
+      );
+    }
+    return codes;
+  });
+  const open = parts.map(([o]) => o).join(";");
+  const close = parts.map(([, c]) => c).reverse().join(";");
+  return `\x1B[${open}m${String(text)}\x1B[${close}m`;
+};
+
 const util = {
   ...unenvUtil,
   types: utilTypes,
@@ -109,6 +182,7 @@ const util = {
   promisify,
   getCallSites,
   stripVTControlCharacters,
+  styleText,
 };
 
 /**
