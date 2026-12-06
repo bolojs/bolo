@@ -1020,6 +1020,11 @@
       "timeoutMs": 120000
     },
     {
+      "name": "lodash-es",
+      "class": "Utility",
+      "source": "import { memoize, chunk } from 'lodash-es';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof memoize === 'function');\n  const fn = memoize((x) => x * 2);\n  feature('memoize-works', fn(4) === 8);\n  feature('chunk-works', JSON.stringify(chunk([1,2,3,4], 2)) === '[[1,2],[3,4]]');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
       "name": "react-dom",
       "class": "Framework",
       "source": "import { renderToString } from 'react-dom/server';\nimport React from 'react';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof renderToString === 'function');\n  const html = renderToString(React.createElement('h1', null, 'hi'));\n  feature('renders', html.includes('hi') && html.includes('h1'));\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
@@ -1043,6 +1048,41 @@
       "name": "immer",
       "class": "Utility",
       "source": "import { produce } from 'immer';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof produce === 'function');\n  const next = produce({ a: 1 }, (d) => { d.a = 2; });\n  feature('produces', next.a === 2);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "ansi-regex",
+      "class": "CLI",
+      "source": "const results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const ansiRegex = (await import('ansi-regex')).default;\n  feature('module-loads', typeof ansiRegex === 'function');\n  const re = ansiRegex();\n  feature('regex-works', re instanceof RegExp && re.test('\\u001b[31m'));\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "log-symbols",
+      "class": "CLI",
+      "source": "const results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const logSymbols = (await import('log-symbols')).default;\n  feature('module-loads', typeof logSymbols === 'object');\n  feature('has-symbols', typeof logSymbols.info === 'string' && typeof logSymbols.success === 'string');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "figures",
+      "class": "CLI",
+      "source": "const results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const figures = (await import('figures')).default;\n  feature('module-loads', typeof figures === 'object' || typeof figures === 'function');\n  const tick = figures.tick || (figures.default && figures.default.tick);\n  feature('has-tick', typeof tick === 'string');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "string-width",
+      "class": "CLI",
+      "source": "const results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const stringWidth = (await import('string-width')).default;\n  feature('module-loads', typeof stringWidth === 'function');\n  feature('measures', stringWidth('abc') === 3);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "ansi-escapes",
+      "class": "CLI",
+      "source": "const results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const ansiEscapes = (await import('ansi-escapes')).default;\n  feature('module-loads', typeof ansiEscapes === 'object');\n  feature('has-escapes', typeof ansiEscapes.cursorHide === 'string' && typeof ansiEscapes.clearScreen === 'string');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "cli-cursor",
+      "class": "CLI",
+      "source": "const results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const cliCursor = (await import('cli-cursor')).default;\n  feature('module-loads', typeof cliCursor === 'object');\n  feature('has-api', typeof cliCursor.show === 'function' && typeof cliCursor.hide === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "is-unicode-supported",
+      "class": "CLI",
+      "source": "const results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const isUnicodeSupported = (await import('is-unicode-supported')).default;\n  feature('module-loads', typeof isUnicodeSupported === 'function');\n  feature('returns-boolean', typeof isUnicodeSupported() === 'boolean');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
     },
     {
       "name": "inquirer",
