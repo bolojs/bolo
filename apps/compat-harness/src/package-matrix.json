@@ -1002,6 +1002,16 @@
       "name": "loose-envify",
       "class": "Utility",
       "source": "import looseEnvify from 'loose-envify';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof looseEnvify === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "etag",
+      "class": "Utility",
+      "source": "import { etag } from 'etag';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof etag === 'function');\n  const tag = etag('hello');\n  feature('generates', typeof tag === 'string' && tag.length > 0);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "content-type",
+      "class": "Utility",
+      "source": "import { parse } from 'content-type';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof parse === 'function');\n  const parsed = parse('text/html; charset=utf-8');\n  feature('parses', parsed.type === 'text/html' && parsed.parameters.charset === 'utf-8');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
     }
   ]
 }
