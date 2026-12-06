@@ -367,3 +367,13 @@ worker under real-toolchain load (many large converted modules resident at
 once) or the vite dev-server path — not CPU time. Next profiling step:
 measure heap across a large conversion run (performance.memory series in
 the bundling worker) rather than wall time.
+
+Heap first pass (same series extended to n=2000): time stays linear even at
+2000 modules (4727ms, ~2.2ms/module) — the time dimension is ruled out
+completely. Main-thread heap stays flat at 73MB regardless of scale, but
+that measurement is inconclusive by construction: production bundling runs
+in a dedicated worker (#242), so main-thread `performance.memory` cannot
+see conversion pressure. The honest next step is worker-side heap capture —
+the bundling worker reporting `usedJSHeapSize` post-bundle across a
+real-toolchain run (svelte/compiler scale). Until that measurement lands,
+the "memory wall" hypothesis is untested rather than confirmed.
