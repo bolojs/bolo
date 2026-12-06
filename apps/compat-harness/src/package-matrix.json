@@ -765,6 +765,21 @@
       "name": "clsx",
       "class": "Utility",
       "source": "import { clsx } from 'clsx';\ntry {\n  if (clsx('a', { b: true }) !== 'a b') throw new Error('clsx failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "immutable",
+      "class": "Data structures",
+      "source": "import { Map as IMap, List } from 'immutable';\ntry {\n  const m = IMap({ a: 1 }).set('b', 2);\n  if (m.get('b') !== 2) throw new Error('map failed');\n  if (List([1,2,3]).push(4).size !== 4) throw new Error('list failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "mobx",
+      "class": "State management",
+      "source": "import { makeAutoObservable } from 'mobx';\ntry {\n  class Store {\n    count = 0;\n    constructor() { makeAutoObservable(this); }\n    inc() { this.count++; }\n  }\n  const s = new Store();\n  s.inc();\n  if (s.count !== 1) throw new Error('observable failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "ramda",
+      "class": "Utility",
+      "source": "import { pipe, map, filter } from 'ramda';\ntry {\n  const f = pipe(map((x) => x * 2), filter((x) => x > 2));\n  const r = f([1, 2, 3]);\n  if (r.length !== 2 || r[0] !== 4) throw new Error('pipe failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
     }
   ]
 }
