@@ -957,6 +957,26 @@
       "name": "fastq",
       "class": "Utility",
       "source": "import fastq from 'fastq';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof fastq === 'function');\n  const results2 = [];\n  const q = fastq((task, cb) => { results2.push(task); cb(null); }, 1);\n  q.push(1);\n  q.push(2);\n  await new Promise((r) => q.drain ? (q.drain(), r()) : setTimeout(r, 500));\n  feature('processes', results2.length === 2);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "async",
+      "class": "Utility",
+      "source": "import async from 'async';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof async.map === 'function');\n  const r = await async.map([1,2,3], async (x) => x * 2);\n  feature('async-map', JSON.stringify(r) === '[2,4,6]');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "cliui",
+      "class": "Utility",
+      "source": "import cliui from 'cliui';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof cliui === 'function');\n  const ui = cliui({ width: 40 });\n  ui.div('hello');\n  feature('renders', ui.toString().includes('hello'));\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "minipass",
+      "class": "Streams",
+      "source": "import { Minipass } from 'minipass';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof Minipass === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "path-scurry",
+      "class": "Filesystem",
+      "source": "import { PathScurry } from 'path-scurry';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof PathScurry === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
     }
   ]
 }
