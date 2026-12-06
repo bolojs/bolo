@@ -942,6 +942,21 @@
       "name": "estraverse",
       "class": "Toolchain",
       "source": "import estraverse from 'estraverse';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof estraverse.traverse === 'function');\n  let count = 0;\n  estraverse.traverse({ type: 'Program', body: [{ type: 'EmptyStatement' }] }, { enter: () => count++ });\n  feature('traverses', count === 2);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "mime-types",
+      "class": "Utility",
+      "source": "import mime from 'mime-types';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mime.lookup === 'function');\n  feature('lookup', mime.lookup('file.json') === 'application/json');\n  feature('extension', mime.extension('text/html') === 'html');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "bytes",
+      "class": "Utility",
+      "source": "import bytes from 'bytes';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof bytes === 'function' || typeof bytes.format === 'function');\n  const fmt = typeof bytes === 'function' ? bytes(1024) : bytes.format(1024);\n  feature('formats', fmt === '1KB' || fmt === '1 KiB' || /1\\s*Ki?B/i.test(fmt));\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "fastq",
+      "class": "Utility",
+      "source": "import fastq from 'fastq';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof fastq === 'function');\n  const results2 = [];\n  const q = fastq((task, cb) => { results2.push(task); cb(null); }, 1);\n  q.push(1);\n  q.push(2);\n  await new Promise((r) => q.drain ? (q.drain(), r()) : setTimeout(r, 500));\n  feature('processes', results2.length === 2);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
     }
   ]
 }
