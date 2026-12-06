@@ -1184,6 +1184,16 @@
       "name": "reflect-metadata",
       "class": "Infrastructure",
       "source": "import 'reflect-metadata';\ntry {\n  if (!(typeof Reflect !== 'undefined' && typeof Reflect.getMetadata === 'function' || typeof Reflect.defineMetadata === 'function')) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "engine.io",
+      "class": "realtime",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const eng = await import('engine.io');\n  feature('module-loads', typeof eng === 'object');\n  feature('server-exported', typeof eng.Server === 'function');\n  const http = await import('node:http');\n  const srv = new eng.Server();\n  feature('constructs', !!srv);\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (!probeError && results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "ws-server-check",
+      "class": "realtime",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const ws = await import('ws');\n  feature('module-loads', typeof ws === 'object');\n  feature('server-is-constructor', typeof ws.Server === 'function' || typeof ws.WebSocketServer === 'function');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (!probeError && results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
     }
   ]
 }
