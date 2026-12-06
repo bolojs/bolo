@@ -63,11 +63,16 @@ describe("child_process Worker spawn", () => {
     const stdoutChunks: string[] = [];
     child.stdout.on("data", (chunk: Buffer) => stdoutChunks.push(chunk.toString()));
     fake.simulateMessage({ stream: "stdout", data: "hello" });
+    // Real push() machinery emits 'data' on the stream's flow tick, not
+    // synchronously — matching Node, where stream data is never delivered
+    // in the same synchronous block as the write.
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(stdoutChunks).toEqual(["hello"]);
 
     const stderrChunks: string[] = [];
     child.stderr.on("data", (chunk: Buffer) => stderrChunks.push(chunk.toString()));
     fake.simulateMessage({ stream: "stderr", data: "oops" });
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(stderrChunks).toEqual(["oops"]);
 
     child.stdin.write("input");
@@ -99,6 +104,7 @@ describe("child_process Worker spawn", () => {
       exitCode = code;
     });
     await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(registry.dispatch).toHaveBeenCalledWith("node", ["./script.js"]);
     expect(exitCode).toBe(0);
@@ -114,6 +120,7 @@ describe("child_process Worker spawn", () => {
     child.on("close", (code: number | null) => {
       exitCode = code;
     });
+    await new Promise((resolve) => setTimeout(resolve, 0));
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(createWorker).not.toHaveBeenCalled();
