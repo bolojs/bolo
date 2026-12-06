@@ -26,3 +26,6 @@ tests/e2e/reports/
 .playwright-cli/
 .logs/
 .playwright-browsers/
+
+# Merged site output (scripts/assemble-site.sh)
+/deploy/

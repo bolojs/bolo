@@ -40,14 +40,7 @@ jobs:
             --filter=@bolojs/site-docs
 
       - name: Assemble merged site
-        run: |
-          mkdir -p deploy
-          cp -r apps/site/landing/dist/* deploy/
-          mkdir -p deploy/compat && cp -r apps/site/compat/dist/* deploy/compat/
-          mkdir -p deploy/docs && cp -r apps/site/docs/dist/* deploy/docs/
-          cp apps/site/_headers deploy/_headers
-          cp apps/site/_redirects deploy/_redirects
-          rm -f deploy/compat/_headers deploy/docs/_headers
+        run: scripts/assemble-site.sh
 
       - name: Install wrangler
         run: npm install -g wrangler
