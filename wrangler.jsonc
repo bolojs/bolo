@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bolojs",
+  "compatibility_date": "2026-07-01",
+  // Assets only: no `main`, so no Worker script runs and requests never count against the daily invocation limit.
+  "assets": {
+    "directory": "./deploy",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}
