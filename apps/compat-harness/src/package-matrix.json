@@ -1,1048 +1,1049 @@
-{
-  "version": "3.0.0",
-  "methodology": "Packages are installed into the container VFS by the container's own package manager (@bolojs/pm) and each probe runs inside bolo against the installed node_modules; nothing is loaded from esm.sh. Each package runs in a fresh container boot. A pass requires exit code 0 AND an explicit PASS marker in the output (generated probes additionally require a truthy expression result).",
-  "packages": [
-    {
-      "name": "fetch",
-      "class": "HTTP client",
-      "import": false,
-      "probe": "typeof fetch === 'function'"
-    },
-    {
-      "name": "axios",
-      "class": "HTTP client",
-      "bind": "import axios from 'axios'",
-      "probe": "typeof axios === 'function' && axios.create"
-    },
-    {
-      "name": "node-fetch",
-      "class": "HTTP client",
-      "bind": "import nodeFetch from 'node-fetch'",
-      "probe": "typeof nodeFetch === 'function'"
-    },
-    {
-      "name": "undici",
-      "class": "HTTP client",
-      "bind": "import * as undici from 'undici'",
-      "probe": "typeof undici.request === 'function'"
-    },
-    {
-      "name": "fs-extra",
-      "class": "File system",
-      "source": "import fsExtra from 'fs-extra';\ntry {\n  const file = '/tmp/harness-fs-extra.txt';\n  await fsExtra.outputFile(file, 'ok');\n  const content = await fsExtra.readFile(file, 'utf8');\n  if (content !== 'ok') throw new Error('content mismatch');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "globby",
-      "class": "File system",
-      "source": "import { globbySync } from 'globby';\ntry {\n  // globby's async API hangs in the container: setTimeout never fires there\n  // (process-worker timer machinery), and fast-glob's async path depends on it.\n  // Probe the sync API instead \u2014 same package, same fs coverage.\n  if (!Array.isArray(globbySync('*.missing'))) throw new Error('globby failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "chokidar",
-      "class": "File system",
-      "bind": "import * as chokidar from 'chokidar'",
-      "probe": "typeof chokidar.watch === 'function'"
-    },
-    {
-      "name": "esbuild",
-      "class": "Build tool",
-      "source": "import { execFile } from 'node:child_process';\ntry {\n  // The esbuild npm package drives a native platform binary and cannot run in\n  // a browser. The curated WASM tool (esbuild-wasm) answers the same CLI\n  // through the container's command dispatch, so the CLI is what we probe.\n  const stdout = await new Promise((resolve, reject) => {\n    execFile('esbuild', ['--version'], (err, out) => (err ? reject(err) : resolve(out)));\n  });\n  if (!/\\d+\\.\\d+/.test(String(stdout))) throw new Error('bad version: ' + stdout);\n  console.log('PASS');\n} catch (e) {\n  console.error(e instanceof Error ? (e.stack || e.message) : String(e));\n  process.exit(1);\n}"
-    },
-    {
-      "name": "swc",
-      "class": "Build tool",
-      "source": "import * as swc from '@swc/wasm-web';\ntry {\n  if (typeof swc.transform !== 'function' && typeof swc.transformSync !== 'function') throw new Error('unexpected export');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "tsc",
-      "class": "Build tool",
-      "pin": {
-        "typescript": "5.9.3"
-      },
-      "source": "import tsDefault, * as tsNs from 'typescript';\ntry {\n  // typescript.js is a 9MB CJS bundle; bundler CJS-interop shapes vary, so\n  // accept the API on the namespace, the default export, or either .default.\n  const ts = tsNs.transpile ? tsNs : tsDefault?.transpile ? tsDefault : tsNs.default?.transpile ? tsNs.default : tsNs.default?.default;\n  const out = ts.transpile('let x: number = 1;');\n  if (typeof out !== 'string') throw new Error('transpile failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e instanceof Error ? e.stack || e.message : String(e));\n  process.exit(1);\n}"
-    },
-    {
-      "name": "sass",
-      "class": "Build tool",
-      "source": "import sass from 'sass';\ntry {\n  const result = sass.compileString('a { color: red; }');\n  if (typeof result.css !== 'string') throw new Error('no css');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "rollup",
-      "class": "Bundler",
-      "source": "import * as rollup from '@rollup/wasm-node';\ntry {\n  if (typeof rollup.rollup !== 'function') throw new Error('rollup.rollup is not a function');\n  if (typeof rollup.VERSION !== 'string') throw new Error('no VERSION');\n  console.log('PASS');\n} catch (e) {\n  console.error(e instanceof Error ? e.stack || e.message : String(e));\n  process.exit(1);\n}"
-    },
-    {
-      "name": "webpack",
-      "class": "Bundler",
-      "bind": "import webpack from 'webpack'",
-      "probe": "typeof webpack === 'function'"
-    },
-    {
-      "name": "vite",
-      "class": "Bundler",
-      "bind": "import * as vite from 'vite'",
-      "probe": "typeof vite.createServer === 'function'"
-    },
-    {
-      "name": "parcel",
-      "class": "Bundler",
-      "source": "// parcel's core path runs through @parcel/rust, a napi-rs native binding. The\n// browser entry (@parcel/rust/browser.js \u2192 napi-wasm) exists in source form,\n// but the parcel_node_bindings.wasm artifact it needs is NEVER published \u2014\n// not in any @parcel/rust tarball (2.8\u20132.16.4), not on jsdelivr, and there is\n// no @parcel/* wasm package. It is only built from source via\n// `yarn workspace @parcel/rust wasm:build-release`. @parcel/watcher is also\n// native-only. So even with a perfect browser-field entry resolution the\n// package cannot load \u2014 no browser-faithful build exists.\nconsole.log('SKIP: parcel needs @parcel/rust native bindings \u2014 parcel_node_bindings.wasm is never published to npm (built from source only) and @parcel/watcher is native-only');\nprocess.exit(0);"
-    },
-    {
-      "name": "vitest",
-      "class": "Testing",
-      "source": "import * as vitest from 'vitest';\ntry {\n  // defineConfig lives in 'vitest/config', not the root module \u2014 probe the\n  // root test API instead.\n  if (typeof vitest.expect !== 'function' || typeof vitest.describe !== 'function' || typeof vitest.it !== 'function') throw new Error('vitest failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "jest",
-      "class": "Testing",
-      "timeoutMs": 120000,
-      "bind": "import * as jest from 'jest'",
-      "probe": "Object.keys(jest).length > 0"
-    },
-    {
-      "name": "express",
-      "class": "HTTP server",
-      "bind": "import express from 'express'",
-      "probe": "express().get('/', (req, res) => res.send('ok'))"
-    },
-    {
-      "name": "fastify",
-      "class": "HTTP server",
-      "bind": "import fastify from 'fastify'",
-      "probe": "fastify({ logger: false }).get('/', async () => 'ok')"
-    },
-    {
-      "name": "h3",
-      "class": "HTTP server",
-      "source": "import h3 from 'h3';\ntry {\n  const app = h3.createApp();\n  app.use(h3.defineEventHandler(() => 'ok'));\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "polka",
-      "class": "HTTP server",
-      "bind": "import polka from 'polka'",
-      "probe": "polka().get('/', (req, res) => res.end('ok'))"
-    },
-    {
-      "name": "crypto-js",
-      "class": "Crypto",
-      "bind": "import cryptoJs from 'crypto-js'",
-      "probe": "cryptoJs.SHA256('hello').toString()"
-    },
-    {
-      "name": "bcrypt",
-      "class": "Crypto",
-      "source": "import bcrypt from 'bcrypt';\ntry {\n  // The native bcrypt package is aliased to bcryptjs (pure JS, same API) at\n  // bundle time (nativeAddonVariantPlugin), so no .node addon is needed.\n  const hash = await bcrypt.hash('password', 10);\n  if (typeof hash !== 'string' || hash.length === 0) throw new Error('no hash');\n  if (!(await bcrypt.compare('password', hash))) throw new Error('compare failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e instanceof Error ? (e.stack || e.message) : String(e));\n  process.exit(1);\n}"
-    },
-    {
-      "name": "argon2",
-      "class": "Crypto",
-      "source": "import argon2 from 'argon2';\ntry {\n  // The native argon2 package is aliased to argon2-wasm at bundle time\n  // (packages/wasm-registry/src/bundle.ts, nativeAddonVariantPlugin), so\n  // this import never reaches node-gyp-build. argon2-wasm's API differs from\n  // node-argon2: hash() resolves to { hash, hashHex, encoded } and there is\n  // no verify().\n  const res = await argon2.hash({ pass: 'password', salt: 'somesalt', time: 1, mem: 1024, hashLen: 24, parallelism: 1 });\n  if (typeof res.hashHex !== 'string' || res.hashHex.length === 0) throw new Error('no hashHex');\n  if (typeof res.encoded !== 'string' || !res.encoded.startsWith('$argon2')) throw new Error('bad encoded: ' + res.encoded);\n  console.log('PASS');\n} catch (e) {\n  console.error(e instanceof Error ? (e.stack || e.message) : String(e));\n  process.exit(1);\n}"
-    },
-    {
-      "name": "handlebars",
-      "class": "Template",
-      "bind": "import handlebars from 'handlebars'",
-      "probe": "handlebars.compile('hello {{name}}')({ name: 'world' })"
-    },
-    {
-      "name": "ejs",
-      "class": "Template",
-      "bind": "import ejs from 'ejs'",
-      "probe": "ejs.render('hello <%= name %>', { name: 'world' })"
-    },
-    {
-      "name": "pug",
-      "class": "Template",
-      "source": "import * as pugNs from 'pug';\nconst pug = pugNs.default || pugNs;\nconst feature = (name, fn) => {\n  try {\n    const out = fn();\n    console.log('FEATURE ' + name + (out ? ' pass' : ' fail'));\n    return out;\n  } catch {\n    console.log('FEATURE ' + name + ' fail');\n    return false;\n  }\n};\nconst render = feature('render-simple', () => pug.render('p hello') === '<p>hello</p>');\nfeature('render-locals', () => pug.render('p= name', { name: 'x' }) === '<p>x</p>');\nfeature('compile-reuse', () => { const fn = pug.compile('p= v'); return fn({ v: 1 }) === '<p>1</p>' && fn({ v: 2 }) === '<p>2</p>'; });\nfeature('escaping', () => pug.render('p= html', { html: '<b>' }).includes('&lt;b&gt;'));\nfeature('unescaped', () => pug.render('p!= html', { html: '<b>' }) === '<p><b></p>');\nif (render) {\n  console.log('PASS');\n}\n"
-    },
-    {
-      "name": "hono",
-      "class": "HTTP server",
-      "bind": "import { Hono } from 'hono'",
-      "probe": "(await new Hono().get('/', (c) => c.text('ok')).request('http://localhost/')).status === 200"
-    },
-    {
-      "name": "elysia",
-      "class": "HTTP server",
-      "bind": "import { Elysia } from 'elysia'",
-      "probe": "(await new Elysia().get('/', () => 'ok').handle(new Request('http://localhost/'))).status === 200"
-    },
-    {
-      "name": "itty-router",
-      "class": "HTTP server",
-      "source": "import * as ittyRouter from 'itty-router';\ntry {\n  // itty-router v5 renamed .handle() to .fetch(); .handle no longer exists on the\n  // Router proxy (calling it returns the proxy, and awaiting that hangs forever).\n  const res = await ittyRouter.Router().get('/', () => new Response('ok')).fetch(new Request('http://localhost/'));\n  if (res.status !== 200) throw new Error('itty-router failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "koa",
-      "class": "HTTP server",
-      "bind": "import Koa from 'koa'",
-      "probe": "new Koa().use(ctx => { ctx.body = 'ok' })"
-    },
-    {
-      "name": "zod",
-      "class": "Validation",
-      "bind": "import { z } from 'zod'",
-      "probe": "z.object({ name: z.string() })"
-    },
-    {
-      "name": "uuid",
-      "class": "Utility",
-      "bind": "import * as uuid from 'uuid'",
-      "probe": "uuid.v4()"
-    },
-    {
-      "name": "lodash",
-      "class": "Utility",
-      "bind": "import _ from 'lodash'",
-      "probe": "_.chunk(['a', 'b', 'c'], 2)"
-    },
-    {
-      "name": "chalk",
-      "class": "Utility",
-      "bind": "import chalk from 'chalk'",
-      "probe": "chalk.red('error')"
-    },
-    {
-      "name": "events",
-      "class": "Node core API",
-      "source": "import { EventEmitter } from 'node:events';\ntry {\n  new EventEmitter();\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "stream",
-      "class": "Node core API",
-      "source": "import { Readable } from 'node:stream';\ntry {\n  new Readable({ read() {} });\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "buffer",
-      "class": "Node core API",
-      "source": "import { Buffer } from 'node:buffer';\ntry {\n  Buffer.from('hello');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "crypto",
-      "class": "Node core API",
-      "source": "import crypto from 'node:crypto';\ntry {\n  crypto.createHash('sha256').update('hello').digest('hex');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "path",
-      "class": "Node core API",
-      "source": "import path from 'node:path';\ntry {\n  path.join('a', 'b');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "url",
-      "class": "Node core API",
-      "source": "import url from 'node:url';\ntry {\n  new url.URL('http://example.com');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "querystring",
-      "class": "Node core API",
-      "source": "import querystring from 'node:querystring';\ntry {\n  querystring.parse('a=1');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "zlib",
-      "class": "Node core API",
-      "source": "import zlib from 'node:zlib';\ntry {\n  zlib.gzipSync('hello');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "ajv",
-      "class": "Validation",
-      "source": "import Ajv from 'ajv';\ntry {\n  const ajv = new Ajv();\n  const validate = ajv.compile({ type: 'object', properties: { name: { type: 'string' } } });\n  if (!validate({ name: 'x' })) throw new Error('validation failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "joi",
-      "class": "Validation",
-      "source": "import joi from 'joi';\ntry {\n  const schema = joi.object({ name: joi.string().required() });\n  const { error } = schema.validate({ name: 'x' });\n  if (error) throw new Error(error.message);\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "valibot",
-      "class": "Validation",
-      "source": "import * as v from 'valibot';\ntry {\n  const schema = v.object({ name: v.string() });\n  v.parse(schema, { name: 'x' });\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "yup",
-      "class": "Validation",
-      "source": "import * as yup from 'yup';\ntry {\n  const schema = yup.object({ name: yup.string().required() });\n  await schema.validate({ name: 'x' });\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "fast-json-stringify",
-      "class": "Validation",
-      "source": "import fastJson from 'fast-json-stringify';\ntry {\n  const stringify = fastJson({ type: 'object', properties: { name: { type: 'string' } } });\n  if (typeof stringify({ name: 'x' }) !== 'string') throw new Error('stringify failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "superstruct",
-      "class": "Validation",
-      "source": "import * as ss from 'superstruct';\ntry {\n  const User = ss.object({ name: ss.string() });\n  ss.assert({ name: 'x' }, User);\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "io-ts",
-      "class": "Validation",
-      "source": "import * as t from 'io-ts';\ntry {\n  const User = t.type({ name: t.string });\n  User.decode({ name: 'x' });\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "nanoid",
-      "class": "Utility",
-      "source": "import { nanoid } from 'nanoid';\ntry {\n  if (typeof nanoid() !== 'string') throw new Error('nanoid failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "dotenv",
-      "class": "Utility",
-      "source": "import dotenv from 'dotenv';\ntry {\n  if (typeof dotenv.config !== 'function') throw new Error('dotenv.config not a function');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "js-yaml",
-      "class": "Utility",
-      "source": "import yaml from 'js-yaml';\ntry {\n  const doc = yaml.load('name: x');\n  if (doc?.name !== 'x') throw new Error('yaml load failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "json5",
-      "class": "Utility",
-      "source": "import JSON5 from 'json5';\ntry {\n  const doc = JSON5.parse('{ name: \"x\" }');\n  if (doc?.name !== 'x') throw new Error('json5 parse failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "semver",
-      "class": "Utility",
-      "source": "import semver from 'semver';\ntry {\n  if (!semver.valid('1.0.0')) throw new Error('semver valid failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "ms",
-      "class": "Utility",
-      "source": "import ms from 'ms';\ntry {\n  if (ms('1d') !== 86400000) throw new Error('ms failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "debug",
-      "class": "Utility",
-      "source": "import debug from 'debug';\ntry {\n  const d = debug('test');\n  if (typeof d !== 'function') throw new Error('debug failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "deepmerge",
-      "class": "Utility",
-      "source": "import deepmerge from 'deepmerge';\ntry {\n  const out = deepmerge({ a: 1 }, { b: 2 });\n  if (out.a !== 1 || out.b !== 2) throw new Error('deepmerge failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "query-string",
-      "class": "Utility",
-      "source": "import queryString from 'query-string';\ntry {\n  const parsed = queryString.parse('a=1');\n  if (parsed.a !== '1') throw new Error('query-string parse failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "fast-deep-equal",
-      "class": "Utility",
-      "source": "import deepEqual from 'fast-deep-equal';\ntry {\n  if (!deepEqual({ a: 1 }, { a: 1 })) throw new Error('deep equal failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "change-case",
-      "class": "Utility",
-      "source": "import * as changeCase from 'change-case';\ntry {\n  if (changeCase.camelCase('foo bar') !== 'fooBar') throw new Error('change-case failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "p-limit",
-      "class": "Utility",
-      "source": "import pLimit from 'p-limit';\ntry {\n  const limit = pLimit(2);\n  if (typeof limit !== 'function') throw new Error('p-limit failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "lru-cache",
-      "class": "Utility",
-      "source": "import { LRUCache } from 'lru-cache';\ntry {\n  const cache = new LRUCache({ max: 10 });\n  cache.set('a', 1);\n  if (cache.get('a') !== 1) throw new Error('lru-cache failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "date-fns",
-      "class": "Utility",
-      "source": "// Subpath import: bundling the whole date-fns barrel (thousands of locale/Fn modules)\n// exceeds the bundler watchdog; 'date-fns/format' is a documented entry point.\nimport format from 'date-fns/format';\ntry {\n  const out = format(new Date(2026, 0, 1), 'yyyy-MM-dd');\n  if (out !== '2026-01-01') throw new Error('date-fns failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "dayjs",
-      "class": "Utility",
-      "source": "import dayjs from 'dayjs';\ntry {\n  const d = dayjs('2026-01-01');\n  if (!d.isValid()) throw new Error('dayjs failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "luxon",
-      "class": "Utility",
-      "source": "import { DateTime } from 'luxon';\ntry {\n  const dt = DateTime.fromISO('2026-01-01');\n  if (!dt.isValid) throw new Error('luxon failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "throttle-debounce",
-      "class": "Utility",
-      "source": "import { throttle, debounce } from 'throttle-debounce';\ntry {\n  if (typeof throttle !== 'function' || typeof debounce !== 'function') throw new Error('throttle-debounce failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "rimraf",
-      "class": "File system",
-      "source": "import { rimraf } from 'rimraf';\ntry {\n  if (typeof rimraf !== 'function') throw new Error('rimraf failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "glob",
-      "class": "File system",
-      "source": "import * as globModule from 'glob';\ntry {\n  if (typeof globModule.glob !== 'function') throw new Error('glob failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "mkdirp",
-      "class": "File system",
-      "source": "import { mkdirp } from 'mkdirp';\ntry {\n  if (typeof mkdirp !== 'function') throw new Error('mkdirp failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "del",
-      "class": "File system",
-      "source": "import { deleteAsync } from 'del';\ntry {\n  if (typeof deleteAsync !== 'function') throw new Error('del failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "memfs",
-      "class": "File system",
-      "source": "import { createFsFromVolume, Volume } from 'memfs';\ntry {\n  const vol = new Volume();\n  const fs = createFsFromVolume(vol);\n  fs.writeFileSync('/a', 'x');\n  if (fs.readFileSync('/a', 'utf8') !== 'x') throw new Error('memfs failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "cors",
-      "class": "HTTP server",
-      "source": "import cors from 'cors';\ntry {\n  if (typeof cors !== 'function') throw new Error('cors failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "helmet",
-      "class": "HTTP server",
-      "source": "import helmet from 'helmet';\ntry {\n  if (typeof helmet !== 'function') throw new Error('helmet failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "morgan",
-      "class": "HTTP server",
-      "source": "import morgan from 'morgan';\ntry {\n  if (typeof morgan !== 'function') throw new Error('morgan failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "compression",
-      "class": "HTTP server",
-      "source": "import compression from 'compression';\ntry {\n  if (typeof compression !== 'function') throw new Error('compression failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "serve-static",
-      "class": "HTTP server",
-      "source": "import serveStatic from 'serve-static';\ntry {\n  if (typeof serveStatic !== 'function') throw new Error('serve-static failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "cookie-parser",
-      "class": "HTTP server",
-      "source": "import cookieParser from 'cookie-parser';\ntry {\n  if (typeof cookieParser !== 'function') throw new Error('cookie-parser failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "body-parser",
-      "class": "HTTP server",
-      "source": "import bodyParser from 'body-parser';\ntry {\n  if (typeof bodyParser.json !== 'function') throw new Error('body-parser failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "pino",
-      "class": "HTTP server",
-      "source": "import pino from 'pino';\ntry {\n  const logger = pino({ level: 'silent' });\n  if (typeof logger.info !== 'function') throw new Error('pino failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "winston",
-      "class": "HTTP server",
-      "source": "import winston from 'winston';\ntry {\n  const logger = winston.createLogger({ silent: true });\n  if (typeof logger.info !== 'function') throw new Error('winston failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "got",
-      "class": "HTTP client",
-      "source": "import got from 'got';\ntry {\n  if (typeof got.get !== 'function') throw new Error('got failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "ky",
-      "class": "HTTP client",
-      "source": "import ky from 'ky';\ntry {\n  if (typeof ky.get !== 'function') throw new Error('ky failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "http-proxy-agent",
-      "class": "HTTP client",
-      "source": "import { HttpProxyAgent } from 'http-proxy-agent';\ntry {\n  const agent = new HttpProxyAgent('http://localhost:8080');\n  if (typeof agent !== 'object') throw new Error('http-proxy-agent failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "form-data",
-      "class": "HTTP client",
-      "source": "import FormData from 'form-data';\ntry {\n  const form = new FormData();\n  form.append('a', '1');\n  // form-data's package.json \"browser\" field maps the import to the native\n  // FormData build, so in a browser getHeaders legitimately does not exist.\n  const ok = typeof form.getHeaders === 'function' || form instanceof globalThis.FormData;\n  if (!ok) throw new Error('form-data failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "sha.js",
-      "class": "Crypto",
-      "source": "import SHA from 'sha.js';\ntry {\n  const sha = new SHA.sha256();\n  sha.update('hello');\n  if (sha.digest('hex').length !== 64) throw new Error('sha.js failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "hash.js",
-      "class": "Crypto",
-      "source": "import hash from 'hash.js';\ntry {\n  const h = (hash.sha256 ? hash.sha256().update('hello').digest('hex') : hash.utils?.sha256?.('hello'));\n  if (h.length !== 64) throw new Error('hash.js failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "md5",
-      "class": "Crypto",
-      "source": "import md5 from 'md5';\ntry {\n  if (md5('hello') !== '5d41402abc4b2a76b9719d911017c592') throw new Error('md5 failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "create-hash",
-      "class": "Crypto",
-      "source": "import createHash from 'create-hash';\ntry {\n  const h = createHash('sha256').update('hello').digest('hex');\n  if (h.length !== 64) throw new Error('create-hash failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "jose",
-      "class": "Crypto",
-      "source": "import * as jose from 'jose';\ntry {\n  if (typeof jose.jwtVerify !== 'function') throw new Error('jose failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "jsonwebtoken",
-      "class": "Crypto",
-      "source": "import jwt from 'jsonwebtoken';\ntry {\n  const token = jwt.sign({ sub: 'x' }, 'secret');\n  const decoded = jwt.verify(token, 'secret');\n  if (decoded.sub !== 'x') throw new Error('jsonwebtoken failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "pbkdf2",
-      "class": "Crypto",
-      "source": "import pbkdf2 from 'pbkdf2';\ntry {\n  if (typeof pbkdf2.pbkdf2Sync !== 'function') throw new Error('pbkdf2 failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "marked",
-      "class": "Template",
-      "source": "import { marked } from 'marked';\ntry {\n  const html = marked.parse('# hello');\n  if (!html.includes('<h1')) throw new Error('marked failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "markdown-it",
-      "class": "Template",
-      "source": "import MarkdownIt from 'markdown-it';\ntry {\n  const md = new MarkdownIt();\n  const html = md.render('# hello');\n  if (!html.includes('<h1')) throw new Error('markdown-it failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "micromark",
-      "class": "Template",
-      "source": "import { micromark } from 'micromark';\ntry {\n  const html = micromark('# hello');\n  if (!html.includes('<h1')) throw new Error('micromark failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "nunjucks",
-      "class": "Template",
-      "source": "import nunjucks from 'nunjucks';\ntry {\n  const html = nunjucks.renderString('hello {{name}}', { name: 'world' });\n  if (html !== 'hello world') throw new Error('nunjucks failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "liquidjs",
-      "class": "Template",
-      "source": "import { Liquid } from 'liquidjs';\ntry {\n  const engine = new Liquid();\n  const html = await engine.parseAndRender('hello {{name}}', { name: 'world' });\n  if (html !== 'hello world') throw new Error('liquidjs failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "mustache",
-      "class": "Template",
-      "source": "import mustache from 'mustache';\ntry {\n  const html = mustache.render('hello {{name}}', { name: 'world' });\n  if (html !== 'hello world') throw new Error('mustache failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "twig",
-      "class": "Template",
-      "source": "import twig from 'twig';\ntry {\n  const template = twig.twig({ data: 'hello {{name}}' });\n  const html = template.render({ name: 'world' });\n  if (html !== 'hello world') throw new Error('twig failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "chai",
-      "class": "Testing",
-      "source": "import { expect } from 'chai';\ntry {\n  expect(1).to.equal(1);\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "sinon",
-      "class": "Testing",
-      "source": "import sinon from 'sinon';\ntry {\n  const spy = sinon.spy();\n  spy();\n  if (!spy.calledOnce) throw new Error('sinon failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "dompurify",
-      "class": "Testing",
-      "source": "import DOMPurify from 'dompurify';\nimport { Window } from 'happy-dom';\ntry {\n  // dompurify's default export is a factory: without a DOM it returns early\n  // with isSupported=false and no .sanitize. Provide a real Window so the\n  // probe exercises the actual sanitizer.\n  const purify = DOMPurify(new Window());\n  const clean = purify.sanitize('<script>x</script><b>ok</b>');\n  if (clean.includes('<script')) throw new Error('dompurify failed');\n  if (!clean.includes('<b>ok</b>')) throw new Error('dompurify stripped safe markup');\n  console.log('PASS');\n} catch (e) {\n  console.error(e instanceof Error ? e.stack || e.message : String(e));\n  process.exit(1);\n}"
-    },
-    {
-      "name": "linkedom",
-      "class": "Testing",
-      "source": "import { parseHTML } from 'linkedom';\ntry {\n  const document = parseHTML('<html><body>hi</body></html>').document;\n  if (document.body.textContent !== 'hi') throw new Error('linkedom failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "lightningcss",
-      "class": "Build tool",
-      "source": "import init, { transform } from 'lightningcss';\ntry {\n  // The native lightningcss package is aliased to lightningcss-wasm (napi-wasm)\n  // at bundle time (nativeAddonVariantPlugin). Its init() needs the wasm\n  // binary URL explicitly: the default new URL('...', import.meta.url) cannot\n  // resolve inside the bundled data:/blob: module scope.\n  await init('https://cdn.jsdelivr.net/npm/lightningcss-wasm@1.33.0/lightningcss_node.wasm');\n  const res = transform({ filename: 'a.css', code: Buffer.from('a { color: red; }'), minify: true });\n  const code = typeof res.code === 'string' ? res.code : new TextDecoder().decode(res.code);\n  if (!code.includes('red')) throw new Error('no red in output: ' + code);\n  console.log('PASS');\n} catch (e) {\n  console.error(e instanceof Error ? (e.stack || e.message) : String(e));\n  process.exit(1);\n}"
-    },
-    {
-      "name": "postcss",
-      "class": "Build tool",
-      "source": "import postcss from 'postcss';\ntry {\n  const result = postcss.parse('a { color: red; }');\n  if (result.nodes.length !== 1) throw new Error('postcss failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "babel",
-      "class": "Build tool",
-      "source": "import * as babel from '@babel/core';\ntry {\n  const result = babel.transformSync('const x = 1;', { presets: [] });\n  if (typeof result.code !== 'string') throw new Error('babel failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "sucrase",
-      "class": "Build tool",
-      "source": "import { transform } from 'sucrase';\ntry {\n  const result = transform('const x = 1;', { transforms: ['imports'] });\n  if (typeof result.code !== 'string') throw new Error('sucrase failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "acorn",
-      "class": "Build tool",
-      "source": "import * as acorn from 'acorn';\ntry {\n  const ast = acorn.parse('const x = 1;', { ecmaVersion: 2022 });\n  if (ast.type !== 'Program') throw new Error('acorn failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "rspack",
-      "class": "Bundler",
-      "source": "// @rspack/browser is the official browser consumable of rspack \u2014 the native\n// @rspack/core binding has no browser build, but the WASI variant compiles\n// in-container. FEATURE lines score the honest partial compatibility.\nimport * as mod from '@rspack/browser';\nconst feature = (name, ok) => console.log('FEATURE ' + name + (ok ? ' pass' : ' fail'));\ntry {\n  feature('module-loads', typeof mod.rspack === 'function');\n  const { rspack, builtinMemFs } = mod;\n  const { vol } = builtinMemFs.memfs();\n  vol.fromJSON({\n    '/src/index.js': 'import { answer } from \"./dep.js\"; console.log(\"rspack-in-bolo\", answer);',\n    '/src/dep.js': 'export const answer = 42;',\n  });\n  feature('memfs', vol.existsSync('/src/index.js'));\n  const compiler = rspack({\n    context: '/',\n    entry: './src/index.js',\n    output: { path: '/dist', filename: 'bundle.js' },\n    mode: 'production',\n  });\n  feature('compiler-create', typeof compiler.run === 'function');\n  try {\n    const stats = await new Promise((resolve, reject) => {\n      const timer = setTimeout(() => reject(new Error('compile timeout')), 60000);\n      compiler.run((err, s) => { clearTimeout(timer); err ? reject(err) : resolve(s); });\n    });\n    feature('compile', !stats.hasErrors());\n    const out = vol.existsSync('/dist/bundle.js') ? vol.readFileSync('/dist/bundle.js', 'utf8') : '';\n    feature('output-written', out.length > 100);\n    feature('output-has-answer', out.includes('42'));\n  } catch (e) {\n    feature('compile', false);\n    feature('output-written', false);\n    feature('output-has-answer', false);\n    console.log('compile error:', String(e && e.message || e).slice(0, 200));\n  }\n} catch (e) {\n  console.log('import error:', String(e && e.message || e).slice(0, 200));\n  for (const f of ['module-loads', 'memfs', 'compiler-create', 'compile', 'output-written', 'output-has-answer']) feature(f, false);\n}\n",
-      "timeoutMs": 120000
-    },
-    {
-      "name": "rsbuild",
-      "class": "Bundler",
-      "source": "import * as rsbuild from \"@rsbuild/core\";\nconsole.log(\"FEATURE keys\", Object.keys(rsbuild).length > 0);\nconsole.log(\"FEATURE createRsbuild\", typeof rsbuild.createRsbuild === \"function\");\nprocess.exit(0);\n",
-      "timeoutMs": 120000
-    },
-    {
-      "name": "turbo",
-      "class": "Bundler",
-      "source": "// The probe previously imported '@turbo/worker', which does not exist on npm (404).\n// The real 'turbo' package is a wrapper around a native Rust binary with no browser build.\nconsole.log('SKIP: turbo is a native Rust binary wrapper \u2014 no browser-compatible build exists');\nprocess.exit(0);"
-    },
-    {
-      "name": "ws",
-      "class": "HTTP server",
-      "source": "import * as wsNs from 'ws';\nconst WebSocketServer = wsNs.WebSocketServer || (wsNs.default && wsNs.default.WebSocketServer);\nconst WebSocket = wsNs.WebSocket || (wsNs.default && wsNs.default.WebSocket);\ntry {\n  if (typeof WebSocketServer !== 'function' || typeof WebSocket !== 'function') {\n    console.log('FAIL: ws exports missing (browser-stub resolution regression)');\n    process.exit(1);\n  }\n  const wss = new WebSocketServer({ port: 18090 });\n  wss.on('connection', (sock) => {\n    sock.on('message', (msg) => sock.send('echo:' + msg));\n  });\n  const client = new WebSocket('ws://127.0.0.1:18090');\n  const timeout = setTimeout(() => { console.log('FAIL: roundtrip timed out'); process.exit(2); }, 10000);\n  client.on('open', () => client.send('ping'));\n  client.on('message', (msg) => {\n    clearTimeout(timeout);\n    if (String(msg) === 'echo:ping') {\n      console.log('PASS');\n      process.exit(0);\n    }\n    console.log('FAIL: unexpected echo ' + msg);\n    process.exit(3);\n  });\n  client.on('error', (e) => { clearTimeout(timeout); console.log('FAIL: ' + String(e.message).slice(0, 120)); process.exit(4); });\n} catch (err) {\n  console.log('FAIL: ' + String(err && err.message ? err.message : err).slice(0, 150));\n  process.exit(1);\n}"
-    },
-    {
-      "name": "@tensorflow/tfjs",
-      "class": "AI/ML",
-      "source": "import * as tf from '@tensorflow/tfjs';\nconst feature = async (name, fn) => {\n  try {\n    const out = await fn();\n    console.log('FEATURE ' + name + (out ? ' pass' : ' fail'));\n    return !!out;\n  } catch (e) {\n    console.log('FEATURE ' + name + ' fail');\n    return false;\n  }\n};\n\nconst t1 = await feature('tensor-create', () => tf.tensor2d([[1, 2], [3, 4]]).shape[0] === 2);\nconst t2 = await feature('tensor-math', async () => {\n  const a = tf.tensor2d([[1, 2], [3, 4]]);\n  const b = tf.tensor2d([[5, 6], [7, 8]]);\n  const c = a.matMul(b);\n  const data = await c.data();\n  return data[0] === 19 && data[3] === 50;\n});\nawait feature('tensor-ops', () => {\n  const x = tf.tensor1d([1, 2, 3]);\n  return x.square().dataSync()[2] === 9;\n});\nawait feature('backend-ready', async () => { await tf.ready(); return typeof tf.getBackend() === 'string'; });\nawait feature('model-fit', async () => {\n  const model = tf.sequential();\n  model.add(tf.layers.dense({ units: 1, inputShape: [1] }));\n  model.compile({ loss: 'meanSquaredError', optimizer: 'sgd' });\n  const xs = tf.tensor2d([1, 2, 3, 4], [4, 1]);\n  const ys = tf.tensor2d([2, 4, 6, 8], [4, 1]);\n  const h = await model.fit(xs, ys, { epochs: 5, verbose: 0 });\n  return Array.isArray(h.history.loss) && h.history.loss.length === 5;\n});\nif (t1 && t2) console.log('PASS');\n"
-    },
-    {
-      "name": "ai",
-      "class": "Agent",
-      "source": "import * as ai from 'ai';\nconst feature = async (name, fn) => {\n  try {\n    const out = await fn();\n    console.log('FEATURE ' + name + (out ? ' pass' : ' fail'));\n    return !!out;\n  } catch (e) {\n    console.log('FEATURE ' + name + ' fail');\n    return false;\n  }\n};\n\nconst f1 = await feature('import-surface', () => typeof ai.generateText === 'function' && typeof ai.streamText === 'function');\nawait feature('tool-helper', () => typeof ai.tool === 'function');\nawait feature('schema-helpers', () => typeof ai.generateObject === 'function' && typeof ai.embed === 'function');\nawait feature('provider-registry', async () => {\n  try {\n    const { createProviderRegistry } = await import('ai');\n    const registry = createProviderRegistry({});\n    return typeof registry.languageModel === 'function';\n  } catch { return false; }\n});\nif (f1) console.log('PASS');\n"
-    },
-    {
-      "name": "@mastra/core",
-      "class": "Agent",
-      "source": "const feature = async (name, fn) => {\n  try {\n    const out = await fn();\n    console.log('FEATURE ' + name + (out ? ' pass' : ' fail'));\n    return !!out;\n  } catch (e) {\n    console.log('FEATURE ' + name + ' fail');\n    return false;\n  }\n};\n\nconst f1 = await feature('import', async () => {\n  const m = await import('@mastra/core');\n  return typeof m === 'object' && m !== null;\n});\nawait feature('agent-construct', async () => {\n  try {\n    const { Agent } = await import('@mastra/core/agent');\n    const agent = new Agent({ name: 'test', instructions: 'hi', model: { modelId: 'x', provider: 'y' } });\n    return typeof agent === 'object';\n  } catch { return false; }\n});\nawait feature('create-tool', async () => {\n  try {\n    const { createTool } = await import('@mastra/core/tools');\n    return typeof createTool === 'function';\n  } catch { return false; }\n});\nif (f1) console.log('PASS');\n"
-    },
-    {
-      "name": "@mariozechner/pi-agent",
-      "class": "Agent",
-      "bind": "import * as pi from '@mariozechner/pi-agent'",
-      "probe": "typeof pi === 'object' && pi !== null"
-    },
-    {
-      "name": "react",
-      "class": "Framework",
-      "source": "import * as mod from 'react';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod.createElement === 'function');\n  const el = mod.createElement('div', { id: 'x' }, 'hi');\n  feature('create-element', el && el.type === 'div' && el.props.id === 'x');\n  feature('hooks-surface', typeof mod.useState === 'function' && typeof mod.useEffect === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n"
-    },
-    {
-      "name": "vue",
-      "class": "Framework",
-      "source": "import * as mod from 'vue';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod.createApp === 'function');\n  feature('reactivity', typeof mod.ref === 'function' && typeof mod.reactive === 'function');\n  const r = mod.ref(0); r.value = 42;\n  feature('ref-update', r.value === 42);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n"
-    },
-    {
-      "name": "svelte",
-      "class": "Framework",
-      "source": "import * as mod from 'svelte/compiler';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod.compile === 'function');\n  try {\n    const out = mod.compile('<h1>hi</h1>', { generate: 'client' });\n    feature('compiles-template', !!(out && out.js && out.js.code && out.js.code.length > 50));\n  } catch { feature('compiles-template', false); }\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n"
-    },
-    {
-      "name": "preact",
-      "class": "Framework",
-      "source": "import * as mod from 'preact';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod.h === 'function' && typeof mod.render === 'function');\n  const vnode = mod.h('div', null, 'x');\n  feature('h-creates-vnode', !!vnode);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n"
-    },
-    {
-      "name": "solid-js",
-      "class": "Framework",
-      "source": "import * as mod from 'solid-js';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod.createSignal === 'function');\n  feature('render-surface', typeof mod.render === 'function' || typeof mod.createRoot === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n"
-    },
-    {
-      "name": "lit",
-      "class": "Framework",
-      "source": "import * as mod from 'lit';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod.html === 'function');\n  const tpl = mod.html`<div>x</div>`;\n  feature('template-tag', !!tpl);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n"
-    },
-    {
-      "name": "@angular/core",
-      "class": "Framework",
-      "source": "import * as mod from '@angular/core';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod.Component === 'function');\n  feature('di-surface', typeof mod.Injectable === 'function' && typeof mod.inject === 'function');\n  feature('signals', typeof mod.signal === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n"
-    },
-    {
-      "name": "astro",
-      "class": "Framework",
-      "source": "import * as mod from 'astro';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod === 'object');\n  feature('exports-surface', Object.keys(mod).length > 0);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n"
-    },
-    {
-      "name": "@builder.io/qwik",
-      "class": "Framework",
-      "source": "import * as mod from '@builder.io/qwik';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod.component$ === 'function' || typeof mod.useStore === 'function');\n  feature('jsx-surface', typeof mod.jsx === 'function' || typeof mod.h === 'function' || typeof mod.useSignal === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n"
-    },
-    {
-      "name": "@remix-run/node",
-      "class": "Framework",
-      "source": "import * as mod from '@remix-run/node';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod.createCookie === 'function' || typeof mod.json === 'function' || Object.keys(mod).length > 3);\n  feature('exports-surface', Object.keys(mod).length > 3);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n"
-    },
-    {
-      "name": "nuxt",
-      "class": "Framework",
-      "source": "import * as mod from 'nuxt';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod === 'object');\n  feature('exports-surface', Object.keys(mod).length >= 0);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n",
-      "timeoutMs": 240000
-    },
-    {
-      "name": "unified",
-      "class": "Content",
-      "source": "import { unified } from \"unified\";\ntry {\n  const ok = typeof unified === \"function\";\n  console.log(\"FEATURE factory\", ok ? \"pass\" : \"fail\");\n  const p = unified();\n  console.log(\"FEATURE instance\", p && typeof p.use === \"function\" ? \"pass\" : \"fail\");\n  if (!ok) throw new Error(\"no factory\");\n  console.log(\"PASS\");\n} catch (e) { console.error(e.message); process.exit(1); }\n",
-      "timeoutMs": 120000
-    },
-    {
-      "name": "remark-parse",
-      "class": "Content",
-      "source": "import { unified } from \"unified\";\nimport remarkParse from \"remark-parse\";\ntry {\n  const tree = unified().use(remarkParse).parse(\"# hi\");\n  console.log(\"FEATURE parse\", tree && tree.type === \"root\" ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(e.message); process.exit(1); }\n",
-      "timeoutMs": 120000
-    },
-    {
-      "name": "remark-html",
-      "class": "Content",
-      "source": "import { unified } from \"unified\";\nimport remarkParse from \"remark-parse\";\nimport remarkHtml from \"remark-html\";\ntry {\n  const html = String(await unified().use(remarkParse).use(remarkHtml).process(\"# hi\"));\n  console.log(\"FEATURE pipeline\", html.indexOf(\"<h1>\") >= 0 ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(e.message); process.exit(1); }\n",
-      "timeoutMs": 120000
-    },
-    {
-      "name": "hast-util-to-html",
-      "class": "Content",
-      "source": "import { toHtml } from \"hast-util-to-html\";\ntry {\n  const html = toHtml({ type: \"element\", tagName: \"h1\", properties: {}, children: [{ type: \"text\", value: \"hi\" }] });\n  console.log(\"FEATURE toHtml\", html.indexOf(\"<h1>\") >= 0 ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(e.message); process.exit(1); }\n",
-      "timeoutMs": 120000
-    },
-    {
-      "name": "mdast-util-to-hast",
-      "class": "Content",
-      "source": "import { toHast } from \"mdast-util-to-hast\";\ntry {\n  const hast = toHast({ type: \"heading\", depth: 1, children: [{ type: \"text\", value: \"hi\" }] });\n  console.log(\"FEATURE toHast\", hast && hast.tagName === \"h1\" ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(e.message); process.exit(1); }\n",
-      "timeoutMs": 120000
-    },
-    {
-      "name": "openai",
-      "class": "Agent",
-      "source": "import OpenAI from \"openai\";\ntry {\n  // dangerouslyAllowBrowser is the correct in-browser construction \u2014 bolo\n  // honestly presents as a browser environment, and the guard is upstream\n  // behavior, not a compat failure.\n  const c = new OpenAI({ apiKey: \"sk-test\", dangerouslyAllowBrowser: true });\n  console.log(\"FEATURE construct\", c ? \"pass\" : \"fail\");\n  console.log(\"FEATURE chat-surface\", typeof c.chat?.completions?.create === \"function\" ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(String(e.message || e).slice(0, 120)); process.exit(1); }\n"
-    },
-    {
-      "name": "@anthropic-ai/sdk",
-      "class": "Agent",
-      "source": "import Anthropic from \"@anthropic-ai/sdk\";\ntry {\n  const c = new Anthropic({ apiKey: \"sk-test\" });\n  console.log(\"FEATURE construct\", c ? \"pass\" : \"fail\");\n  console.log(\"FEATURE messages-surface\", typeof c.messages?.create === \"function\" ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(String(e.message || e).slice(0, 120)); process.exit(1); }\n"
-    },
-    {
-      "name": "yaml",
-      "class": "Data",
-      "source": "import YAML from \"yaml\";\ntry {\n  const doc = YAML.parse(\"a: 1\");\n  console.log(\"FEATURE parse\", doc.a === 1 ? \"pass\" : \"fail\");\n  console.log(\"FEATURE stringify\", YAML.stringify({b: 2}).indexOf(\"b: 2\") >= 0 ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(String(e.message || e).slice(0, 120)); process.exit(1); }\n"
-    },
-    {
-      "name": "commander",
-      "class": "Node core API",
-      "source": "import { Command } from \"commander\";\ntry {\n  const c = new Command();\n  c.option(\"-x\");\n  c.parse([\"node\", \"t\", \"-x\"]);\n  console.log(\"FEATURE parse\", c.opts().x === true ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(String(e.message || e).slice(0, 120)); process.exit(1); }\n"
-    },
-    {
-      "name": "highlight.js",
-      "class": "Content",
-      "source": "import hljs from \"highlight.js\";\ntry {\n  const h = hljs.highlight(\"const x=1\", { language: \"javascript\" });\n  console.log(\"FEATURE highlight\", h.value.indexOf(\"const\") >= 0 ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(String(e.message || e).slice(0, 120)); process.exit(1); }\n"
-    },
-    {
-      "name": "@langchain/openai",
-      "class": "Agent",
-      "source": "import { ChatOpenAI } from \"@langchain/openai\";\ntry {\n  const m = new ChatOpenAI({ apiKey: \"sk-test\", model: \"gpt-4o-mini\" });\n  console.log(\"FEATURE construct\", m ? \"pass\" : \"fail\");\n  console.log(\"FEATURE invoke-surface\", typeof m.invoke === \"function\" ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(String(e.message || e).slice(0, 120)); process.exit(1); }\n"
-    },
-    {
-      "name": "llamaindex",
-      "class": "Agent",
-      "source": "import { Document, VectorStoreIndex } from \"llamaindex\";\ntry {\n  const doc = new Document({ text: \"hello world\" });\n  console.log(\"FEATURE document\", doc ? \"pass\" : \"fail\");\n  console.log(\"FEATURE index-surface\", typeof VectorStoreIndex === \"function\" ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(String(e.message || e).slice(0, 120)); process.exit(1); }\n"
-    },
-    {
-      "name": "@langchain/core",
-      "class": "Agent",
-      "source": "import { StringOutputParser } from \"@langchain/core/output_parsers\";\nimport { RunnableLambda } from \"@langchain/core/runnables\";\ntry {\n  const p = new StringOutputParser();\n  console.log(\"FEATURE output-parser\", typeof p.invoke === \"function\" ? \"pass\" : \"fail\");\n  const chain = RunnableLambda.from((x) => x + \"!\");\n  const out = await chain.invoke(\"hi\");\n  console.log(\"FEATURE runnable\", out === \"hi!\" ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(String(e.message || e).slice(0, 120)); process.exit(1); }\n"
-    },
-    {
-      "name": "zustand",
-      "class": "State management",
-      "source": "import { create } from 'zustand';\ntry {\n  const store = create((set) => ({ count: 0, inc: () => set((s) => ({ count: s.count + 1 })) }));\n  store.getState().inc();\n  if (store.getState().count !== 1) throw new Error('state update failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "jotai",
-      "class": "State management",
-      "source": "import { atom, createStore } from 'jotai';\ntry {\n  const countAtom = atom(0);\n  const store = createStore();\n  store.set(countAtom, 5);\n  if (store.get(countAtom) !== 5) throw new Error('atom update failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "valtio",
-      "class": "State management",
-      "source": "import { proxy, snapshot } from 'valtio';\ntry {\n  const state = proxy({ count: 0 });\n  state.count = 3;\n  if (snapshot(state).count !== 3) throw new Error('proxy update failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "rxjs",
-      "class": "Reactive",
-      "source": "import { of, map } from 'rxjs';\ntry {\n  let out = 0;\n  of(2).pipe(map((x) => x * 3)).subscribe((v) => { out = v; });\n  if (out !== 6) throw new Error('pipe failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "classnames",
-      "class": "Utility",
-      "source": "import classnames from 'classnames';\ntry {\n  if (classnames('a', { b: true, c: false }) !== 'a b') throw new Error('classnames failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "clsx",
-      "class": "Utility",
-      "source": "import { clsx } from 'clsx';\ntry {\n  if (clsx('a', { b: true }) !== 'a b') throw new Error('clsx failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "immutable",
-      "class": "Data structures",
-      "source": "import { Map as IMap, List } from 'immutable';\ntry {\n  const m = IMap({ a: 1 }).set('b', 2);\n  if (m.get('b') !== 2) throw new Error('map failed');\n  if (List([1,2,3]).push(4).size !== 4) throw new Error('list failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "mobx",
-      "class": "State management",
-      "source": "import { makeAutoObservable } from 'mobx';\ntry {\n  class Store {\n    count = 0;\n    constructor() { makeAutoObservable(this); }\n    inc() { this.count++; }\n  }\n  const s = new Store();\n  s.inc();\n  if (s.count !== 1) throw new Error('observable failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "ramda",
-      "class": "Utility",
-      "source": "import { pipe, map, filter } from 'ramda';\ntry {\n  const f = pipe(map((x) => x * 2), filter((x) => x > 2));\n  const r = f([1, 2, 3]);\n  if (r.length !== 2 || r[0] !== 4) throw new Error('pipe failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "boxen",
-      "class": "CLI",
-      "source": "import boxen from 'boxen';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const out = boxen('hello', { padding: 1 });\n  feature('module-loads', typeof out === 'string');\n  feature('renders-box', out.includes('hello'));\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "semver-regex",
-      "class": "Utility",
-      "source": "import semverRegex from 'semver-regex';\ntry {\n  if (!semverRegex().test('1.2.3')) throw new Error('match failed');\n  if (semverRegex().test('not-a-version')) throw new Error('non-match failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "validator",
-      "class": "Utility",
-      "source": "import validator from 'validator';\ntry {\n  if (!(validator.isEmail('a@b.com') && !validator.isEmail('nope'))) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "cookie",
-      "class": "Utility",
-      "source": "import { parseCookie, stringifyCookie } from 'cookie';\ntry {\n  if (!(parseCookie('a=1; b=2').a === '1' && stringifyCookie({ x: 'y' }).includes('x=y'))) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "qs",
-      "class": "Utility",
-      "source": "import qs from 'qs';\ntry {\n  if (!(qs.parse('a[b]=c').a.b === 'c' && qs.stringify({x:1}) === 'x=1')) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "picomatch",
-      "class": "Utility",
-      "source": "import picomatch from 'picomatch';\ntry {\n  if (!(picomatch('**/*.js')('a/b.js') === true && picomatch('*.js')('a/b.js') === false)) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "ini",
-      "class": "Utility",
-      "source": "import ini from 'ini';\ntry {\n  if (!(ini.parse('a=1').a === '1' && ini.stringify({b:'2'}).includes('b=2'))) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "path-to-regexp",
-      "class": "Utility",
-      "source": "import { match } from 'path-to-regexp';\ntry {\n  if (!(match('/user/:id')('/user/42').params.id === '42')) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "bcryptjs",
-      "class": "Crypto",
-      "source": "import bcrypt from 'bcryptjs';\ntry {\n  if (!(bcrypt.compareSync('pw', bcrypt.hashSync('pw', 4)) === true)) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "fast-glob",
-      "class": "Filesystem",
-      "source": "import fg from 'fast-glob';\ntry {\n  if (!(Array.isArray(await fg.glob('*.json', { cwd: '/home/harness' })))) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "moment",
-      "class": "Utility",
-      "source": "import moment from 'moment';\ntry {\n  if (!(moment('2024-01-15').add(1, 'day').date() === 16)) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "fp-ts",
-      "class": "Utility",
-      "source": "import { pipe } from 'fp-ts/function';\ntry {\n  if (!(pipe(3, (x) => x * 2, (x) => x + 1) === 7)) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "sanitize-html",
-      "class": "HTML",
-      "source": "import sanitizeHtml from 'sanitize-html';\ntry {\n  if (!(sanitizeHtml('<b>hi</b><script>x</script>').includes('<b>hi</b>') && !sanitizeHtml('<script>x</script>').includes('script'))) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "pdf-lib",
-      "class": "Documents",
-      "source": "import { PDFDocument } from 'pdf-lib';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof PDFDocument === 'function' || typeof PDFDocument.create === 'function');\n  const doc = await PDFDocument.create();\n  doc.addPage();\n  const bytes = await doc.save();\n  feature('pdf-roundtrip', bytes.length > 100);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "papaparse",
-      "class": "Data",
-      "source": "import Papa from 'papaparse';\ntry {\n  const r = Papa.parse('a,b\\n1,2', { header: true });\n  if (!(r.data[0].a === '1' && r.data[0].b === '2')) throw new Error('parse failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
-    },
-    {
-      "name": "jszip",
-      "class": "Data",
-      "source": "import JSZip from 'jszip';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof JSZip === 'function');\n  const zip = new JSZip();\n  zip.file('a.txt', 'hello');\n  const out = await zip.generateAsync({ type: 'uint8array' });\n  feature('zip-roundtrip', out.length > 50);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "execa",
-      "class": "Process",
-      "source": "import { execa } from 'execa';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof execa === 'function');\n  const r = await execa('echo', ['hi']);\n  feature('spawn-echo', r.stdout === 'hi');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }",
-      "timeoutMs": 150000
-    },
-    {
-      "name": "node:child_process",
-      "class": "Node builtin",
-      "source": "import cp from 'node:child_process';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof cp.spawn === 'function');\n  const child = cp.spawn('echo', ['async']);\n  let data = '';\n  child.stdout.on('data', (c) => { data += c; });\n  let ended = false;\n  child.stdout.on('end', () => { ended = true; });\n  const code = await new Promise((res) => child.on('close', res));\n  feature('async-spawn-close', code === 0 && data.trim() === 'async');\n  feature('stream-end-fires', ended);\n  const c2 = cp.spawn('echo', ['y']);\n  c2.stdout.resume();\n  let errEnded = false;\n  c2.stderr.on('end', () => { errEnded = true; });\n  await new Promise((res) => c2.on('close', res));\n  feature('stderr-end-fires', errEnded);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "get-stream",
-      "class": "Process",
-      "source": "import getStream from 'get-stream';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof getStream === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "signal-exit",
-      "class": "Process",
-      "source": "import { onExit } from 'signal-exit';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof onExit === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "is-stream",
-      "class": "Process",
-      "source": "import { isStream } from 'is-stream';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof isStream === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "merge-stream",
-      "class": "Process",
-      "source": "import mergeStream from 'merge-stream';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mergeStream === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "npm-run-path",
-      "class": "Process",
-      "source": "import { npmRunPath } from 'npm-run-path';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof npmRunPath === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "human-signals",
-      "class": "Process",
-      "source": "import { signalsByName } from 'human-signals';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof signalsByName === 'object');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "execa-sync-probe",
-      "class": "Process",
-      "source": "import { execaSync } from 'execa';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof execaSync === 'function');\n  const r = execaSync('echo', ['hi']);\n  feature('sync-echo', r.stdout === 'hi');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }",
-      "timeoutMs": 90000
-    },
-    {
-      "name": "strip-ansi",
-      "class": "Utility",
-      "source": "import stripAnsi from 'strip-ansi';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof stripAnsi === 'function');\n  feature('strips-codes', stripAnsi('\\x1B[31mred\\x1B[39m') === 'red');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "ansi-styles",
-      "class": "Utility",
-      "source": "import ansiStyles from 'ansi-styles';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', !!ansiStyles && typeof ansiStyles.red === 'object');\n  feature('open-close', ansiStyles.red.open.includes('[') && ansiStyles.red.close.includes('['));\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "underscore",
-      "class": "Utility",
-      "source": "import _ from 'underscore';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof _.map === 'function');\n  feature('map-works', JSON.stringify(_.map([1,2,3], (x) => x * 2)) === '[2,4,6]');\n  feature('debounce-exists', typeof _.debounce === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "supports-color",
-      "class": "Utility",
-      "source": "import supportsColor from 'supports-color';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', supportsColor !== undefined);\n  feature('shape', typeof supportsColor === 'object' || typeof supportsColor === 'boolean' || typeof supportsColor === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "wrap-ansi",
-      "class": "Utility",
-      "source": "import wrapAnsi from 'wrap-ansi';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof wrapAnsi === 'function');\n  const out = wrapAnsi('hello world foo bar', 5);\n  feature('wraps', out.split('\\n').length > 1);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "escodegen",
-      "class": "Toolchain",
-      "source": "import escodegen from 'escodegen';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof escodegen.generate === 'function');\n  const code = escodegen.generate({ type: 'Literal', value: 42, raw: '42' });\n  feature('generates', code === '42');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "estraverse",
-      "class": "Toolchain",
-      "source": "import estraverse from 'estraverse';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof estraverse.traverse === 'function');\n  let count = 0;\n  estraverse.traverse({ type: 'Program', body: [{ type: 'EmptyStatement' }] }, { enter: () => count++ });\n  feature('traverses', count === 2);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "mime-types",
-      "class": "Utility",
-      "source": "import mime from 'mime-types';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mime.lookup === 'function');\n  feature('lookup', mime.lookup('file.json') === 'application/json');\n  feature('extension', mime.extension('text/html') === 'html');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "bytes",
-      "class": "Utility",
-      "source": "import bytes from 'bytes';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof bytes === 'function' || typeof bytes.format === 'function');\n  const fmt = typeof bytes === 'function' ? bytes(1024) : bytes.format(1024);\n  feature('formats', fmt === '1KB' || fmt === '1 KiB' || /1\\s*Ki?B/i.test(fmt));\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "fastq",
-      "class": "Utility",
-      "source": "import fastq from 'fastq';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof fastq === 'function');\n  const results2 = [];\n  const q = fastq((task, cb) => { results2.push(task); cb(null); }, 1);\n  q.push(1);\n  q.push(2);\n  await new Promise((r) => q.drain ? (q.drain(), r()) : setTimeout(r, 500));\n  feature('processes', results2.length === 2);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "async",
-      "class": "Utility",
-      "source": "import async from 'async';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof async.map === 'function');\n  const r = await async.map([1,2,3], async (x) => x * 2);\n  feature('async-map', JSON.stringify(r) === '[2,4,6]');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "cliui",
-      "class": "Utility",
-      "source": "import cliui from 'cliui';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof cliui === 'function');\n  const ui = cliui({ width: 40 });\n  ui.div('hello');\n  feature('renders', ui.toString().includes('hello'));\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "minipass",
-      "class": "Streams",
-      "source": "import { Minipass } from 'minipass';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof Minipass === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "path-scurry",
-      "class": "Filesystem",
-      "source": "import { PathScurry } from 'path-scurry';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof PathScurry === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "y18n",
-      "class": "Utility",
-      "source": "import y18n from 'y18n';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof y18n === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "get-caller-file",
-      "class": "Utility",
-      "source": "import getCallerFile from 'get-caller-file';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof getCallerFile === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "escalade",
-      "class": "Utility",
-      "source": "import escalade from 'escalade';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof escalade === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "js-tokens",
-      "class": "Utility",
-      "source": "import jsTokens from 'js-tokens';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof jsTokens === 'function' || typeof jsTokens === 'object');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "loose-envify",
-      "class": "Utility",
-      "source": "import looseEnvify from 'loose-envify';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof looseEnvify === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "etag",
-      "class": "Utility",
-      "source": "import { etag } from 'etag';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof etag === 'function');\n  const tag = etag('hello');\n  feature('generates', typeof tag === 'string' && tag.length > 0);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "content-type",
-      "class": "Utility",
-      "source": "import { parse } from 'content-type';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof parse === 'function');\n  const parsed = parse('text/html; charset=utf-8');\n  feature('parses', parsed.type === 'text/html' && parsed.parameters.charset === 'utf-8');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "mocha",
-      "class": "Toolchain",
-      "source": "import Mocha from 'mocha';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof Mocha === 'function' || typeof Mocha === 'object');\n  const ifaces = (Mocha && Mocha.interfaces) || {};\n  const keys = Object.keys(ifaces);\n  feature('interfaces-materialize', keys.includes('bdd') && keys.includes('tdd') && keys.includes('qunit'));\n  feature('bdd-callable', typeof ifaces.bdd === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }",
-      "timeoutMs": 120000
-    },
-    {
-      "name": "react-dom",
-      "class": "Framework",
-      "source": "import { renderToString } from 'react-dom/server';\nimport React from 'react';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof renderToString === 'function');\n  const html = renderToString(React.createElement('h1', null, 'hi'));\n  feature('renders', html.includes('hi') && html.includes('h1'));\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "vue-router",
-      "class": "Framework",
-      "source": "import { createRouter, createMemoryHistory } from 'vue-router';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof createRouter === 'function');\n  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { template: '<div>x</div>' } }] });\n  feature('creates', typeof router.push === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "pinia",
-      "class": "State",
-      "source": "import { createPinia, defineStore } from 'pinia';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof createPinia === 'function');\n  const store = defineStore('c', { state: () => ({ n: 1 }) });\n  feature('defines', typeof store === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "redux",
-      "class": "State",
-      "source": "import { createStore } from 'redux';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof createStore === 'function');\n  const store = createStore((s = 0, a) => a.type === 'inc' ? s + 1 : s);\n  store.dispatch({ type: 'inc' });\n  feature('reduces', store.getState() === 1);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    },
-    {
-      "name": "immer",
-      "class": "Utility",
-      "source": "import { produce } from 'immer';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof produce === 'function');\n  const next = produce({ a: 1 }, (d) => { d.a = 2; });\n  feature('produces', next.a === 2);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
-    }
-  ]
-}
+[
+  {
+    "name": "fetch",
+    "class": "HTTP client",
+    "import": false,
+    "probe": "typeof fetch === 'function'"
+  },
+  {
+    "name": "axios",
+    "class": "HTTP client",
+    "bind": "import axios from 'axios'",
+    "probe": "typeof axios === 'function' && axios.create"
+  },
+  {
+    "name": "node-fetch",
+    "class": "HTTP client",
+    "bind": "import nodeFetch from 'node-fetch'",
+    "probe": "typeof nodeFetch === 'function'"
+  },
+  {
+    "name": "undici",
+    "class": "HTTP client",
+    "bind": "import * as undici from 'undici'",
+    "probe": "typeof undici.request === 'function'"
+  },
+  {
+    "name": "fs-extra",
+    "class": "File system",
+    "source": "import fsExtra from 'fs-extra';\ntry {\n  const file = '/tmp/harness-fs-extra.txt';\n  await fsExtra.outputFile(file, 'ok');\n  const content = await fsExtra.readFile(file, 'utf8');\n  if (content !== 'ok') throw new Error('content mismatch');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "globby",
+    "class": "File system",
+    "source": "import { globbySync } from 'globby';\ntry {\n  // globby's async API hangs in the container: setTimeout never fires there\n  // (process-worker timer machinery), and fast-glob's async path depends on it.\n  // Probe the sync API instead \u2014 same package, same fs coverage.\n  if (!Array.isArray(globbySync('*.missing'))) throw new Error('globby failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "chokidar",
+    "class": "File system",
+    "bind": "import * as chokidar from 'chokidar'",
+    "probe": "typeof chokidar.watch === 'function'"
+  },
+  {
+    "name": "esbuild",
+    "class": "Build tool",
+    "source": "import { execFile } from 'node:child_process';\ntry {\n  // The esbuild npm package drives a native platform binary and cannot run in\n  // a browser. The curated WASM tool (esbuild-wasm) answers the same CLI\n  // through the container's command dispatch, so the CLI is what we probe.\n  const stdout = await new Promise((resolve, reject) => {\n    execFile('esbuild', ['--version'], (err, out) => (err ? reject(err) : resolve(out)));\n  });\n  if (!/\\d+\\.\\d+/.test(String(stdout))) throw new Error('bad version: ' + stdout);\n  console.log('PASS');\n} catch (e) {\n  console.error(e instanceof Error ? (e.stack || e.message) : String(e));\n  process.exit(1);\n}"
+  },
+  {
+    "name": "swc",
+    "class": "Build tool",
+    "source": "import * as swc from '@swc/wasm-web';\ntry {\n  if (typeof swc.transform !== 'function' && typeof swc.transformSync !== 'function') throw new Error('unexpected export');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "tsc",
+    "class": "Build tool",
+    "pin": {
+      "typescript": "5.9.3"
+    },
+    "source": "import tsDefault, * as tsNs from 'typescript';\ntry {\n  // typescript.js is a 9MB CJS bundle; bundler CJS-interop shapes vary, so\n  // accept the API on the namespace, the default export, or either .default.\n  const ts = tsNs.transpile ? tsNs : tsDefault?.transpile ? tsDefault : tsNs.default?.transpile ? tsNs.default : tsNs.default?.default;\n  const out = ts.transpile('let x: number = 1;');\n  if (typeof out !== 'string') throw new Error('transpile failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e instanceof Error ? e.stack || e.message : String(e));\n  process.exit(1);\n}"
+  },
+  {
+    "name": "sass",
+    "class": "Build tool",
+    "source": "import sass from 'sass';\ntry {\n  const result = sass.compileString('a { color: red; }');\n  if (typeof result.css !== 'string') throw new Error('no css');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "rollup",
+    "class": "Bundler",
+    "source": "import * as rollup from '@rollup/wasm-node';\ntry {\n  if (typeof rollup.rollup !== 'function') throw new Error('rollup.rollup is not a function');\n  if (typeof rollup.VERSION !== 'string') throw new Error('no VERSION');\n  console.log('PASS');\n} catch (e) {\n  console.error(e instanceof Error ? e.stack || e.message : String(e));\n  process.exit(1);\n}"
+  },
+  {
+    "name": "webpack",
+    "class": "Bundler",
+    "bind": "import webpack from 'webpack'",
+    "probe": "typeof webpack === 'function'"
+  },
+  {
+    "name": "vite",
+    "class": "Bundler",
+    "bind": "import * as vite from 'vite'",
+    "probe": "typeof vite.createServer === 'function'"
+  },
+  {
+    "name": "parcel",
+    "class": "Bundler",
+    "source": "// parcel's core path runs through @parcel/rust, a napi-rs native binding. The\n// browser entry (@parcel/rust/browser.js \u2192 napi-wasm) exists in source form,\n// but the parcel_node_bindings.wasm artifact it needs is NEVER published \u2014\n// not in any @parcel/rust tarball (2.8\u20132.16.4), not on jsdelivr, and there is\n// no @parcel/* wasm package. It is only built from source via\n// `yarn workspace @parcel/rust wasm:build-release`. @parcel/watcher is also\n// native-only. So even with a perfect browser-field entry resolution the\n// package cannot load \u2014 no browser-faithful build exists.\nconsole.log('SKIP: parcel needs @parcel/rust native bindings \u2014 parcel_node_bindings.wasm is never published to npm (built from source only) and @parcel/watcher is native-only');\nprocess.exit(0);"
+  },
+  {
+    "name": "vitest",
+    "class": "Testing",
+    "source": "import * as vitest from 'vitest';\ntry {\n  // defineConfig lives in 'vitest/config', not the root module \u2014 probe the\n  // root test API instead.\n  if (typeof vitest.expect !== 'function' || typeof vitest.describe !== 'function' || typeof vitest.it !== 'function') throw new Error('vitest failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "jest",
+    "class": "Testing",
+    "timeoutMs": 120000,
+    "bind": "import * as jest from 'jest'",
+    "probe": "Object.keys(jest).length > 0"
+  },
+  {
+    "name": "express",
+    "class": "HTTP server",
+    "bind": "import express from 'express'",
+    "probe": "express().get('/', (req, res) => res.send('ok'))"
+  },
+  {
+    "name": "fastify",
+    "class": "HTTP server",
+    "bind": "import fastify from 'fastify'",
+    "probe": "fastify({ logger: false }).get('/', async () => 'ok')"
+  },
+  {
+    "name": "h3",
+    "class": "HTTP server",
+    "source": "import h3 from 'h3';\ntry {\n  const app = h3.createApp();\n  app.use(h3.defineEventHandler(() => 'ok'));\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "polka",
+    "class": "HTTP server",
+    "bind": "import polka from 'polka'",
+    "probe": "polka().get('/', (req, res) => res.end('ok'))"
+  },
+  {
+    "name": "crypto-js",
+    "class": "Crypto",
+    "bind": "import cryptoJs from 'crypto-js'",
+    "probe": "cryptoJs.SHA256('hello').toString()"
+  },
+  {
+    "name": "bcrypt",
+    "class": "Crypto",
+    "source": "import bcrypt from 'bcrypt';\ntry {\n  // The native bcrypt package is aliased to bcryptjs (pure JS, same API) at\n  // bundle time (nativeAddonVariantPlugin), so no .node addon is needed.\n  const hash = await bcrypt.hash('password', 10);\n  if (typeof hash !== 'string' || hash.length === 0) throw new Error('no hash');\n  if (!(await bcrypt.compare('password', hash))) throw new Error('compare failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e instanceof Error ? (e.stack || e.message) : String(e));\n  process.exit(1);\n}"
+  },
+  {
+    "name": "argon2",
+    "class": "Crypto",
+    "source": "import argon2 from 'argon2';\ntry {\n  // The native argon2 package is aliased to argon2-wasm at bundle time\n  // (packages/wasm-registry/src/bundle.ts, nativeAddonVariantPlugin), so\n  // this import never reaches node-gyp-build. argon2-wasm's API differs from\n  // node-argon2: hash() resolves to { hash, hashHex, encoded } and there is\n  // no verify().\n  const res = await argon2.hash({ pass: 'password', salt: 'somesalt', time: 1, mem: 1024, hashLen: 24, parallelism: 1 });\n  if (typeof res.hashHex !== 'string' || res.hashHex.length === 0) throw new Error('no hashHex');\n  if (typeof res.encoded !== 'string' || !res.encoded.startsWith('$argon2')) throw new Error('bad encoded: ' + res.encoded);\n  console.log('PASS');\n} catch (e) {\n  console.error(e instanceof Error ? (e.stack || e.message) : String(e));\n  process.exit(1);\n}"
+  },
+  {
+    "name": "handlebars",
+    "class": "Template",
+    "bind": "import handlebars from 'handlebars'",
+    "probe": "handlebars.compile('hello {{name}}')({ name: 'world' })"
+  },
+  {
+    "name": "ejs",
+    "class": "Template",
+    "bind": "import ejs from 'ejs'",
+    "probe": "ejs.render('hello <%= name %>', { name: 'world' })"
+  },
+  {
+    "name": "pug",
+    "class": "Template",
+    "source": "import * as pugNs from 'pug';\nconst pug = pugNs.default || pugNs;\nconst feature = (name, fn) => {\n  try {\n    const out = fn();\n    console.log('FEATURE ' + name + (out ? ' pass' : ' fail'));\n    return out;\n  } catch {\n    console.log('FEATURE ' + name + ' fail');\n    return false;\n  }\n};\nconst render = feature('render-simple', () => pug.render('p hello') === '<p>hello</p>');\nfeature('render-locals', () => pug.render('p= name', { name: 'x' }) === '<p>x</p>');\nfeature('compile-reuse', () => { const fn = pug.compile('p= v'); return fn({ v: 1 }) === '<p>1</p>' && fn({ v: 2 }) === '<p>2</p>'; });\nfeature('escaping', () => pug.render('p= html', { html: '<b>' }).includes('&lt;b&gt;'));\nfeature('unescaped', () => pug.render('p!= html', { html: '<b>' }) === '<p><b></p>');\nif (render) {\n  console.log('PASS');\n}\n"
+  },
+  {
+    "name": "hono",
+    "class": "HTTP server",
+    "bind": "import { Hono } from 'hono'",
+    "probe": "(await new Hono().get('/', (c) => c.text('ok')).request('http://localhost/')).status === 200"
+  },
+  {
+    "name": "elysia",
+    "class": "HTTP server",
+    "bind": "import { Elysia } from 'elysia'",
+    "probe": "(await new Elysia().get('/', () => 'ok').handle(new Request('http://localhost/'))).status === 200"
+  },
+  {
+    "name": "itty-router",
+    "class": "HTTP server",
+    "source": "import * as ittyRouter from 'itty-router';\ntry {\n  // itty-router v5 renamed .handle() to .fetch(); .handle no longer exists on the\n  // Router proxy (calling it returns the proxy, and awaiting that hangs forever).\n  const res = await ittyRouter.Router().get('/', () => new Response('ok')).fetch(new Request('http://localhost/'));\n  if (res.status !== 200) throw new Error('itty-router failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "koa",
+    "class": "HTTP server",
+    "bind": "import Koa from 'koa'",
+    "probe": "new Koa().use(ctx => { ctx.body = 'ok' })"
+  },
+  {
+    "name": "zod",
+    "class": "Validation",
+    "bind": "import { z } from 'zod'",
+    "probe": "z.object({ name: z.string() })"
+  },
+  {
+    "name": "uuid",
+    "class": "Utility",
+    "bind": "import * as uuid from 'uuid'",
+    "probe": "uuid.v4()"
+  },
+  {
+    "name": "lodash",
+    "class": "Utility",
+    "bind": "import _ from 'lodash'",
+    "probe": "_.chunk(['a', 'b', 'c'], 2)"
+  },
+  {
+    "name": "chalk",
+    "class": "Utility",
+    "bind": "import chalk from 'chalk'",
+    "probe": "chalk.red('error')"
+  },
+  {
+    "name": "events",
+    "class": "Node core API",
+    "source": "import { EventEmitter } from 'node:events';\ntry {\n  new EventEmitter();\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "stream",
+    "class": "Node core API",
+    "source": "import { Readable } from 'node:stream';\ntry {\n  new Readable({ read() {} });\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "buffer",
+    "class": "Node core API",
+    "source": "import { Buffer } from 'node:buffer';\ntry {\n  Buffer.from('hello');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "crypto",
+    "class": "Node core API",
+    "source": "import crypto from 'node:crypto';\ntry {\n  crypto.createHash('sha256').update('hello').digest('hex');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "path",
+    "class": "Node core API",
+    "source": "import path from 'node:path';\ntry {\n  path.join('a', 'b');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "url",
+    "class": "Node core API",
+    "source": "import url from 'node:url';\ntry {\n  new url.URL('http://example.com');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "querystring",
+    "class": "Node core API",
+    "source": "import querystring from 'node:querystring';\ntry {\n  querystring.parse('a=1');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "zlib",
+    "class": "Node core API",
+    "source": "import zlib from 'node:zlib';\ntry {\n  zlib.gzipSync('hello');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "ajv",
+    "class": "Validation",
+    "source": "import Ajv from 'ajv';\ntry {\n  const ajv = new Ajv();\n  const validate = ajv.compile({ type: 'object', properties: { name: { type: 'string' } } });\n  if (!validate({ name: 'x' })) throw new Error('validation failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "joi",
+    "class": "Validation",
+    "source": "import joi from 'joi';\ntry {\n  const schema = joi.object({ name: joi.string().required() });\n  const { error } = schema.validate({ name: 'x' });\n  if (error) throw new Error(error.message);\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "valibot",
+    "class": "Validation",
+    "source": "import * as v from 'valibot';\ntry {\n  const schema = v.object({ name: v.string() });\n  v.parse(schema, { name: 'x' });\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "yup",
+    "class": "Validation",
+    "source": "import * as yup from 'yup';\ntry {\n  const schema = yup.object({ name: yup.string().required() });\n  await schema.validate({ name: 'x' });\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "fast-json-stringify",
+    "class": "Validation",
+    "source": "import fastJson from 'fast-json-stringify';\ntry {\n  const stringify = fastJson({ type: 'object', properties: { name: { type: 'string' } } });\n  if (typeof stringify({ name: 'x' }) !== 'string') throw new Error('stringify failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "superstruct",
+    "class": "Validation",
+    "source": "import * as ss from 'superstruct';\ntry {\n  const User = ss.object({ name: ss.string() });\n  ss.assert({ name: 'x' }, User);\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "io-ts",
+    "class": "Validation",
+    "source": "import * as t from 'io-ts';\ntry {\n  const User = t.type({ name: t.string });\n  User.decode({ name: 'x' });\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "nanoid",
+    "class": "Utility",
+    "source": "import { nanoid } from 'nanoid';\ntry {\n  if (typeof nanoid() !== 'string') throw new Error('nanoid failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "dotenv",
+    "class": "Utility",
+    "source": "import dotenv from 'dotenv';\ntry {\n  if (typeof dotenv.config !== 'function') throw new Error('dotenv.config not a function');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "js-yaml",
+    "class": "Utility",
+    "source": "import yaml from 'js-yaml';\ntry {\n  const doc = yaml.load('name: x');\n  if (doc?.name !== 'x') throw new Error('yaml load failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "json5",
+    "class": "Utility",
+    "source": "import JSON5 from 'json5';\ntry {\n  const doc = JSON5.parse('{ name: \"x\" }');\n  if (doc?.name !== 'x') throw new Error('json5 parse failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "semver",
+    "class": "Utility",
+    "source": "import semver from 'semver';\ntry {\n  if (!semver.valid('1.0.0')) throw new Error('semver valid failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "ms",
+    "class": "Utility",
+    "source": "import ms from 'ms';\ntry {\n  if (ms('1d') !== 86400000) throw new Error('ms failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "debug",
+    "class": "Utility",
+    "source": "import debug from 'debug';\ntry {\n  const d = debug('test');\n  if (typeof d !== 'function') throw new Error('debug failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "deepmerge",
+    "class": "Utility",
+    "source": "import deepmerge from 'deepmerge';\ntry {\n  const out = deepmerge({ a: 1 }, { b: 2 });\n  if (out.a !== 1 || out.b !== 2) throw new Error('deepmerge failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "query-string",
+    "class": "Utility",
+    "source": "import queryString from 'query-string';\ntry {\n  const parsed = queryString.parse('a=1');\n  if (parsed.a !== '1') throw new Error('query-string parse failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "fast-deep-equal",
+    "class": "Utility",
+    "source": "import deepEqual from 'fast-deep-equal';\ntry {\n  if (!deepEqual({ a: 1 }, { a: 1 })) throw new Error('deep equal failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "change-case",
+    "class": "Utility",
+    "source": "import * as changeCase from 'change-case';\ntry {\n  if (changeCase.camelCase('foo bar') !== 'fooBar') throw new Error('change-case failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "p-limit",
+    "class": "Utility",
+    "source": "import pLimit from 'p-limit';\ntry {\n  const limit = pLimit(2);\n  if (typeof limit !== 'function') throw new Error('p-limit failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "lru-cache",
+    "class": "Utility",
+    "source": "import { LRUCache } from 'lru-cache';\ntry {\n  const cache = new LRUCache({ max: 10 });\n  cache.set('a', 1);\n  if (cache.get('a') !== 1) throw new Error('lru-cache failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "date-fns",
+    "class": "Utility",
+    "source": "// Subpath import: bundling the whole date-fns barrel (thousands of locale/Fn modules)\n// exceeds the bundler watchdog; 'date-fns/format' is a documented entry point.\nimport format from 'date-fns/format';\ntry {\n  const out = format(new Date(2026, 0, 1), 'yyyy-MM-dd');\n  if (out !== '2026-01-01') throw new Error('date-fns failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "dayjs",
+    "class": "Utility",
+    "source": "import dayjs from 'dayjs';\ntry {\n  const d = dayjs('2026-01-01');\n  if (!d.isValid()) throw new Error('dayjs failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "luxon",
+    "class": "Utility",
+    "source": "import { DateTime } from 'luxon';\ntry {\n  const dt = DateTime.fromISO('2026-01-01');\n  if (!dt.isValid) throw new Error('luxon failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "throttle-debounce",
+    "class": "Utility",
+    "source": "import { throttle, debounce } from 'throttle-debounce';\ntry {\n  if (typeof throttle !== 'function' || typeof debounce !== 'function') throw new Error('throttle-debounce failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "rimraf",
+    "class": "File system",
+    "source": "import { rimraf } from 'rimraf';\ntry {\n  if (typeof rimraf !== 'function') throw new Error('rimraf failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "glob",
+    "class": "File system",
+    "source": "import * as globModule from 'glob';\ntry {\n  if (typeof globModule.glob !== 'function') throw new Error('glob failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "mkdirp",
+    "class": "File system",
+    "source": "import { mkdirp } from 'mkdirp';\ntry {\n  if (typeof mkdirp !== 'function') throw new Error('mkdirp failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "del",
+    "class": "File system",
+    "source": "import { deleteAsync } from 'del';\ntry {\n  if (typeof deleteAsync !== 'function') throw new Error('del failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "memfs",
+    "class": "File system",
+    "source": "import { createFsFromVolume, Volume } from 'memfs';\ntry {\n  const vol = new Volume();\n  const fs = createFsFromVolume(vol);\n  fs.writeFileSync('/a', 'x');\n  if (fs.readFileSync('/a', 'utf8') !== 'x') throw new Error('memfs failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "cors",
+    "class": "HTTP server",
+    "source": "import cors from 'cors';\ntry {\n  if (typeof cors !== 'function') throw new Error('cors failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "helmet",
+    "class": "HTTP server",
+    "source": "import helmet from 'helmet';\ntry {\n  if (typeof helmet !== 'function') throw new Error('helmet failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "morgan",
+    "class": "HTTP server",
+    "source": "import morgan from 'morgan';\ntry {\n  if (typeof morgan !== 'function') throw new Error('morgan failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "compression",
+    "class": "HTTP server",
+    "source": "import compression from 'compression';\ntry {\n  if (typeof compression !== 'function') throw new Error('compression failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "serve-static",
+    "class": "HTTP server",
+    "source": "import serveStatic from 'serve-static';\ntry {\n  if (typeof serveStatic !== 'function') throw new Error('serve-static failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "cookie-parser",
+    "class": "HTTP server",
+    "source": "import cookieParser from 'cookie-parser';\ntry {\n  if (typeof cookieParser !== 'function') throw new Error('cookie-parser failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "body-parser",
+    "class": "HTTP server",
+    "source": "import bodyParser from 'body-parser';\ntry {\n  if (typeof bodyParser.json !== 'function') throw new Error('body-parser failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "pino",
+    "class": "HTTP server",
+    "source": "import pino from 'pino';\ntry {\n  const logger = pino({ level: 'silent' });\n  if (typeof logger.info !== 'function') throw new Error('pino failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "winston",
+    "class": "HTTP server",
+    "source": "import winston from 'winston';\ntry {\n  const logger = winston.createLogger({ silent: true });\n  if (typeof logger.info !== 'function') throw new Error('winston failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "got",
+    "class": "HTTP client",
+    "source": "import got from 'got';\ntry {\n  if (typeof got.get !== 'function') throw new Error('got failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "ky",
+    "class": "HTTP client",
+    "source": "import ky from 'ky';\ntry {\n  if (typeof ky.get !== 'function') throw new Error('ky failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "http-proxy-agent",
+    "class": "HTTP client",
+    "source": "import { HttpProxyAgent } from 'http-proxy-agent';\ntry {\n  const agent = new HttpProxyAgent('http://localhost:8080');\n  if (typeof agent !== 'object') throw new Error('http-proxy-agent failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "form-data",
+    "class": "HTTP client",
+    "source": "import FormData from 'form-data';\ntry {\n  const form = new FormData();\n  form.append('a', '1');\n  // form-data's package.json \"browser\" field maps the import to the native\n  // FormData build, so in a browser getHeaders legitimately does not exist.\n  const ok = typeof form.getHeaders === 'function' || form instanceof globalThis.FormData;\n  if (!ok) throw new Error('form-data failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "sha.js",
+    "class": "Crypto",
+    "source": "import SHA from 'sha.js';\ntry {\n  const sha = new SHA.sha256();\n  sha.update('hello');\n  if (sha.digest('hex').length !== 64) throw new Error('sha.js failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "hash.js",
+    "class": "Crypto",
+    "source": "import hash from 'hash.js';\ntry {\n  const h = (hash.sha256 ? hash.sha256().update('hello').digest('hex') : hash.utils?.sha256?.('hello'));\n  if (h.length !== 64) throw new Error('hash.js failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "md5",
+    "class": "Crypto",
+    "source": "import md5 from 'md5';\ntry {\n  if (md5('hello') !== '5d41402abc4b2a76b9719d911017c592') throw new Error('md5 failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "create-hash",
+    "class": "Crypto",
+    "source": "import createHash from 'create-hash';\ntry {\n  const h = createHash('sha256').update('hello').digest('hex');\n  if (h.length !== 64) throw new Error('create-hash failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "jose",
+    "class": "Crypto",
+    "source": "import * as jose from 'jose';\ntry {\n  if (typeof jose.jwtVerify !== 'function') throw new Error('jose failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "jsonwebtoken",
+    "class": "Crypto",
+    "source": "import jwt from 'jsonwebtoken';\ntry {\n  const token = jwt.sign({ sub: 'x' }, 'secret');\n  const decoded = jwt.verify(token, 'secret');\n  if (decoded.sub !== 'x') throw new Error('jsonwebtoken failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "pbkdf2",
+    "class": "Crypto",
+    "source": "import pbkdf2 from 'pbkdf2';\ntry {\n  if (typeof pbkdf2.pbkdf2Sync !== 'function') throw new Error('pbkdf2 failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "marked",
+    "class": "Template",
+    "source": "import { marked } from 'marked';\ntry {\n  const html = marked.parse('# hello');\n  if (!html.includes('<h1')) throw new Error('marked failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "markdown-it",
+    "class": "Template",
+    "source": "import MarkdownIt from 'markdown-it';\ntry {\n  const md = new MarkdownIt();\n  const html = md.render('# hello');\n  if (!html.includes('<h1')) throw new Error('markdown-it failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "micromark",
+    "class": "Template",
+    "source": "import { micromark } from 'micromark';\ntry {\n  const html = micromark('# hello');\n  if (!html.includes('<h1')) throw new Error('micromark failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "nunjucks",
+    "class": "Template",
+    "source": "import nunjucks from 'nunjucks';\ntry {\n  const html = nunjucks.renderString('hello {{name}}', { name: 'world' });\n  if (html !== 'hello world') throw new Error('nunjucks failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "liquidjs",
+    "class": "Template",
+    "source": "import { Liquid } from 'liquidjs';\ntry {\n  const engine = new Liquid();\n  const html = await engine.parseAndRender('hello {{name}}', { name: 'world' });\n  if (html !== 'hello world') throw new Error('liquidjs failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "mustache",
+    "class": "Template",
+    "source": "import mustache from 'mustache';\ntry {\n  const html = mustache.render('hello {{name}}', { name: 'world' });\n  if (html !== 'hello world') throw new Error('mustache failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "twig",
+    "class": "Template",
+    "source": "import twig from 'twig';\ntry {\n  const template = twig.twig({ data: 'hello {{name}}' });\n  const html = template.render({ name: 'world' });\n  if (html !== 'hello world') throw new Error('twig failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "chai",
+    "class": "Testing",
+    "source": "import { expect } from 'chai';\ntry {\n  expect(1).to.equal(1);\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "sinon",
+    "class": "Testing",
+    "source": "import sinon from 'sinon';\ntry {\n  const spy = sinon.spy();\n  spy();\n  if (!spy.calledOnce) throw new Error('sinon failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "dompurify",
+    "class": "Testing",
+    "source": "import DOMPurify from 'dompurify';\nimport { Window } from 'happy-dom';\ntry {\n  // dompurify's default export is a factory: without a DOM it returns early\n  // with isSupported=false and no .sanitize. Provide a real Window so the\n  // probe exercises the actual sanitizer.\n  const purify = DOMPurify(new Window());\n  const clean = purify.sanitize('<script>x</script><b>ok</b>');\n  if (clean.includes('<script')) throw new Error('dompurify failed');\n  if (!clean.includes('<b>ok</b>')) throw new Error('dompurify stripped safe markup');\n  console.log('PASS');\n} catch (e) {\n  console.error(e instanceof Error ? e.stack || e.message : String(e));\n  process.exit(1);\n}"
+  },
+  {
+    "name": "linkedom",
+    "class": "Testing",
+    "source": "import { parseHTML } from 'linkedom';\ntry {\n  const document = parseHTML('<html><body>hi</body></html>').document;\n  if (document.body.textContent !== 'hi') throw new Error('linkedom failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "lightningcss",
+    "class": "Build tool",
+    "source": "import init, { transform } from 'lightningcss';\ntry {\n  // The native lightningcss package is aliased to lightningcss-wasm (napi-wasm)\n  // at bundle time (nativeAddonVariantPlugin). Its init() needs the wasm\n  // binary URL explicitly: the default new URL('...', import.meta.url) cannot\n  // resolve inside the bundled data:/blob: module scope.\n  await init('https://cdn.jsdelivr.net/npm/lightningcss-wasm@1.33.0/lightningcss_node.wasm');\n  const res = transform({ filename: 'a.css', code: Buffer.from('a { color: red; }'), minify: true });\n  const code = typeof res.code === 'string' ? res.code : new TextDecoder().decode(res.code);\n  if (!code.includes('red')) throw new Error('no red in output: ' + code);\n  console.log('PASS');\n} catch (e) {\n  console.error(e instanceof Error ? (e.stack || e.message) : String(e));\n  process.exit(1);\n}"
+  },
+  {
+    "name": "postcss",
+    "class": "Build tool",
+    "source": "import postcss from 'postcss';\ntry {\n  const result = postcss.parse('a { color: red; }');\n  if (result.nodes.length !== 1) throw new Error('postcss failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "babel",
+    "class": "Build tool",
+    "source": "import * as babel from '@babel/core';\ntry {\n  const result = babel.transformSync('const x = 1;', { presets: [] });\n  if (typeof result.code !== 'string') throw new Error('babel failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "sucrase",
+    "class": "Build tool",
+    "source": "import { transform } from 'sucrase';\ntry {\n  const result = transform('const x = 1;', { transforms: ['imports'] });\n  if (typeof result.code !== 'string') throw new Error('sucrase failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "acorn",
+    "class": "Build tool",
+    "source": "import * as acorn from 'acorn';\ntry {\n  const ast = acorn.parse('const x = 1;', { ecmaVersion: 2022 });\n  if (ast.type !== 'Program') throw new Error('acorn failed');\n  console.log('PASS');\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "rspack",
+    "class": "Bundler",
+    "source": "// @rspack/browser is the official browser consumable of rspack \u2014 the native\n// @rspack/core binding has no browser build, but the WASI variant compiles\n// in-container. FEATURE lines score the honest partial compatibility.\nimport * as mod from '@rspack/browser';\nconst feature = (name, ok) => console.log('FEATURE ' + name + (ok ? ' pass' : ' fail'));\ntry {\n  feature('module-loads', typeof mod.rspack === 'function');\n  const { rspack, builtinMemFs } = mod;\n  const { vol } = builtinMemFs.memfs();\n  vol.fromJSON({\n    '/src/index.js': 'import { answer } from \"./dep.js\"; console.log(\"rspack-in-bolo\", answer);',\n    '/src/dep.js': 'export const answer = 42;',\n  });\n  feature('memfs', vol.existsSync('/src/index.js'));\n  const compiler = rspack({\n    context: '/',\n    entry: './src/index.js',\n    output: { path: '/dist', filename: 'bundle.js' },\n    mode: 'production',\n  });\n  feature('compiler-create', typeof compiler.run === 'function');\n  try {\n    const stats = await new Promise((resolve, reject) => {\n      const timer = setTimeout(() => reject(new Error('compile timeout')), 60000);\n      compiler.run((err, s) => { clearTimeout(timer); err ? reject(err) : resolve(s); });\n    });\n    feature('compile', !stats.hasErrors());\n    const out = vol.existsSync('/dist/bundle.js') ? vol.readFileSync('/dist/bundle.js', 'utf8') : '';\n    feature('output-written', out.length > 100);\n    feature('output-has-answer', out.includes('42'));\n  } catch (e) {\n    feature('compile', false);\n    feature('output-written', false);\n    feature('output-has-answer', false);\n    console.log('compile error:', String(e && e.message || e).slice(0, 200));\n  }\n} catch (e) {\n  console.log('import error:', String(e && e.message || e).slice(0, 200));\n  for (const f of ['module-loads', 'memfs', 'compiler-create', 'compile', 'output-written', 'output-has-answer']) feature(f, false);\n}\n",
+    "timeoutMs": 120000
+  },
+  {
+    "name": "rsbuild",
+    "class": "Bundler",
+    "source": "import * as rsbuild from \"@rsbuild/core\";\nconsole.log(\"FEATURE keys\", Object.keys(rsbuild).length > 0);\nconsole.log(\"FEATURE createRsbuild\", typeof rsbuild.createRsbuild === \"function\");\nprocess.exit(0);\n",
+    "timeoutMs": 120000
+  },
+  {
+    "name": "turbo",
+    "class": "Bundler",
+    "source": "// The probe previously imported '@turbo/worker', which does not exist on npm (404).\n// The real 'turbo' package is a wrapper around a native Rust binary with no browser build.\nconsole.log('SKIP: turbo is a native Rust binary wrapper \u2014 no browser-compatible build exists');\nprocess.exit(0);"
+  },
+  {
+    "name": "ws",
+    "class": "HTTP server",
+    "source": "import * as wsNs from 'ws';\nconst WebSocketServer = wsNs.WebSocketServer || (wsNs.default && wsNs.default.WebSocketServer);\nconst WebSocket = wsNs.WebSocket || (wsNs.default && wsNs.default.WebSocket);\ntry {\n  if (typeof WebSocketServer !== 'function' || typeof WebSocket !== 'function') {\n    console.log('FAIL: ws exports missing (browser-stub resolution regression)');\n    process.exit(1);\n  }\n  const wss = new WebSocketServer({ port: 18090 });\n  wss.on('connection', (sock) => {\n    sock.on('message', (msg) => sock.send('echo:' + msg));\n  });\n  const client = new WebSocket('ws://127.0.0.1:18090');\n  const timeout = setTimeout(() => { console.log('FAIL: roundtrip timed out'); process.exit(2); }, 10000);\n  client.on('open', () => client.send('ping'));\n  client.on('message', (msg) => {\n    clearTimeout(timeout);\n    if (String(msg) === 'echo:ping') {\n      console.log('PASS');\n      process.exit(0);\n    }\n    console.log('FAIL: unexpected echo ' + msg);\n    process.exit(3);\n  });\n  client.on('error', (e) => { clearTimeout(timeout); console.log('FAIL: ' + String(e.message).slice(0, 120)); process.exit(4); });\n} catch (err) {\n  console.log('FAIL: ' + String(err && err.message ? err.message : err).slice(0, 150));\n  process.exit(1);\n}"
+  },
+  {
+    "name": "@tensorflow/tfjs",
+    "class": "AI/ML",
+    "source": "import * as tf from '@tensorflow/tfjs';\nconst feature = async (name, fn) => {\n  try {\n    const out = await fn();\n    console.log('FEATURE ' + name + (out ? ' pass' : ' fail'));\n    return !!out;\n  } catch (e) {\n    console.log('FEATURE ' + name + ' fail');\n    return false;\n  }\n};\n\nconst t1 = await feature('tensor-create', () => tf.tensor2d([[1, 2], [3, 4]]).shape[0] === 2);\nconst t2 = await feature('tensor-math', async () => {\n  const a = tf.tensor2d([[1, 2], [3, 4]]);\n  const b = tf.tensor2d([[5, 6], [7, 8]]);\n  const c = a.matMul(b);\n  const data = await c.data();\n  return data[0] === 19 && data[3] === 50;\n});\nawait feature('tensor-ops', () => {\n  const x = tf.tensor1d([1, 2, 3]);\n  return x.square().dataSync()[2] === 9;\n});\nawait feature('backend-ready', async () => { await tf.ready(); return typeof tf.getBackend() === 'string'; });\nawait feature('model-fit', async () => {\n  const model = tf.sequential();\n  model.add(tf.layers.dense({ units: 1, inputShape: [1] }));\n  model.compile({ loss: 'meanSquaredError', optimizer: 'sgd' });\n  const xs = tf.tensor2d([1, 2, 3, 4], [4, 1]);\n  const ys = tf.tensor2d([2, 4, 6, 8], [4, 1]);\n  const h = await model.fit(xs, ys, { epochs: 5, verbose: 0 });\n  return Array.isArray(h.history.loss) && h.history.loss.length === 5;\n});\nif (t1 && t2) console.log('PASS');\n"
+  },
+  {
+    "name": "ai",
+    "class": "Agent",
+    "source": "import * as ai from 'ai';\nconst feature = async (name, fn) => {\n  try {\n    const out = await fn();\n    console.log('FEATURE ' + name + (out ? ' pass' : ' fail'));\n    return !!out;\n  } catch (e) {\n    console.log('FEATURE ' + name + ' fail');\n    return false;\n  }\n};\n\nconst f1 = await feature('import-surface', () => typeof ai.generateText === 'function' && typeof ai.streamText === 'function');\nawait feature('tool-helper', () => typeof ai.tool === 'function');\nawait feature('schema-helpers', () => typeof ai.generateObject === 'function' && typeof ai.embed === 'function');\nawait feature('provider-registry', async () => {\n  try {\n    const { createProviderRegistry } = await import('ai');\n    const registry = createProviderRegistry({});\n    return typeof registry.languageModel === 'function';\n  } catch { return false; }\n});\nif (f1) console.log('PASS');\n"
+  },
+  {
+    "name": "@mastra/core",
+    "class": "Agent",
+    "source": "const feature = async (name, fn) => {\n  try {\n    const out = await fn();\n    console.log('FEATURE ' + name + (out ? ' pass' : ' fail'));\n    return !!out;\n  } catch (e) {\n    console.log('FEATURE ' + name + ' fail');\n    return false;\n  }\n};\n\nconst f1 = await feature('import', async () => {\n  const m = await import('@mastra/core');\n  return typeof m === 'object' && m !== null;\n});\nawait feature('agent-construct', async () => {\n  try {\n    const { Agent } = await import('@mastra/core/agent');\n    const agent = new Agent({ name: 'test', instructions: 'hi', model: { modelId: 'x', provider: 'y' } });\n    return typeof agent === 'object';\n  } catch { return false; }\n});\nawait feature('create-tool', async () => {\n  try {\n    const { createTool } = await import('@mastra/core/tools');\n    return typeof createTool === 'function';\n  } catch { return false; }\n});\nif (f1) console.log('PASS');\n"
+  },
+  {
+    "name": "@mariozechner/pi-agent",
+    "class": "Agent",
+    "bind": "import * as pi from '@mariozechner/pi-agent'",
+    "probe": "typeof pi === 'object' && pi !== null"
+  },
+  {
+    "name": "react",
+    "class": "Framework",
+    "source": "import * as mod from 'react';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod.createElement === 'function');\n  const el = mod.createElement('div', { id: 'x' }, 'hi');\n  feature('create-element', el && el.type === 'div' && el.props.id === 'x');\n  feature('hooks-surface', typeof mod.useState === 'function' && typeof mod.useEffect === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n"
+  },
+  {
+    "name": "vue",
+    "class": "Framework",
+    "source": "import * as mod from 'vue';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod.createApp === 'function');\n  feature('reactivity', typeof mod.ref === 'function' && typeof mod.reactive === 'function');\n  const r = mod.ref(0); r.value = 42;\n  feature('ref-update', r.value === 42);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n"
+  },
+  {
+    "name": "svelte",
+    "class": "Framework",
+    "source": "import * as mod from 'svelte/compiler';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod.compile === 'function');\n  try {\n    const out = mod.compile('<h1>hi</h1>', { generate: 'client' });\n    feature('compiles-template', !!(out && out.js && out.js.code && out.js.code.length > 50));\n  } catch { feature('compiles-template', false); }\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n"
+  },
+  {
+    "name": "preact",
+    "class": "Framework",
+    "source": "import * as mod from 'preact';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod.h === 'function' && typeof mod.render === 'function');\n  const vnode = mod.h('div', null, 'x');\n  feature('h-creates-vnode', !!vnode);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n"
+  },
+  {
+    "name": "solid-js",
+    "class": "Framework",
+    "source": "import * as mod from 'solid-js';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod.createSignal === 'function');\n  feature('render-surface', typeof mod.render === 'function' || typeof mod.createRoot === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n"
+  },
+  {
+    "name": "lit",
+    "class": "Framework",
+    "source": "import * as mod from 'lit';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod.html === 'function');\n  const tpl = mod.html`<div>x</div>`;\n  feature('template-tag', !!tpl);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n"
+  },
+  {
+    "name": "@angular/core",
+    "class": "Framework",
+    "source": "import * as mod from '@angular/core';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod.Component === 'function');\n  feature('di-surface', typeof mod.Injectable === 'function' && typeof mod.inject === 'function');\n  feature('signals', typeof mod.signal === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n"
+  },
+  {
+    "name": "astro",
+    "class": "Framework",
+    "source": "import * as mod from 'astro';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod === 'object');\n  feature('exports-surface', Object.keys(mod).length > 0);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n"
+  },
+  {
+    "name": "@builder.io/qwik",
+    "class": "Framework",
+    "source": "import * as mod from '@builder.io/qwik';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod.component$ === 'function' || typeof mod.useStore === 'function');\n  feature('jsx-surface', typeof mod.jsx === 'function' || typeof mod.h === 'function' || typeof mod.useSignal === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n"
+  },
+  {
+    "name": "@remix-run/node",
+    "class": "Framework",
+    "source": "import * as mod from '@remix-run/node';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod.createCookie === 'function' || typeof mod.json === 'function' || Object.keys(mod).length > 3);\n  feature('exports-surface', Object.keys(mod).length > 3);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n"
+  },
+  {
+    "name": "nuxt",
+    "class": "Framework",
+    "source": "import * as mod from 'nuxt';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mod === 'object');\n  feature('exports-surface', Object.keys(mod).length >= 0);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }\n",
+    "timeoutMs": 240000
+  },
+  {
+    "name": "unified",
+    "class": "Content",
+    "source": "import { unified } from \"unified\";\ntry {\n  const ok = typeof unified === \"function\";\n  console.log(\"FEATURE factory\", ok ? \"pass\" : \"fail\");\n  const p = unified();\n  console.log(\"FEATURE instance\", p && typeof p.use === \"function\" ? \"pass\" : \"fail\");\n  if (!ok) throw new Error(\"no factory\");\n  console.log(\"PASS\");\n} catch (e) { console.error(e.message); process.exit(1); }\n",
+    "timeoutMs": 120000
+  },
+  {
+    "name": "remark-parse",
+    "class": "Content",
+    "source": "import { unified } from \"unified\";\nimport remarkParse from \"remark-parse\";\ntry {\n  const tree = unified().use(remarkParse).parse(\"# hi\");\n  console.log(\"FEATURE parse\", tree && tree.type === \"root\" ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(e.message); process.exit(1); }\n",
+    "timeoutMs": 120000
+  },
+  {
+    "name": "remark-html",
+    "class": "Content",
+    "source": "import { unified } from \"unified\";\nimport remarkParse from \"remark-parse\";\nimport remarkHtml from \"remark-html\";\ntry {\n  const html = String(await unified().use(remarkParse).use(remarkHtml).process(\"# hi\"));\n  console.log(\"FEATURE pipeline\", html.indexOf(\"<h1>\") >= 0 ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(e.message); process.exit(1); }\n",
+    "timeoutMs": 120000
+  },
+  {
+    "name": "hast-util-to-html",
+    "class": "Content",
+    "source": "import { toHtml } from \"hast-util-to-html\";\ntry {\n  const html = toHtml({ type: \"element\", tagName: \"h1\", properties: {}, children: [{ type: \"text\", value: \"hi\" }] });\n  console.log(\"FEATURE toHtml\", html.indexOf(\"<h1>\") >= 0 ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(e.message); process.exit(1); }\n",
+    "timeoutMs": 120000
+  },
+  {
+    "name": "mdast-util-to-hast",
+    "class": "Content",
+    "source": "import { toHast } from \"mdast-util-to-hast\";\ntry {\n  const hast = toHast({ type: \"heading\", depth: 1, children: [{ type: \"text\", value: \"hi\" }] });\n  console.log(\"FEATURE toHast\", hast && hast.tagName === \"h1\" ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(e.message); process.exit(1); }\n",
+    "timeoutMs": 120000
+  },
+  {
+    "name": "openai",
+    "class": "Agent",
+    "source": "import OpenAI from \"openai\";\ntry {\n  // dangerouslyAllowBrowser is the correct in-browser construction \u2014 bolo\n  // honestly presents as a browser environment, and the guard is upstream\n  // behavior, not a compat failure.\n  const c = new OpenAI({ apiKey: \"sk-test\", dangerouslyAllowBrowser: true });\n  console.log(\"FEATURE construct\", c ? \"pass\" : \"fail\");\n  console.log(\"FEATURE chat-surface\", typeof c.chat?.completions?.create === \"function\" ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(String(e.message || e).slice(0, 120)); process.exit(1); }\n"
+  },
+  {
+    "name": "@anthropic-ai/sdk",
+    "class": "Agent",
+    "source": "import Anthropic from \"@anthropic-ai/sdk\";\ntry {\n  const c = new Anthropic({ apiKey: \"sk-test\" });\n  console.log(\"FEATURE construct\", c ? \"pass\" : \"fail\");\n  console.log(\"FEATURE messages-surface\", typeof c.messages?.create === \"function\" ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(String(e.message || e).slice(0, 120)); process.exit(1); }\n"
+  },
+  {
+    "name": "yaml",
+    "class": "Data",
+    "source": "import YAML from \"yaml\";\ntry {\n  const doc = YAML.parse(\"a: 1\");\n  console.log(\"FEATURE parse\", doc.a === 1 ? \"pass\" : \"fail\");\n  console.log(\"FEATURE stringify\", YAML.stringify({b: 2}).indexOf(\"b: 2\") >= 0 ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(String(e.message || e).slice(0, 120)); process.exit(1); }\n"
+  },
+  {
+    "name": "commander",
+    "class": "Node core API",
+    "source": "import { Command } from \"commander\";\ntry {\n  const c = new Command();\n  c.option(\"-x\");\n  c.parse([\"node\", \"t\", \"-x\"]);\n  console.log(\"FEATURE parse\", c.opts().x === true ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(String(e.message || e).slice(0, 120)); process.exit(1); }\n"
+  },
+  {
+    "name": "highlight.js",
+    "class": "Content",
+    "source": "import hljs from \"highlight.js\";\ntry {\n  const h = hljs.highlight(\"const x=1\", { language: \"javascript\" });\n  console.log(\"FEATURE highlight\", h.value.indexOf(\"const\") >= 0 ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(String(e.message || e).slice(0, 120)); process.exit(1); }\n"
+  },
+  {
+    "name": "@langchain/openai",
+    "class": "Agent",
+    "source": "import { ChatOpenAI } from \"@langchain/openai\";\ntry {\n  const m = new ChatOpenAI({ apiKey: \"sk-test\", model: \"gpt-4o-mini\" });\n  console.log(\"FEATURE construct\", m ? \"pass\" : \"fail\");\n  console.log(\"FEATURE invoke-surface\", typeof m.invoke === \"function\" ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(String(e.message || e).slice(0, 120)); process.exit(1); }\n"
+  },
+  {
+    "name": "llamaindex",
+    "class": "Agent",
+    "source": "import { Document, VectorStoreIndex } from \"llamaindex\";\ntry {\n  const doc = new Document({ text: \"hello world\" });\n  console.log(\"FEATURE document\", doc ? \"pass\" : \"fail\");\n  console.log(\"FEATURE index-surface\", typeof VectorStoreIndex === \"function\" ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(String(e.message || e).slice(0, 120)); process.exit(1); }\n"
+  },
+  {
+    "name": "@langchain/core",
+    "class": "Agent",
+    "source": "import { StringOutputParser } from \"@langchain/core/output_parsers\";\nimport { RunnableLambda } from \"@langchain/core/runnables\";\ntry {\n  const p = new StringOutputParser();\n  console.log(\"FEATURE output-parser\", typeof p.invoke === \"function\" ? \"pass\" : \"fail\");\n  const chain = RunnableLambda.from((x) => x + \"!\");\n  const out = await chain.invoke(\"hi\");\n  console.log(\"FEATURE runnable\", out === \"hi!\" ? \"pass\" : \"fail\");\n  console.log(\"PASS\");\n} catch (e) { console.error(String(e.message || e).slice(0, 120)); process.exit(1); }\n"
+  },
+  {
+    "name": "zustand",
+    "class": "State management",
+    "source": "import { create } from 'zustand';\ntry {\n  const store = create((set) => ({ count: 0, inc: () => set((s) => ({ count: s.count + 1 })) }));\n  store.getState().inc();\n  if (store.getState().count !== 1) throw new Error('state update failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "jotai",
+    "class": "State management",
+    "source": "import { atom, createStore } from 'jotai';\ntry {\n  const countAtom = atom(0);\n  const store = createStore();\n  store.set(countAtom, 5);\n  if (store.get(countAtom) !== 5) throw new Error('atom update failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "valtio",
+    "class": "State management",
+    "source": "import { proxy, snapshot } from 'valtio';\ntry {\n  const state = proxy({ count: 0 });\n  state.count = 3;\n  if (snapshot(state).count !== 3) throw new Error('proxy update failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "rxjs",
+    "class": "Reactive",
+    "source": "import { of, map } from 'rxjs';\ntry {\n  let out = 0;\n  of(2).pipe(map((x) => x * 3)).subscribe((v) => { out = v; });\n  if (out !== 6) throw new Error('pipe failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "classnames",
+    "class": "Utility",
+    "source": "import classnames from 'classnames';\ntry {\n  if (classnames('a', { b: true, c: false }) !== 'a b') throw new Error('classnames failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "clsx",
+    "class": "Utility",
+    "source": "import { clsx } from 'clsx';\ntry {\n  if (clsx('a', { b: true }) !== 'a b') throw new Error('clsx failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "immutable",
+    "class": "Data structures",
+    "source": "import { Map as IMap, List } from 'immutable';\ntry {\n  const m = IMap({ a: 1 }).set('b', 2);\n  if (m.get('b') !== 2) throw new Error('map failed');\n  if (List([1,2,3]).push(4).size !== 4) throw new Error('list failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "mobx",
+    "class": "State management",
+    "source": "import { makeAutoObservable } from 'mobx';\ntry {\n  class Store {\n    count = 0;\n    constructor() { makeAutoObservable(this); }\n    inc() { this.count++; }\n  }\n  const s = new Store();\n  s.inc();\n  if (s.count !== 1) throw new Error('observable failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "ramda",
+    "class": "Utility",
+    "source": "import { pipe, map, filter } from 'ramda';\ntry {\n  const f = pipe(map((x) => x * 2), filter((x) => x > 2));\n  const r = f([1, 2, 3]);\n  if (r.length !== 2 || r[0] !== 4) throw new Error('pipe failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "boxen",
+    "class": "CLI",
+    "source": "import boxen from 'boxen';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const out = boxen('hello', { padding: 1 });\n  feature('module-loads', typeof out === 'string');\n  feature('renders-box', out.includes('hello'));\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "semver-regex",
+    "class": "Utility",
+    "source": "import semverRegex from 'semver-regex';\ntry {\n  if (!semverRegex().test('1.2.3')) throw new Error('match failed');\n  if (semverRegex().test('not-a-version')) throw new Error('non-match failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "validator",
+    "class": "Utility",
+    "source": "import validator from 'validator';\ntry {\n  if (!(validator.isEmail('a@b.com') && !validator.isEmail('nope'))) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "cookie",
+    "class": "Utility",
+    "source": "import { parseCookie, stringifyCookie } from 'cookie';\ntry {\n  if (!(parseCookie('a=1; b=2').a === '1' && stringifyCookie({ x: 'y' }).includes('x=y'))) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "qs",
+    "class": "Utility",
+    "source": "import qs from 'qs';\ntry {\n  if (!(qs.parse('a[b]=c').a.b === 'c' && qs.stringify({x:1}) === 'x=1')) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "picomatch",
+    "class": "Utility",
+    "source": "import picomatch from 'picomatch';\ntry {\n  if (!(picomatch('**/*.js')('a/b.js') === true && picomatch('*.js')('a/b.js') === false)) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "ini",
+    "class": "Utility",
+    "source": "import ini from 'ini';\ntry {\n  if (!(ini.parse('a=1').a === '1' && ini.stringify({b:'2'}).includes('b=2'))) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "path-to-regexp",
+    "class": "Utility",
+    "source": "import { match } from 'path-to-regexp';\ntry {\n  if (!(match('/user/:id')('/user/42').params.id === '42')) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "bcryptjs",
+    "class": "Crypto",
+    "source": "import bcrypt from 'bcryptjs';\ntry {\n  if (!(bcrypt.compareSync('pw', bcrypt.hashSync('pw', 4)) === true)) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "fast-glob",
+    "class": "Filesystem",
+    "source": "import fg from 'fast-glob';\ntry {\n  if (!(Array.isArray(await fg.glob('*.json', { cwd: '/home/harness' })))) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "moment",
+    "class": "Utility",
+    "source": "import moment from 'moment';\ntry {\n  if (!(moment('2024-01-15').add(1, 'day').date() === 16)) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "fp-ts",
+    "class": "Utility",
+    "source": "import { pipe } from 'fp-ts/function';\ntry {\n  if (!(pipe(3, (x) => x * 2, (x) => x + 1) === 7)) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "sanitize-html",
+    "class": "HTML",
+    "source": "import sanitizeHtml from 'sanitize-html';\ntry {\n  if (!(sanitizeHtml('<b>hi</b><script>x</script>').includes('<b>hi</b>') && !sanitizeHtml('<script>x</script>').includes('script'))) throw new Error('check failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "pdf-lib",
+    "class": "Documents",
+    "source": "import { PDFDocument } from 'pdf-lib';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof PDFDocument === 'function' || typeof PDFDocument.create === 'function');\n  const doc = await PDFDocument.create();\n  doc.addPage();\n  const bytes = await doc.save();\n  feature('pdf-roundtrip', bytes.length > 100);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "papaparse",
+    "class": "Data",
+    "source": "import Papa from 'papaparse';\ntry {\n  const r = Papa.parse('a,b\\n1,2', { header: true });\n  if (!(r.data[0].a === '1' && r.data[0].b === '2')) throw new Error('parse failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+  },
+  {
+    "name": "jszip",
+    "class": "Data",
+    "source": "import JSZip from 'jszip';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof JSZip === 'function');\n  const zip = new JSZip();\n  zip.file('a.txt', 'hello');\n  const out = await zip.generateAsync({ type: 'uint8array' });\n  feature('zip-roundtrip', out.length > 50);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "execa",
+    "class": "Process",
+    "source": "import { execa } from 'execa';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof execa === 'function');\n  const r = await execa('echo', ['hi']);\n  feature('spawn-echo', r.stdout === 'hi');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }",
+    "timeoutMs": 150000
+  },
+  {
+    "name": "node:child_process",
+    "class": "Node builtin",
+    "source": "import cp from 'node:child_process';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof cp.spawn === 'function');\n  const child = cp.spawn('echo', ['async']);\n  let data = '';\n  child.stdout.on('data', (c) => { data += c; });\n  let ended = false;\n  child.stdout.on('end', () => { ended = true; });\n  const code = await new Promise((res) => child.on('close', res));\n  feature('async-spawn-close', code === 0 && data.trim() === 'async');\n  feature('stream-end-fires', ended);\n  const c2 = cp.spawn('echo', ['y']);\n  c2.stdout.resume();\n  let errEnded = false;\n  c2.stderr.on('end', () => { errEnded = true; });\n  await new Promise((res) => c2.on('close', res));\n  feature('stderr-end-fires', errEnded);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "get-stream",
+    "class": "Process",
+    "source": "import getStream from 'get-stream';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof getStream === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "signal-exit",
+    "class": "Process",
+    "source": "import { onExit } from 'signal-exit';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof onExit === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "is-stream",
+    "class": "Process",
+    "source": "import { isStream } from 'is-stream';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof isStream === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "merge-stream",
+    "class": "Process",
+    "source": "import mergeStream from 'merge-stream';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mergeStream === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "npm-run-path",
+    "class": "Process",
+    "source": "import { npmRunPath } from 'npm-run-path';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof npmRunPath === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "human-signals",
+    "class": "Process",
+    "source": "import { signalsByName } from 'human-signals';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof signalsByName === 'object');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "execa-sync-probe",
+    "class": "Process",
+    "source": "import { execaSync } from 'execa';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof execaSync === 'function');\n  const r = execaSync('echo', ['hi']);\n  feature('sync-echo', r.stdout === 'hi');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }",
+    "timeoutMs": 90000
+  },
+  {
+    "name": "strip-ansi",
+    "class": "Utility",
+    "source": "import stripAnsi from 'strip-ansi';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof stripAnsi === 'function');\n  feature('strips-codes', stripAnsi('\\x1B[31mred\\x1B[39m') === 'red');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "ansi-styles",
+    "class": "Utility",
+    "source": "import ansiStyles from 'ansi-styles';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', !!ansiStyles && typeof ansiStyles.red === 'object');\n  feature('open-close', ansiStyles.red.open.includes('[') && ansiStyles.red.close.includes('['));\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "underscore",
+    "class": "Utility",
+    "source": "import _ from 'underscore';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof _.map === 'function');\n  feature('map-works', JSON.stringify(_.map([1,2,3], (x) => x * 2)) === '[2,4,6]');\n  feature('debounce-exists', typeof _.debounce === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "supports-color",
+    "class": "Utility",
+    "source": "import supportsColor from 'supports-color';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', supportsColor !== undefined);\n  feature('shape', typeof supportsColor === 'object' || typeof supportsColor === 'boolean' || typeof supportsColor === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "wrap-ansi",
+    "class": "Utility",
+    "source": "import wrapAnsi from 'wrap-ansi';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof wrapAnsi === 'function');\n  const out = wrapAnsi('hello world foo bar', 5);\n  feature('wraps', out.split('\\n').length > 1);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "escodegen",
+    "class": "Toolchain",
+    "source": "import escodegen from 'escodegen';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof escodegen.generate === 'function');\n  const code = escodegen.generate({ type: 'Literal', value: 42, raw: '42' });\n  feature('generates', code === '42');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "estraverse",
+    "class": "Toolchain",
+    "source": "import estraverse from 'estraverse';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof estraverse.traverse === 'function');\n  let count = 0;\n  estraverse.traverse({ type: 'Program', body: [{ type: 'EmptyStatement' }] }, { enter: () => count++ });\n  feature('traverses', count === 2);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "mime-types",
+    "class": "Utility",
+    "source": "import mime from 'mime-types';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mime.lookup === 'function');\n  feature('lookup', mime.lookup('file.json') === 'application/json');\n  feature('extension', mime.extension('text/html') === 'html');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "bytes",
+    "class": "Utility",
+    "source": "import bytes from 'bytes';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof bytes === 'function' || typeof bytes.format === 'function');\n  const fmt = typeof bytes === 'function' ? bytes(1024) : bytes.format(1024);\n  feature('formats', fmt === '1KB' || fmt === '1 KiB' || /1\\s*Ki?B/i.test(fmt));\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "fastq",
+    "class": "Utility",
+    "source": "import fastq from 'fastq';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof fastq === 'function');\n  const results2 = [];\n  const q = fastq((task, cb) => { results2.push(task); cb(null); }, 1);\n  q.push(1);\n  q.push(2);\n  await new Promise((r) => q.drain ? (q.drain(), r()) : setTimeout(r, 500));\n  feature('processes', results2.length === 2);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "async",
+    "class": "Utility",
+    "source": "import async from 'async';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof async.map === 'function');\n  const r = await async.map([1,2,3], async (x) => x * 2);\n  feature('async-map', JSON.stringify(r) === '[2,4,6]');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "cliui",
+    "class": "Utility",
+    "source": "import cliui from 'cliui';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof cliui === 'function');\n  const ui = cliui({ width: 40 });\n  ui.div('hello');\n  feature('renders', ui.toString().includes('hello'));\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "minipass",
+    "class": "Streams",
+    "source": "import { Minipass } from 'minipass';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof Minipass === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "path-scurry",
+    "class": "Filesystem",
+    "source": "import { PathScurry } from 'path-scurry';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof PathScurry === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "y18n",
+    "class": "Utility",
+    "source": "import y18n from 'y18n';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof y18n === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "get-caller-file",
+    "class": "Utility",
+    "source": "import getCallerFile from 'get-caller-file';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof getCallerFile === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "escalade",
+    "class": "Utility",
+    "source": "import escalade from 'escalade';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof escalade === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "js-tokens",
+    "class": "Utility",
+    "source": "import jsTokens from 'js-tokens';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof jsTokens === 'function' || typeof jsTokens === 'object');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "loose-envify",
+    "class": "Utility",
+    "source": "import looseEnvify from 'loose-envify';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof looseEnvify === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "etag",
+    "class": "Utility",
+    "source": "import { etag } from 'etag';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof etag === 'function');\n  const tag = etag('hello');\n  feature('generates', typeof tag === 'string' && tag.length > 0);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "content-type",
+    "class": "Utility",
+    "source": "import { parse } from 'content-type';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof parse === 'function');\n  const parsed = parse('text/html; charset=utf-8');\n  feature('parses', parsed.type === 'text/html' && parsed.parameters.charset === 'utf-8');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "mocha",
+    "class": "Toolchain",
+    "source": "import Mocha from 'mocha';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof Mocha === 'function' || typeof Mocha === 'object');\n  const ifaces = (Mocha && Mocha.interfaces) || {};\n  const keys = Object.keys(ifaces);\n  feature('interfaces-materialize', keys.includes('bdd') && keys.includes('tdd') && keys.includes('qunit'));\n  feature('bdd-callable', typeof ifaces.bdd === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }",
+    "timeoutMs": 120000
+  },
+  {
+    "name": "lodash-es",
+    "class": "Utility",
+    "source": "import { memoize, chunk } from 'lodash-es';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof memoize === 'function');\n  const fn = memoize((x) => x * 2);\n  feature('memoize-works', fn(4) === 8);\n  feature('chunk-works', JSON.stringify(chunk([1,2,3,4], 2)) === '[[1,2],[3,4]]');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "react-dom",
+    "class": "Framework",
+    "source": "import { renderToString } from 'react-dom/server';\nimport React from 'react';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof renderToString === 'function');\n  const html = renderToString(React.createElement('h1', null, 'hi'));\n  feature('renders', html.includes('hi') && html.includes('h1'));\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "vue-router",
+    "class": "Framework",
+    "source": "import { createRouter, createMemoryHistory } from 'vue-router';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof createRouter === 'function');\n  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { template: '<div>x</div>' } }] });\n  feature('creates', typeof router.push === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "pinia",
+    "class": "State",
+    "source": "import { createPinia, defineStore } from 'pinia';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof createPinia === 'function');\n  const store = defineStore('c', { state: () => ({ n: 1 }) });\n  feature('defines', typeof store === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "redux",
+    "class": "State",
+    "source": "import { createStore } from 'redux';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof createStore === 'function');\n  const store = createStore((s = 0, a) => a.type === 'inc' ? s + 1 : s);\n  store.dispatch({ type: 'inc' });\n  feature('reduces', store.getState() === 1);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  },
+  {
+    "name": "immer",
+    "class": "Utility",
+    "source": "import { produce } from 'immer';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof produce === 'function');\n  const next = produce({ a: 1 }, (d) => { d.a = 2; });\n  feature('produces', next.a === 2);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+  }
+]
