@@ -85,6 +85,19 @@ export const getCallSites = (frameCount = 10): CallSiteInfo[] => {
   }));
 };
 
+/**
+ * `util.stripVTControlCharacters` — strips ANSI escape sequences. unenv
+ * stubs it as notImplemented, which breaks CLI packages like ora. The regex
+ * matches Node's own implementation: CSI sequences plus a few legacy
+ * single-character escapes.
+ */
+export const stripVTControlCharacters = (str: string): string =>
+  String(str).replace(
+    // eslint-disable-next-line no-control-regex
+    /(?:\x1B[@-Z\\-_]|\x1B\[[0-?]*[ -/]*[@-~]|\x1B\][^\x07]*(?:\x07|\x1B\\)|\x9B[0-?]*[ -/]*[@-~])/g,
+    "",
+  );
+
 const util = {
   ...unenvUtil,
   types: utilTypes,
@@ -95,6 +108,7 @@ const util = {
   toUSVString,
   promisify,
   getCallSites,
+  stripVTControlCharacters,
 };
 
 /**
