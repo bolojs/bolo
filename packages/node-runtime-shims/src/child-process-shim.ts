@@ -123,20 +123,34 @@ const dispatchCommand = async (
 class StdioReadable extends Readable {
   emitOutput(text: string): void {
     this.pushChunk(text);
-    this.emit("end");
+    this.end();
   }
 
   pushChunk(chunk: string | Uint8Array): void {
     if (typeof chunk === "string" && chunk.length === 0) return;
-    this.emit("data", typeof chunk === "string" ? Buffer.from(chunk) : chunk);
+    // Real push() machinery, not direct emits: the ported Readable maintains
+    // _readableState (endEmitted, close emission) that stream consumers read
+    // — `stream/promises.finished()` (execa's wait-stream layer) never
+    // settles on direct-emit streams because the internal state never
+    // transitions. Buffering-until-read is correct Node semantics when no
+    // 'data' listener is attached yet (issue #343).
+    this.push(typeof chunk === "string" ? Buffer.from(chunk) : chunk);
   }
+
+  // Push-style stream: data arrives externally (worker messages), so _read
+  // is a no-op — same shape as Node's Socket-backed child stdio. Without it
+  // the ported Readable machinery throws "_read() is not implemented" the
+  // moment a consumer (get-stream inside execa) starts reading.
+  override _read(): void {}
+
+  private eofPushed = false;
 
   end(): void {
-    this.emit("end");
-  }
-
-  override read(): unknown {
-    return null;
+    // push(null) twice throws ERR_STREAM_PUSH_AFTER_EOF — the exit path ends
+    // every stream and emitOutput ends them too, so double-end is routine.
+    if (this.eofPushed) return;
+    this.eofPushed = true;
+    this.push(null);
   }
 }
 
@@ -202,6 +216,18 @@ class ChildProcessImpl extends EventEmitter implements ChildProcess {
   constructor(stdin?: InstanceType<typeof Writable>) {
     super();
     this.stdin = stdin ?? new StdinWritable();
+    // Node emits 'spawn' asynchronously once the process is successfully
+    // spawned — always after spawn() returns, so synchronous listener
+    // attachment in caller code always wins. The event is load-bearing for
+    // orchestration libraries: execa's waitForExit does
+    // `Promise.allSettled([once(subprocess, 'spawn'), once(subprocess,
+    // 'exit')])` and the allSettled never resolves without it, hanging
+    // `await execa()` forever even though the subprocess completes
+    // (issue #343). Construction only happens on successful-spawn paths,
+    // so deferred emission here matches Node's ordering semantics.
+    queueMicrotask(() => {
+      if (!this.killed) this.emit("spawn");
+    });
   }
 
   kill(signal?: string | number): boolean {
@@ -243,9 +269,25 @@ class WorkerChildProcessImpl extends ChildProcessImpl {
       this.exitCode = code;
       this.stdout.end();
       this.stderr.end();
-      this.emit("exit", code, null);
-      this.emit("close", code, null);
-      this.cleanup();
+      // Node auto-destroys subprocess.stdin when the process exits — stream
+      // consumers depend on it: execa's waitForStream wraps finished(stdin)
+      // and only settles through this exact destroy (its handleStdinDestroy
+      // ignores the resulting premature-close error), so omitting it hangs
+      // the stdin fd wait forever (issue #343).
+      this.stdin.destroy();
+      // exit/close are deferred a microtask behind the stream endings:
+      // push(null) marks EOF synchronously but the 'end' event only emits
+      // on the stream machinery's read-flow tick, and Node guarantees
+      // stdio 'end' fires BEFORE the process 'close' — probes and libraries
+      // that check stream state at 'close' time depend on that ordering.
+      // A macrotask, not a microtask: the ported stream machinery emits 'end'
+      // through its own nextTick chain, and only macrotask deferral guarantees
+      // the full drain ran — microtask deferral still raced ahead of it.
+      setTimeout(() => {
+        this.emit("exit", code, null);
+        this.emit("close", code, null);
+        this.cleanup();
+      });
     } else if (message.type === "IPC_MESSAGE") {
       this.emit("message", message.data);
     } else if (message.type === "IPC_DISCONNECT") {
@@ -273,9 +315,12 @@ class WorkerChildProcessImpl extends ChildProcessImpl {
     this.worker.terminate();
     this.stdout.end();
     this.stderr.end();
-    this.emit("exit", null, signal ?? "SIGTERM");
-    this.emit("close", null, signal ?? "SIGTERM");
-    this.cleanup();
+    this.stdin.destroy();
+    setTimeout(() => {
+      this.emit("exit", null, signal ?? "SIGTERM");
+      this.emit("close", null, signal ?? "SIGTERM");
+      this.cleanup();
+    });
     return true;
   }
 }
@@ -302,8 +347,11 @@ const runChild = (
     child.stdout.emitOutput(result.stdout);
     child.stderr.emitOutput(result.stderr);
     child.exitCode = result.exitCode;
-    child.emit("exit", result.exitCode, null);
-    child.emit("close", result.exitCode, null);
+    child.stdin.destroy();
+    setTimeout(() => {
+      child.emit("exit", result.exitCode, null);
+      child.emit("close", result.exitCode, null);
+    });
   })();
 
   return child;
