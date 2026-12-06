@@ -865,6 +865,11 @@
       "name": "execa",
       "class": "Process",
       "source": "import { execa } from 'execa';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof execa === 'function');\n  const r = await execa('echo', ['hi']);\n  feature('spawn-echo', r.stdout === 'hi');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "node:child_process",
+      "class": "Node builtin",
+      "source": "import cp from 'node:child_process';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof cp.spawn === 'function');\n  const r = cp.spawnSync('echo', ['hi']);\n  feature('spawnSync', String(r.stdout).trim() === 'hi');\n  const child = cp.spawn('echo', ['async']);\n  let data = '';\n  child.stdout.on('data', (c) => { data += c; });\n  const code = await new Promise((res) => child.on('close', res));\n  feature('async-spawn-close', code === 0 && data.trim() === 'async');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
     }
   ]
 }
