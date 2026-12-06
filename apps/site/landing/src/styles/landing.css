@@ -759,6 +759,7 @@
 .landing-filters {
   margin-top: 28px;
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 .landing-filter-chip {
