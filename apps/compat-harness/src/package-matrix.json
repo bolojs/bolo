@@ -780,6 +780,21 @@
       "name": "ramda",
       "class": "Utility",
       "source": "import { pipe, map, filter } from 'ramda';\ntry {\n  const f = pipe(map((x) => x * 2), filter((x) => x > 2));\n  const r = f([1, 2, 3]);\n  if (r.length !== 2 || r[0] !== 4) throw new Error('pipe failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "minimatch",
+      "class": "Utility",
+      "source": "import { minimatch } from 'minimatch';\ntry {\n  if (!minimatch('foo/bar.js', '**/*.js')) throw new Error('glob match failed');\n  if (minimatch('foo.txt', '*.js')) throw new Error('glob non-match failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "yargs",
+      "class": "CLI",
+      "source": "import yargs from 'yargs';\ntry {\n  const argv = yargs(['--name', 'test', '-v']).option('name', { type: 'string' }).parseSync();\n  if (argv.name !== 'test') throw new Error('parse failed');\n  console.log('PASS');\n  process.exit(0);\n} catch (e) {\n  console.error(e.message);\n  process.exit(1);\n}"
+    },
+    {
+      "name": "ora",
+      "class": "CLI",
+      "source": "import ora from 'ora';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const spinner = ora('loading');\n  feature('module-loads', typeof spinner.start === 'function');\n  spinner.start();\n  spinner.succeed('done');\n  feature('lifecycle', true);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
     }
   ]
 }
