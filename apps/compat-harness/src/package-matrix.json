@@ -1088,6 +1088,37 @@
       "name": "inquirer",
       "class": "CLI",
       "source": "import inquirer from 'inquirer';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof inquirer === 'object' || typeof inquirer === 'function');\n  const prompt = inquirer.prompt || (inquirer.default && inquirer.default.prompt);\n  feature('prompt-exists', typeof prompt === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "ci-info",
+      "class": "CLI",
+      "source": "const results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const ciInfo = (await import('ci-info'));\n  feature('module-loads', typeof ciInfo === 'object');\n  feature('has-isCI', 'isCI' in ciInfo);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "onetime",
+      "class": "CLI",
+      "source": "const results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const onetime = (await import('onetime')).default;\n  feature('module-loads', typeof onetime === 'function');\n  let count = 0; const once = onetime(() => count++); once(); once();\n  feature('runs-once', count === 1);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "mute-stream",
+      "class": "CLI",
+      "source": "const results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const MuteStream = (await import('mute-stream')).default;\n  feature('module-loads', typeof MuteStream === 'function');\n  const ms = new MuteStream();\n  feature('constructs', ms && typeof ms.write === 'function');\n  ms.mute(); ms.write('hidden'); ms.unmute();\n  feature('mute-cycle', true);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "restore-cursor",
+      "class": "CLI",
+      "source": "const results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const restoreCursor = (await import('restore-cursor')).default;\n  feature('module-loads', typeof restoreCursor === 'function');\n  restoreCursor();\n  feature('invokes', true);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "is-interactive",
+      "class": "CLI",
+      "source": "const results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const isInteractive = (await import('is-interactive')).default;\n  feature('module-loads', typeof isInteractive === 'function');\n  feature('returns-boolean', typeof isInteractive() === 'boolean');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "socket.io",
+      "class": "realtime",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const { Server } = await import('socket.io');\n  feature('module-loads', typeof Server === 'function');\n  const http = await import('node:http');\n  const httpServer = http.createServer();\n  const io = new Server(httpServer);\n  feature('server-constructs', !!io);\n  feature('has-engine', !!(io.engine));\n  const ns = io.of('/test');\n  feature('namespace-creates', !!ns && typeof ns.emit === 'function');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (!probeError && results.length >= 4 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }",
+      "timeoutMs": 120000
     }
   ]
 }
