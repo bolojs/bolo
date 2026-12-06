@@ -547,25 +547,34 @@ const readPackageJson = (vfs: VfsBus, pkgDir: string): Record<string, unknown> =
 // lanes like process-browser swaps depend on), but a package that also ships
 // node/import/require branches resolves those first, matching Node semantics.
 const CONDITIONS = ["node", "worker", "import", "require", "module", "browser", "default"];
+// require() edges order `require` before `import`, matching Node: a dual
+// package's branches can differ in export SHAPE, not just module system —
+// ws's import branch (wrapper.mjs) exports `WebSocketServer` but no `Server`,
+// while its require branch (index.js) assigns `WebSocket.Server =
+// WebSocketServer`. engine.io's `require("ws").Server` therefore only works
+// through the require branch (issue #359).
+const REQUIRE_CONDITIONS = ["node", "worker", "require", "import", "module", "browser", "default"];
 
 // Resolves an `exports`/`imports` target, which per spec can be a string, a
 // conditions object (checked in `CONDITIONS` order, recursing into nested
 // condition objects), or an array of alternatives tried in order until one
 // resolves — `null` anywhere in the chain means "explicitly unavailable".
-const resolveExportTarget = (target: unknown): string | undefined => {
+// `preferRequire` swaps the import/require priority for require()-kind edges.
+const resolveExportTarget = (target: unknown, preferRequire = false): string | undefined => {
   if (typeof target === "string") return target;
   if (Array.isArray(target)) {
     for (const candidate of target) {
-      const resolved = resolveExportTarget(candidate);
+      const resolved = resolveExportTarget(candidate, preferRequire);
       if (resolved) return resolved;
     }
     return undefined;
   }
   if (target && typeof target === "object") {
     const map = target as Record<string, unknown>;
-    for (const condition of CONDITIONS) {
+    const ordering = preferRequire ? REQUIRE_CONDITIONS : CONDITIONS;
+    for (const condition of ordering) {
       if (condition in map) {
-        const resolved = resolveExportTarget(map[condition]);
+        const resolved = resolveExportTarget(map[condition], preferRequire);
         if (resolved) return resolved;
       }
     }
@@ -610,10 +619,11 @@ const resolveMapSubpath = (
   pkgDir: string,
   map: Record<string, unknown>,
   subpath: string,
+  preferRequire = false,
 ): string | undefined => {
   const match = findBestSubpathMatch(map, "./", subpath);
   if (!match) return undefined;
-  const targetPath = resolveExportTarget(match.target)?.replace("*", match.capture);
+  const targetPath = resolveExportTarget(match.target, preferRequire)?.replace("*", match.capture);
   if (!targetPath) return undefined;
   return resolveFile(vfs, joinPath(pkgDir, targetPath));
 };
@@ -662,6 +672,7 @@ const resolveBarePackage = (
   vfs: VfsBus,
   fromDir: string,
   specifier: string,
+  preferRequire = false,
 ): string | undefined => {
   const isScoped = specifier.startsWith("@");
   const parts = specifier.split("/");
@@ -680,6 +691,7 @@ const resolveBarePackage = (
         pkgDir,
         exportsMap as Record<string, unknown>,
         subpath,
+        preferRequire,
       );
       if (resolved) return resolved;
     }
@@ -691,7 +703,7 @@ const resolveBarePackage = (
       typeof exportsMap === "string" || Array.isArray(exportsMap)
         ? exportsMap
         : ((exportsMap as Record<string, unknown>)["."] ?? exportsMap);
-    const targetPath = resolveExportTarget(dotExport);
+    const targetPath = resolveExportTarget(dotExport, preferRequire);
     if (targetPath) {
       const resolved = resolveFile(vfs, joinPath(pkgDir, targetPath));
       if (resolved) return resolved;
@@ -1456,7 +1468,7 @@ const vfsPlugin = (
     const isRelative = path.startsWith(".") || path.startsWith("/");
     const resolved = isRelative
       ? resolveFile(vfs, path.startsWith("/") ? path : joinPath(importerDir, path))
-      : resolveBarePackage(vfs, importerDir, path);
+      : resolveBarePackage(vfs, importerDir, path, options?.kind === "require-call");
 
     if (!resolved && importer?.includes("/node_modules/")) {
       const kind = options?.kind;
@@ -1614,7 +1626,7 @@ const vfsPlugin = (
       const converted = cjsToEsm(contents, id, (spec) =>
         spec.startsWith(".") || spec.startsWith("/")
           ? resolveFile(vfs, joinPath(resolveDir, spec))
-          : resolveBarePackage(vfs, resolveDir, spec),
+          : resolveBarePackage(vfs, resolveDir, spec, true),
       );
       if (converted !== undefined) {
         if (usage) usage.conversions.cjs += 1;
