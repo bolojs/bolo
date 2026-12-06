@@ -845,10 +845,27 @@ __bc_require.extensions = {};
 __bc_require.cache = {};
 // The module shim's createRequire covers what the lookup above cannot:
 // subpath builtins its wider table knows (assert/strict, timers/promises),
-// relative .json requires, and .node loads through nativeAddonLoader. When
-// it also fails the original MODULE_NOT_FOUND is rethrown — bare npm
-// specifiers cannot be require()'d post-bundle and probes rely on the code.
-var __bc_modRequire = __bcGlobals()?.shims?.module?.createRequire?.('/');
+// relative .json requires, .node loads through nativeAddonLoader — and bare
+// npm specifiers, resolved Node-style from an anchor. The anchor is the
+// process cwd rather than the bundle's own virtual location: Node resolves
+// eval/REPL requires against cwd, and running a script in-container always
+// runs with cwd at the project root where node_modules lives. Anchoring at
+// '/' (the bundle's synthetic location) probed /node_modules and found
+// nothing — every dynamic bare require from the entry scope died.
+// The anchor cwd is baked in at bundle time (the bundler receives it from
+// the exec layer): runtime detection is unreliable because the process
+// shim's cwd is realm-dependent — the bundle may evaluate in a process realm
+// whose shim instance still carries the initial '/' even while the exec
+// layer runs the script from the project workdir.
+var __bc_modRequireInner;
+var __bc_modRequire = function (id) {
+  if (!__bc_modRequireInner) {
+    var createRequire = __bcGlobals()?.shims?.module?.createRequire;
+    if (typeof createRequire !== 'function') throw new Error('Cannot find module ' + JSON.stringify(id));
+    __bc_modRequireInner = createRequire(__BC_REQUIRE_CWD__ + '/.require-anchor.js');
+  }
+  return __bc_modRequireInner(id);
+};
 if (typeof __bc_modRequire === 'function') {
   var __bc_baseRequire = __bc_require;
   __bc_require = (id) => {
@@ -2232,7 +2249,7 @@ export const bundleEntry = async (
 
     const result = await bundle.generate({
       format: "es",
-      banner: GLOBALS_BANNER,
+      banner: GLOBALS_BANNER.replaceAll("__BC_REQUIRE_CWD__", JSON.stringify(options.cwd ?? "/")),
       // The bundle executes from a single data:/blob: URL — relative chunk
       // imports (dynamic import() splitting) would be unresolvable.
       inlineDynamicImports: true,
