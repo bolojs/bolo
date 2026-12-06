@@ -330,3 +330,24 @@ Diagnostic note: the empty-selection trap (`--packages` filtering to zero
 entries) repeatedly masqueraded as a harness wedge for socket.io — it was
 never in the matrix. Any measurement yielding `packages: []` means the
 entry is absent, not that the harness wedged.
+
+## 2026-12-06: bundling scaling profile — the wall is not in the core pipeline
+
+Synthetic scaling measurement (driver: `apps/compat-harness/scaling-profile2.mjs`,
+fresh harness page per run, chained ESM modules with ~1.5kb bodies):
+
+| modules | wall ms | marginal ms/module |
+|---|---|---|
+| 100 | 1835 | — |
+| 400 | 2579 | ~2.5 |
+| 800 | 3128 | ~1.9 |
+
+Subtracting the fixed exec overhead (~1.5s worker boot), marginal cost is
+**linear at ~2ms per module** — no quadratic blowup in the resolve/convert/
+link pipeline for plain ESM chains. The svelte scaling wall therefore is not
+the core bundling machinery: suspect instead (a) the cjsToEsm regex rewriting
+on large CJS inputs (svelte/compiler is a dominant UMD shape), (b) memory
+pressure in the conversion worker rather than time, or (c) the vite
+dev-server path rather than the harness bundle path. The next profiling step
+should measure conversion time per module type (ESM vs CJS-converted) and
+heap usage across the run — module count alone does not reproduce the wall.
