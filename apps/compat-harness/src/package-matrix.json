@@ -1018,6 +1018,31 @@
       "class": "Toolchain",
       "source": "import Mocha from 'mocha';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof Mocha === 'function' || typeof Mocha === 'object');\n  const ifaces = (Mocha && Mocha.interfaces) || {};\n  const keys = Object.keys(ifaces);\n  feature('interfaces-materialize', keys.includes('bdd') && keys.includes('tdd') && keys.includes('qunit'));\n  feature('bdd-callable', typeof ifaces.bdd === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }",
       "timeoutMs": 120000
+    },
+    {
+      "name": "react-dom",
+      "class": "Framework",
+      "source": "import { renderToString } from 'react-dom/server';\nimport React from 'react';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof renderToString === 'function');\n  const html = renderToString(React.createElement('h1', null, 'hi'));\n  feature('renders', html.includes('hi') && html.includes('h1'));\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "vue-router",
+      "class": "Framework",
+      "source": "import { createRouter, createMemoryHistory } from 'vue-router';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof createRouter === 'function');\n  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { template: '<div>x</div>' } }] });\n  feature('creates', typeof router.push === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "pinia",
+      "class": "State",
+      "source": "import { createPinia, defineStore } from 'pinia';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof createPinia === 'function');\n  const store = defineStore('c', { state: () => ({ n: 1 }) });\n  feature('defines', typeof store === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "redux",
+      "class": "State",
+      "source": "import { createStore } from 'redux';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof createStore === 'function');\n  const store = createStore((s = 0, a) => a.type === 'inc' ? s + 1 : s);\n  store.dispatch({ type: 'inc' });\n  feature('reduces', store.getState() === 1);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "immer",
+      "class": "Utility",
+      "source": "import { produce } from 'immer';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof produce === 'function');\n  const next = produce({ a: 1 }, (d) => { d.a = 2; });\n  feature('produces', next.a === 2);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
     }
   ]
 }
