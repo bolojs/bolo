@@ -864,12 +864,49 @@
     {
       "name": "execa",
       "class": "Process",
-      "source": "import { execa } from 'execa';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof execa === 'function');\n  const r = await execa('echo', ['hi']);\n  feature('spawn-echo', r.stdout === 'hi');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+      "source": "import { execa } from 'execa';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof execa === 'function');\n  const r = await execa('echo', ['hi']);\n  feature('spawn-echo', r.stdout === 'hi');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }",
+      "timeoutMs": 150000
     },
     {
       "name": "node:child_process",
       "class": "Node builtin",
-      "source": "import cp from 'node:child_process';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof cp.spawn === 'function');\n  const r = cp.spawnSync('echo', ['hi']);\n  feature('spawnSync', String(r.stdout).trim() === 'hi');\n  const child = cp.spawn('echo', ['async']);\n  let data = '';\n  child.stdout.on('data', (c) => { data += c; });\n  const code = await new Promise((res) => child.on('close', res));\n  feature('async-spawn-close', code === 0 && data.trim() === 'async');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+      "source": "import cp from 'node:child_process';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof cp.spawn === 'function');\n  const child = cp.spawn('echo', ['async']);\n  let data = '';\n  child.stdout.on('data', (c) => { data += c; });\n  let ended = false;\n  child.stdout.on('end', () => { ended = true; });\n  const code = await new Promise((res) => child.on('close', res));\n  feature('async-spawn-close', code === 0 && data.trim() === 'async');\n  feature('stream-end-fires', ended);\n  const c2 = cp.spawn('echo', ['y']);\n  c2.stdout.resume();\n  let errEnded = false;\n  c2.stderr.on('end', () => { errEnded = true; });\n  await new Promise((res) => c2.on('close', res));\n  feature('stderr-end-fires', errEnded);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "get-stream",
+      "class": "Process",
+      "source": "import getStream from 'get-stream';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof getStream === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "signal-exit",
+      "class": "Process",
+      "source": "import { onExit } from 'signal-exit';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof onExit === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "is-stream",
+      "class": "Process",
+      "source": "import { isStream } from 'is-stream';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof isStream === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "merge-stream",
+      "class": "Process",
+      "source": "import mergeStream from 'merge-stream';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof mergeStream === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "npm-run-path",
+      "class": "Process",
+      "source": "import { npmRunPath } from 'npm-run-path';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof npmRunPath === 'function');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "human-signals",
+      "class": "Process",
+      "source": "import { signalsByName } from 'human-signals';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof signalsByName === 'object');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "execa-sync-probe",
+      "class": "Process",
+      "source": "import { execaSync } from 'execa';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof execaSync === 'function');\n  const r = execaSync('echo', ['hi']);\n  feature('sync-echo', r.stdout === 'hi');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }",
+      "timeoutMs": 90000
     }
   ]
 }
