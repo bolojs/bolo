@@ -1,4 +1,6 @@
 import IconGithub from "~icons/lucide/github";
+import IconMenu from "~icons/lucide/menu";
+import IconClose from "~icons/lucide/x";
 import { BrandMark } from "./BrandMark";
 import { cx } from "../ui/cx";
 
@@ -36,10 +38,35 @@ export const NavPill = ({ current, placement = "float" }: NavPillProps) => (
           {l.label}
         </a>
       ))}
-      <a className="btn btn-neutral btn-sm nav-cta" href={REPO_URL} target="_blank" rel="noopener noreferrer">
+      <a
+        className="btn btn-neutral btn-sm nav-cta"
+        href={REPO_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Open source on GitHub"
+      >
         <IconGithub />
         <span>Open source</span>
       </a>
+      {/* Phones: the links collapse into a native disclosure, so it works without JavaScript. */}
+      <details className="nav-menu">
+        <summary className="nav-burger" aria-label="Menu">
+          <IconMenu className="nav-burger-open" />
+          <IconClose className="nav-burger-close" />
+        </summary>
+        <div className="nav-menu-panel">
+          {NAV_LINKS.map((l) => (
+            <a
+              key={l.key}
+              className={cx("nav-menu-link", current === l.key && "is-current")}
+              href={l.href}
+              aria-current={current === l.key ? "page" : undefined}
+            >
+              {l.label}
+            </a>
+          ))}
+        </div>
+      </details>
     </nav>
   </header>
 );
