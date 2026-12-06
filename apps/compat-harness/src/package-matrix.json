@@ -860,6 +860,11 @@
       "name": "jszip",
       "class": "Data",
       "source": "import JSZip from 'jszip';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof JSZip === 'function');\n  const zip = new JSZip();\n  zip.file('a.txt', 'hello');\n  const out = await zip.generateAsync({ type: 'uint8array' });\n  feature('zip-roundtrip', out.length > 50);\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
+    },
+    {
+      "name": "execa",
+      "class": "Process",
+      "source": "import { execa } from 'execa';\nconst results = [];\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof execa === 'function');\n  const r = await execa('echo', ['hi']);\n  feature('spawn-echo', r.stdout === 'hi');\n} catch (e) {\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }"
     }
   ]
 }
