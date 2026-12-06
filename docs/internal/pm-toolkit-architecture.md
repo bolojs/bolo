@@ -71,6 +71,33 @@ Adversarial reads, to be tested rather than assumed:
    Conversely on server, WASM tuning competes with just using native — the
    value there is portability (no per-platform binaries), not speed.
 
+## Platform abstraction audit (step 0, 2026-12-06)
+
+Inventory of the current engine's platform coupling, measured against the
+dual-platform goal (browser + Node backends):
+
+- **fetch is universal** — package-manager.ts already uses global fetch with
+  AbortSignal timeouts; no node:https coupling exists. No work needed.
+- **memfs is pure JS** — the store layer builds on createFsFromVolume, which
+  runs identically in Node. No work needed for correctness; a Node backend
+  may still prefer real node:fs for the performance path (the SDK-hook
+  surface, not a rewrite).
+- **VfsBus is THE coupling point** — package-manager.ts and virtual-store.ts
+  import `@bolojs/fs` types directly. The Node backend needs an adapter
+  implementing the same hot/cold surface over node:fs (or a reduced
+  single-layer variant — the hot/cold split exists for OPFS persistence,
+  which a server install does not need). This is the step-1 extraction:
+  define the minimal fs interface the engine actually consumes
+  (read/write/mkdir/symlink/readlink/exists), implement it over VfsBus in
+  pm-browser and over node:fs in pm-node.
+- **@bolojs/lockfile** — internal and platform-agnostic already.
+- **esm.sh fallback** — network-only, works on both platforms.
+
+Conclusion: the engine is closer to dual-platform than the architecture doc
+assumed — the only hard extraction is the fs interface. This supports the
+one-implementation hypothesis: the compat surface pm needs on browser is
+narrow, and most of it already exists as the vfs.
+
 ## Architecture: `@bolojs/pm` (working name)
 
 Three layers, matching the repo's shim-factory conventions:
