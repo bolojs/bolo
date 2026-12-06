@@ -1,3 +1,4 @@
+import { satisfies } from "semver";
 import type { ResolvedGraph, ResolvedGraphPackage } from "@bolojs/lockfile";
 import {
   resolvePackage,
@@ -14,6 +15,8 @@ interface QueueItem {
   optional: boolean;
   /** depPath key of the package that requested this edge, or undefined for root deps. */
   parentKey?: string;
+  /** Peer edges resolve last and prefer versions already in the graph — see below. */
+  peer?: boolean;
 }
 
 /**
@@ -49,11 +52,38 @@ export const walkDependencies = async (
     optional: false,
   }));
 
-  while (queue.length > 0) {
+  // Peer edges are deferred behind regular dependency edges and, when
+  // processed, prefer a version already present in the graph that satisfies
+  // the peer range — npm's dedupe semantics. Without this a peer range like
+  // `^1.7.1 || 2.0.0-beta.3` resolves to the numerically-highest match
+  // (the beta) even when the dependent tree already carries a satisfying
+  // stable pin, producing two copies of the package where npm produces one.
+  // Measured consequence: @astrojs/compiler-binding pulled both
+  // @emnapi/core@1.11.3 (its own pin) and 2.0.0-beta.3 (wasm-runtime's peer
+  // range), and the v2 copy's plugin-split runtime broke instantiation.
+  const deferredPeers: QueueItem[] = [];
+
+  while (queue.length > 0 || deferredPeers.length > 0) {
+    if (queue.length === 0) queue.push(...deferredPeers.splice(0));
     const batch = queue.splice(0, CONCURRENCY);
 
     await Promise.all(
-      batch.map(async ({ name, range, optional, parentKey }) => {
+      batch.map(async ({ name, range, optional, parentKey, peer }) => {
+        if (peer) {
+          const existing = [...packages.values()].find(
+            (node) =>
+              node.name === name && satisfies(node.version, range, { includePrerelease: true }),
+          );
+          if (existing) {
+            if (parentKey) {
+              const parent = packages.get(parentKey);
+              if (parent) parent.resolvedDependencies[name] = existing.depPath;
+            } else {
+              rootDependencies[name] = existing.depPath;
+            }
+            return;
+          }
+        }
         const rangeCacheKey = `${name}@${range}`;
         let resolved = rangeResolutions.get(rangeCacheKey);
 
@@ -117,7 +147,7 @@ export const walkDependencies = async (
         // real npm install of the same root package works.
         for (const [depName, depRange] of Object.entries(resolved.peerDependencies)) {
           if (resolved.peerDependenciesMeta?.[depName]?.optional) continue;
-          queue.push({ name: depName, range: depRange, optional: false, parentKey: key });
+          deferredPeers.push({ name: depName, range: depRange, optional: false, parentKey: key, peer: true });
         }
       }),
     );
