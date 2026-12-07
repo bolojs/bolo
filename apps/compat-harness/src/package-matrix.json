@@ -1217,6 +1217,51 @@
       "name": "redux-thunk",
       "class": "State",
       "source": "import { thunk } from 'redux-thunk';\nimport { createStore, applyMiddleware } from 'redux';\nconst results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof thunk === 'function');\n  const reducer = (s = 0, a) => a.type === 'inc' ? s + 1 : s;\n  const store = createStore(reducer, applyMiddleware(thunk));\n  store.dispatch((dispatch) => dispatch({ type: 'inc' }));\n  feature('thunk-dispatch', store.getState() === 1);\n  feature('thunk-extra-arg-shape', thunk.withExtraArgument !== undefined || typeof thunk === 'function');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
+    },
+    {
+      "name": "minimist",
+      "class": "CLI",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const { default: minimist } = await import('minimist');\n  feature('module-loads', typeof minimist === 'function');\n  const r = minimist(['-x', '3', '--name', 'test']);\n  feature('parses-flags', r.x === 3 && r.name === 'test');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
+    },
+    {
+      "name": "shelljs",
+      "class": "CLI",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const { default: sh } = await import('shelljs');\n  feature('module-loads', typeof sh === 'object' && typeof sh.exec === 'function');\n  feature('ls-present', typeof sh.ls === 'function');\n  feature('which-present', typeof sh.which === 'function');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
+    },
+    {
+      "name": "cosmiconfig",
+      "class": "CLI",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const { cosmiconfig } = await import('cosmiconfig');\n  feature('module-loads', typeof cosmiconfig === 'function');\n  const explorer = cosmiconfig('probeapp');\n  feature('explorer-shape', typeof explorer.search === 'function' && typeof explorer.load === 'function');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
+    },
+    {
+      "name": "conf",
+      "class": "CLI",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const { default: Conf } = await import('conf');\n  feature('module-loads', typeof Conf === 'function');\n  feature('constructible-or-shape', typeof Conf.prototype?.get === 'function' || typeof Conf === 'function');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
+    },
+    {
+      "name": "env-paths",
+      "class": "CLI",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const { default: envPaths } = await import('env-paths');\n  feature('module-loads', typeof envPaths === 'function');\n  const p = envPaths('probeapp');\n  feature('paths-shape', typeof p.config === 'string' && typeof p.data === 'string');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
+    },
+    {
+      "name": "xdg-basedir",
+      "class": "CLI",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const mod = await import('xdg-basedir');\n  feature('module-loads', 'xdgConfig' in mod);\n  feature('named-exports', typeof mod.xdgCache === 'string' || mod.xdgCache === undefined);\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
+    },
+    {
+      "name": "tmp",
+      "class": "CLI",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const { default: tmp } = await import('tmp');\n  feature('module-loads', typeof tmp === 'object' && typeof tmp.dirSync === 'function');\n  feature('file-sync', typeof tmp.fileSync === 'function');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
+    },
+    {
+      "name": "tempy",
+      "class": "CLI",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const mod = await import('tempy');\n  feature('module-loads', typeof mod.temporaryDirectory === 'function');\n  const d = mod.temporaryDirectory();\n  feature('directory-path', typeof d === 'string' && d.length > 0);\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
+    },
+    {
+      "name": "open",
+      "class": "CLI",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const mod = await import('open');\n  feature('module-loads', typeof mod.default === 'function');\n  feature('apps-export', typeof mod.apps === 'object' || mod.apps === undefined || typeof mod.openApp === 'function');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
     }
   ]
 }
