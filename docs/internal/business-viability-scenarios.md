@@ -83,3 +83,7 @@ Full framework/state-management portion of the matrix measured live in-container
 
 - **Cold-start**: tiny tree interactive 1.8s / playground-typical 2.7s / medium fastify 4.6s, zero server dependency. First-exec bundling warmup (~1.1-1.6s) is the biggest cost — clearest optimization lane (warm-bundle cache or precompiled toolchain).
 - **Snapshot roundtrip**: in-container vfs serialize→wipe→restore→content-match all pass via plain node:fs walk — scenario-5 (repro links) foundation needs no new runtime API for MVP; node_modules rehydrate-by-reinstall viable since install is fast.
+
+## VALIDATION 5 COMPLETE — long-running stability (2026-12-06)
+
+40 sequential execs in one long-lived container session: **40/40 pass, zero failures, no degradation** — first-10 avg 1187ms vs last-10 avg 1133ms (slightly faster due to warmup), main-thread heap stable at 82MB. Interactive-class scenarios (education, AI builders, repro links — all long-lived sessions) validated against the leak/degradation adversarial concern: no observable memory growth or latency drift under sustained load.
