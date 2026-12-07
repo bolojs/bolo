@@ -1287,6 +1287,56 @@
       "name": "concurrently",
       "class": "CLI",
       "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const { concurrently } = await import('concurrently');\n  feature('module-loads', typeof concurrently === 'function');\n  feature('api-shape', concurrently.length >= 0);\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
+    },
+    {
+      "name": "find-up",
+      "class": "CLI",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const { findUp } = await import('find-up');\n  feature('module-loads', typeof findUp === 'function');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
+    },
+    {
+      "name": "pkg-dir",
+      "class": "CLI",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const { packageDirectory } = await import('pkg-dir');\n  feature('module-loads', typeof packageDirectory === 'function');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
+    },
+    {
+      "name": "tar",
+      "class": "CLI",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const tar = await import('tar');\n  feature('module-loads', typeof tar.create === 'function' || typeof tar.c === 'function');\n  feature('extract-present', typeof tar.extract === 'function' || typeof tar.x === 'function');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
+    },
+    {
+      "name": "extract-zip",
+      "class": "CLI",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const { default: extractZip } = await import('extract-zip');\n  feature('module-loads', typeof extractZip === 'function');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
+    },
+    {
+      "name": "slash",
+      "class": "CLI",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const { default: slash } = await import('slash');\n  feature('module-loads', typeof slash === 'function');\n  feature('converts', slash('a\\\\b\\\\c') === 'a/b/c');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
+    },
+    {
+      "name": "proper-lockfile",
+      "class": "CLI",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const { default: lockfile } = await import('proper-lockfile');\n  feature('module-loads', typeof lockfile === 'object' && typeof lockfile.lock === 'function');\n  feature('check-present', typeof lockfile.check === 'function');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
+    },
+    {
+      "name": "write-file-atomic",
+      "class": "CLI",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const { default: writeFileAtomic } = await import('write-file-atomic');\n  feature('module-loads', typeof writeFileAtomic === 'function');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
+    },
+    {
+      "name": "read-pkg",
+      "class": "CLI",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const { readPackageSync } = await import('read-pkg');\n  feature('module-loads', typeof readPackageSync === 'function');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
+    },
+    {
+      "name": "validate-npm-package-name",
+      "class": "CLI",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const { default: validate } = await import('validate-npm-package-name');\n  feature('module-loads', typeof validate === 'function');\n  feature('validates', validate('ok-name').validForNewPackages === true && validate('').validForNewPackages === false);\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
+    },
+    {
+      "name": "latest-version",
+      "class": "CLI",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const { default: latestVersion } = await import('latest-version');\n  feature('module-loads', typeof latestVersion === 'function');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
     }
   ]
 }
