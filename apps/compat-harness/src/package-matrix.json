@@ -1267,6 +1267,26 @@
       "name": "clipboardy",
       "class": "CLI",
       "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const { default: clipboardy } = await import('clipboardy');\n  feature('module-loads', typeof clipboardy === 'object' && typeof clipboardy.write === 'function');\n  feature('read-present', typeof clipboardy.read === 'function');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
+    },
+    {
+      "name": "execa",
+      "class": "CLI",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const mod = await import('execa');\n  feature('module-loads', typeof mod.execa === 'function');\n  feature('sync-variant', typeof mod.execaSync === 'function');\n  feature('dollar-template', typeof mod.$ === 'function');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
+    },
+    {
+      "name": "listr2",
+      "class": "CLI",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const { Listr } = await import('listr2');\n  feature('module-loads', typeof Listr === 'function');\n  const list = new Listr([]);\n  feature('constructible', typeof list.run === 'function');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
+    },
+    {
+      "name": "npm-run-all2",
+      "class": "CLI",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const { default: npmRunAll } = await import('npm-run-all2');\n  feature('module-loads', typeof npmRunAll === 'function');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
+    },
+    {
+      "name": "concurrently",
+      "class": "CLI",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const { concurrently } = await import('concurrently');\n  feature('module-loads', typeof concurrently === 'function');\n  feature('api-shape', concurrently.length >= 0);\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
     }
   ]
 }
