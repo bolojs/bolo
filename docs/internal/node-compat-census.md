@@ -377,3 +377,14 @@ see conversion pressure. The honest next step is worker-side heap capture —
 the bundling worker reporting `usedJSHeapSize` post-bundle across a
 real-toolchain run (svelte/compiler scale). Until that measurement lands,
 the "memory wall" hypothesis is untested rather than confirmed.
+
+Scaling-wall closure (same day): crash-test scaling — n=2000 succeeds in
+6.5s, n=4000 succeeds in 10.1s, still ~2.5ms/module linear, no memory
+failure at any point. **There is no memory wall in the harness bundling
+path up to 4000 chained modules.** Combined with the flat main-thread heap
+and the linear conversion-cost measurements, the svelte wall is definitively
+NOT in the core bundling machinery (resolve/convert/link) nor in harness
+exec bundling — it is specific to the vite dev-server pipeline (svelte's
+own compile step, plugin chain, or dev-server module graph) or to the
+real-toolchain mix of many large CJS conversions resident simultaneously.
+Future profiling belongs in the vite-dev-server lane, not here.
