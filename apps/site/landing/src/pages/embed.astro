@@ -1,0 +1,11 @@
+---
+import SubsiteLayout from '../layouts/SubsiteLayout.astro';
+import EmbedPlayground from '../subsites/sandbox/EmbedPlayground.tsx';
+
+const title = 'Embedded Node playground | bolo';
+const description = 'Minimal iframe-embeddable Node.js playground running fully client-side.';
+---
+
+<SubsiteLayout title={title} description={description}>
+  <EmbedPlayground client:only="solid-js" />
+</SubsiteLayout>
