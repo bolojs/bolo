@@ -74,3 +74,12 @@ In-container node walk serializes the vfs (excluding node_modules) to plain JSON
 | medium (fastify, full dep tree) | 4574ms |
 
 Breakdown: page load ~520ms, boot ~40ms, install 138-2423ms, first-exec 1.1-1.6s (dominated by bundling toolchain warmup — the single biggest cold-start cost and the clearest optimization lane: warm-bundle caching or precompiled toolchain). WebContainers comparable public numbers are hard to come by — but anecdotally their cold starts run 5-15s+ for medium trees because npm install goes through their server proxy. bolo's browser-native install (fastify tree in 2.4s with NO server) is the structural differentiator validated in numbers.
+
+## VALIDATION 2 COMPLETE — framework compile matrix live (2026-12-06)
+
+Full framework/state-management portion of the matrix measured live in-container: **18/18 pass** — react, vue, svelte, preact, solid-js, lit, @angular/core, @builder.io/qwik, nuxt, zustand, jotai, valtio, rxjs, mobx, pinia, redux, immer, reselect. The compile/execution layer breadth required for class-1 (library docs playgrounds) is validated: every major framework ecosystem a docs-site playground would target loads and executes real code in-container.
+
+## VALIDATION 3/4 (also complete, details appended after initial commit)
+
+- **Cold-start**: tiny tree interactive 1.8s / playground-typical 2.7s / medium fastify 4.6s, zero server dependency. First-exec bundling warmup (~1.1-1.6s) is the biggest cost — clearest optimization lane (warm-bundle cache or precompiled toolchain).
+- **Snapshot roundtrip**: in-container vfs serialize→wipe→restore→content-match all pass via plain node:fs walk — scenario-5 (repro links) foundation needs no new runtime API for MVP; node_modules rehydrate-by-reinstall viable since install is fast.
