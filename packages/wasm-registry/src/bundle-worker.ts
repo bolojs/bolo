@@ -59,10 +59,20 @@ const bcPost = (m: string) => {
  */
 import { createUsage, bundleEntry, type BundleEntryResult } from "./bundle.js";
 
-/** Minimal sync vfs backed by a flat path→contents snapshot. */
-const snapshotVfs = (files: Record<string, string | Uint8Array>, dirs: string[]) => {
+/** Minimal sync vfs backed by a flat path→contents snapshot plus link edges. */
+const snapshotVfs = (
+  files: Record<string, string | Uint8Array>,
+  dirs: string[],
+  links?: Record<string, string>,
+) => {
   const dirSet = new Set(dirs);
   const fileSet = new Set(Object.keys(files));
+  // Symlinks survive the snapshot as edges: materializing them as copies would
+  // collapse the multi-version store semantics the links exist to express
+  // (issue #390). Resolution substitutes link prefixes iteratively, covering
+  // both intermediate segments (`/node_modules/pkg/index.js` where `pkg` is a
+  // link) and chains.
+  const linkMap = new Map(Object.entries(links ?? {}));
   const norm = (p: string) => {
     const parts = p.split("/");
     const out: string[] = [];
@@ -73,8 +83,29 @@ const snapshotVfs = (files: Record<string, string | Uint8Array>, dirs: string[])
     }
     return "/" + out.join("/");
   };
+  const resolveLinks = (p: string): string => {
+    let current = norm(p);
+    for (let iter = 0; iter < 40; iter++) {
+      const parts = current.split("/").filter(Boolean);
+      let substituted = false;
+      let prefix = "";
+      for (let i = 0; i < parts.length; i++) {
+        prefix += "/" + parts[i];
+        const target = linkMap.get(prefix);
+        if (target !== undefined) {
+          const rest = parts.slice(i + 1).join("/");
+          current = norm(target + (rest ? "/" + rest : ""));
+          substituted = true;
+          break;
+        }
+      }
+      if (!substituted) return current;
+    }
+    return current;
+  };
+  const isPresent = (n: string) => fileSet.has(n) || dirSet.has(n) || n === "/";
   const stat = (p: string) => {
-    const n = norm(p);
+    const n = resolveLinks(p);
     const isFile = fileSet.has(n);
     const isDir = dirSet.has(n) || n === "/";
     if (!isFile && !isDir) throw Object.assign(new Error(`ENOENT: ${p}`), { code: "ENOENT" });
@@ -87,34 +118,57 @@ const snapshotVfs = (files: Record<string, string | Uint8Array>, dirs: string[])
       mode: isFile ? 0o100644 : 0o40755,
     };
   };
+  // lstat does not follow the final component: a symlink path itself reports
+  // as a link even though intermediate segments resolve normally.
+  const lstat = (p: string) => {
+    const n = norm(p);
+    if (linkMap.has(n)) {
+      return {
+        isFile: () => false,
+        isDirectory: () => false,
+        isSymbolicLink: () => true,
+        size: 0,
+        mtimeMs: 0,
+        mode: 0o120777,
+      };
+    }
+    return stat(p);
+  };
   const hot = {
-    existsSync: (p: string) => fileSet.has(norm(p)) || dirSet.has(norm(p)) || norm(p) === "/",
-    readFileSync: (p: string, encoding?: string) => {
+    existsSync: (p: string) => {
       const n = norm(p);
+      if (linkMap.has(n)) return true;
+      return isPresent(resolveLinks(p));
+    },
+    readFileSync: (p: string, encoding?: string) => {
+      const n = resolveLinks(p);
       if (!fileSet.has(n)) throw Object.assign(new Error(`ENOENT: ${p}`), { code: "ENOENT" });
       return files[n];
     },
-    realpathSync: (p: string) => norm(p),
-    statSync: stat,
-    lstatSync: stat,
-    readdirSync: (p: string) => {
+    realpathSync: (p: string) => resolveLinks(p),
+    readlinkSync: (p: string) => {
       const n = norm(p);
+      const target = linkMap.get(n);
+      if (target === undefined)
+        throw Object.assign(new Error(`EINVAL: not a symlink: ${p}`), { code: "EINVAL" });
+      return target;
+    },
+    statSync: stat,
+    lstatSync: lstat,
+    readdirSync: (p: string) => {
+      const n = resolveLinks(p);
       const prefix = n === "/" ? "/" : n + "/";
       const children = new Set<string>();
-      for (const f of fileSet) {
+      const collect = (f: string) => {
         if (f.startsWith(prefix)) {
           const rest = f.slice(prefix.length);
           const first = rest.split("/")[0];
           if (first) children.add(first);
         }
-      }
-      for (const d of dirSet) {
-        if (d.startsWith(prefix)) {
-          const rest = d.slice(prefix.length);
-          const first = rest.split("/")[0];
-          if (first) children.add(first);
-        }
-      }
+      };
+      for (const f of fileSet) collect(f);
+      for (const d of dirSet) collect(d);
+      for (const l of linkMap.keys()) collect(l);
       return [...children];
     },
   };
@@ -153,6 +207,7 @@ export interface BundleWorkerJob {
   cjsInterop?: "native" | "convert";
   files: Record<string, string | Uint8Array>;
   dirs: string[];
+  links?: Record<string, string>;
   shimShapes: Record<string, unknown>;
   preferLocalBundler?: boolean;
   rolldownBrowserUrl?: string;
@@ -166,7 +221,7 @@ const run = async (job: BundleWorkerJob): Promise<BundleEntryResult> => {
     globalThis.__preferLocalOxc = true;
   }
   if (job.rolldownBrowserUrl) globalThis.__rolldownBrowserUrl = job.rolldownBrowserUrl;
-  const vfs = snapshotVfs(job.files, job.dirs);
+  const vfs = snapshotVfs(job.files, job.dirs, job.links);
   const shimObjects = new Map<string, Record<string, unknown>>();
   const getShim = (builtin: string) => {
     if (!shimObjects.has(builtin)) {

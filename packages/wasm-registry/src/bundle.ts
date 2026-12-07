@@ -519,10 +519,20 @@ const resolveFile = (vfs: VfsBus, base: string): string | undefined => {
   return undefined;
 };
 
+// Emulates Node's `_nodeModulePaths`: each ancestor directory contributes a
+// `node_modules` lookup, except a directory already named `node_modules` —
+// Node never doubles the segment (`x/node_modules/node_modules` is not a
+// lookup root). Without this, the walk up from a store-layout importer like
+// `.bolo/run-jxa@3/node_modules/run-jxa/` skips the sibling layer
+// `.bolo/run-jxa@3/node_modules/<dep>` and falls through to a wrong-version
+// copy hoisted at the root — issue #390.
 const findPackageDir = (vfs: VfsBus, fromDir: string, name: string): string | undefined => {
   let dir = fromDir;
   for (;;) {
-    const candidate = joinPath(dir, "node_modules", name);
+    const insideNodeModules = dir.split("/").pop() === "node_modules";
+    const candidate = insideNodeModules
+      ? joinPath(dir, name)
+      : joinPath(dir, "node_modules", name);
     if (vfs.hot.existsSync(candidate)) return candidate;
     if (dir === "/") return undefined;
     dir = dirname(dir);
