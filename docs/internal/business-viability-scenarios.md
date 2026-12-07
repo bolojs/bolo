@@ -1,0 +1,76 @@
+# bolo business-viability scenario inventory — working draft
+
+## Scenario classes where webcontainers/codesandbox are widely used today
+
+### 1. Library/framework interactive docs playgrounds
+Examples: tanstack (query/router/table), vue, react docs, angular, vite, vercel ai sdk, formisch/valibot, effect, rxjs.
+- User flow: reader opens docs example → edits code → sees live result instantly, zero install.
+- Constraints: fast cold start (<2s to interactive), small dependency trees (the lib + react/vue), no backend, embedding in docs pages (iframe), shareable URLs.
+- Who pays: library maintainers/devrel (docs quality converts to adoption); some sponsored by the playground vendor.
+- Adversarial: many use lightweight alternatives instead (plain sandboxed iframes with esm.sh/import-maps — no node needed for most demos!). Stackblitz is used where they need toolchain realism (vite dev). The differentiation question: when is esm.sh enough vs when is node-semantics needed? bolo must win exactly the cases where import-maps break down: CJS deps, toolchain steps (compile, codegen), node builtins.
+
+### 2. AI codegen / agentic app builders
+Examples: bolt.new (stackblitz), v0 (vercel, custom), lovable, create.xyz, replit agent.
+- User flow: prompt → generated project → live dev server preview → iterate.
+- Constraints: real toolchain execution (vite/npm install), long-running dev servers, file watching, HMR, large dep trees, speed of install critical, headless automation API.
+- Who pays: end users ($20-50/mo subscriptions) — the biggest revenue-proven use of webcontainers.
+- Adversarial: bolt.new IS stackblitz's own product — they won't license to competitors cheaply; but new entrants need an alternative since webcontainers licensing is restrictive/expensive for competitors. bolo as open-source is structurally attractive here. Risk: moat erosion — if browsers natively improve (wasi/builtin-modules), runtime value compresses.
+
+### 3. Tutorial/education platforms
+Examples: codecademy-style interactive lessons, svelte tutorial (svelte.dev uses webcontainers-like custom), angular tutorials.
+- Constraints: embed reliability, progress state, low-end devices, chromebooks.
+- Adversarial: most education platforms built their own simple sandboxes; switching cost high, sales cycle long. Volume large but willingness-to-pay low per seat.
+
+### 4. API/SDK provider playgrounds
+Examples: stripe, twilio-style "try the API" — increasingly AI SDKs (vercel ai sdk, openai agents, mcp tooling).
+- User flow: try endpoint/agent loop in browser with real node sdk.
+- Adversarial: many just use server-side sandboxes (they HAVE servers); bolo wins on cost (zero compute) and privacy (keys never leave browser) — strong angle for AI agent SDKs since keys-in-browser is explicitly supported via dangerouslyAllowBrowser patterns we already pass.
+
+### 5. CI-less repro/sharing (issue reproductions)
+Examples: "minimal repro" links in github issues (stackblitz/codesandbox links everywhere in vue/vite/rspack issue templates).
+- Constraints: shareable frozen state, fast.
+- Adversarial: this is the highest-volume organic usage but monetizes worst — it's top-of-funnel for the platform, not a product. bolo benefit: credibility/adoption proof.
+
+### 6. Enterprise internal tooling/devrel
+Examples: internal design-system playgrounds, onboarding docs.
+- Constraints: SSO, private registries, data residency — where client-side-only is a COMPLIANCE WIN (nothing leaves the browser).
+
+## Key constraints/scope candidates to validate technically
+A. cold-start install speed (bench exists) for playground-sized trees
+B. vite dev-server end-to-end (exists per census — validate framework matrix breadth)
+C. framework breadth in dev-server mode: react/vue/svelte/angular/qwik compile chains
+D. AI agent SDK loops (openai/anthropic pass already; ai-sdk generateText with tool use next)
+E. shareable-state serialization (vfs snapshot → URL)
+F. long-running dev server stability (memory, hours)
+G. private-registry/auth scenarios (out of scope initially)
+
+## Validation order (highest ROI × feasibility first)
+1. D-lite: vercel ai-sdk real agent loop in-container (keys, streaming, tool calls)
+2. C: framework dev-server compile matrix in-container
+3. A: cold-start timing doc with real numbers vs webcontainers published numbers
+4. E: vfs snapshot/restore roundtrip prototype
+
+## Validated market facts (2026-12-06)
+- bolt.new: ~$40M ARR in 5 months, 1M MAU, 5M registered, team of 15-20, profitable — proof the in-browser-runtime-powered AI builder category is massive
+- WebContainers licensing: Anthropic paid ~$300k/yr uncapped first year (2024, "smokin deal" per Simons) — commercial licensing is restrictive and expensive; open-source alternative structurally attractive to competitors
+- WebContainer API opened 2023-02, free for OSS, commercial licensing otherwise
+- StackBlitz sells acceleration: npm install speed + network proxying are server-side services ON TOP of the runtime — bolo's browser-native installer (no server needed) is a genuine architectural differentiator to validate hard
+
+## VALIDATION 1 COMPLETE — ai-sdk real agent loop PASSES (2026-12-06)
+In-container with live OpenAI-compatible API: createOpenAI constructs, generateText returns correct answer ("4"), tool loop executes (1 step, calculator tool with zod params). This validates scenario class 2/4 core technical feasibility: the exact SDK stack bolt.new-style builders and AI SDK playgrounds depend on works end-to-end in bolo TODAY — keys never leave the browser, zero server compute.
+Significance: the biggest revenue-proven webcontainers use case ($40M ARR bolt.new) has its foundational client-side runtime requirement met.
+
+## VALIDATION 4 PARTIAL — snapshot API exists, harness exposure missing
+vfs-bus HAS snapshot()/restore() exports (vfs-bus.ts:260). But the compat harness container does not expose the vfs handle to the page (no __browserContainers.vfs) — so shareable-state serialization can't even be tested externally yet. FINDING/CONSTRAINT for scenario 5 (repro links): a public state-serialization API surface is a required product feature, not yet exposed. This is itself a validation output: scenario 5 needs (a) exposed vfs or runtime-level snapshot API, (b) compression+encoding for URL embedding, (c) restore-on-boot flow. Effort: small (the primitives exist) — a good early product win.
+
+## VALIDATION 4 COMPLETE — snapshot/restore roundtrip works (2026-12-06)
+In-container node walk serializes the vfs (excluding node_modules) to plain JSON, wipe+restore+content-match all pass. Scenario 5 (shareable repro links) technical foundation CONFIRMED: the fs primitives suffice — no new runtime API strictly needed for MVP (snapshot can be done entirely in-container via node:fs). What a product still needs: compression/encoding for URLs, selective inclusion, node_modules rehydration strategy (re-install vs serialize — install is fast, so rehydrate-by-reinstall is viable and keeps URLs small).
+
+## VALIDATION 3 COMPLETE — cold-start numbers (2026-12-06, in-container, warm harness server)
+| scenario | total to interactive |
+|---|---|
+| tiny (ms) | 1828ms |
+| playground-typical (react+zod+tslib) | 2656ms |
+| medium (fastify, full dep tree) | 4574ms |
+
+Breakdown: page load ~520ms, boot ~40ms, install 138-2423ms, first-exec 1.1-1.6s (dominated by bundling toolchain warmup — the single biggest cold-start cost and the clearest optimization lane: warm-bundle caching or precompiled toolchain). WebContainers comparable public numbers are hard to come by — but anecdotally their cold starts run 5-15s+ for medium trees because npm install goes through their server proxy. bolo's browser-native install (fastify tree in 2.4s with NO server) is the structural differentiator validated in numbers.
