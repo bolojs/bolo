@@ -419,6 +419,62 @@ describe("browser-native install", () => {
       globalThis.fetch = originalFetch;
     }
   });
+
+  it("routes packument and tarball requests through an injected fetchFn (private-registry auth seam)", async () => {
+    const vfs = new VfsBus();
+    const seenUrls: string[] = [];
+    const authFetch = (async (url: string | URL | Request) => {
+      seenUrls.push(String(url));
+      const str = String(url);
+      if (str === "https://registry.example.com/tiny") {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            name: "tiny",
+            "dist-tags": { latest: "1.0.0" },
+            versions: {
+              "1.0.0": {
+                version: "1.0.0",
+                dist: { tarball: "https://registry.example.com/tiny/-/tiny-1.0.0.tgz" },
+              },
+            },
+          }),
+        } as Response;
+      }
+      if (str.includes("tiny-1.0.0.tgz")) {
+        const tarball = await createTarball([
+          {
+            name: "package/package.json",
+            content: JSON.stringify({ name: "tiny", version: "1.0.0", main: "index.js" }),
+          },
+          { name: "package/index.js", content: "module.exports = 42;" },
+        ]);
+        return { ok: true, status: 200, arrayBuffer: async () => tarball.slice().buffer } as Response;
+      }
+      return { ok: false, status: 404 } as Response;
+    }) as typeof fetch;
+
+    const pm = new PackageManager({
+      vfs,
+      cwd: "/",
+      registryBase: "https://registry.example.com",
+      fetchFn: authFetch,
+    });
+
+    await vfs.writeFile(
+      "/package.json",
+      JSON.stringify({ name: "app", version: "1.0.0", dependencies: { tiny: "^1.0.0" } }),
+    );
+
+    await pm.install();
+
+    expect(vfs.hot.existsSync("/node_modules/tiny/index.js")).toBe(true);
+    // Both the packument resolution and the tarball fetch must flow through
+    // the injected fn — a registryBase-only path would leak auth-less requests.
+    expect(seenUrls).toContain("https://registry.example.com/tiny");
+    expect(seenUrls.some((u) => u.includes("tiny-1.0.0.tgz"))).toBe(true);
+  });
 });
 
 describe("lifecycle warnings", () => {
