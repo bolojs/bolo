@@ -1262,6 +1262,11 @@
       "name": "open",
       "class": "CLI",
       "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const mod = await import('open');\n  feature('module-loads', typeof mod.default === 'function');\n  feature('apps-export', typeof mod.apps === 'object' || mod.apps === undefined || typeof mod.openApp === 'function');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
+    },
+    {
+      "name": "clipboardy",
+      "class": "CLI",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const { default: clipboardy } = await import('clipboardy');\n  feature('module-loads', typeof clipboardy === 'object' && typeof clipboardy.write === 'function');\n  feature('read-present', typeof clipboardy.read === 'function');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
     }
   ]
 }

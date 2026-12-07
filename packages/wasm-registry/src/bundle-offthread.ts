@@ -67,9 +67,19 @@ const shimShape = (value: unknown, depth = 0): unknown => {
  */
 export const snapshotVfsTree = async (
   vfs: VfsBus,
-): Promise<{ files: Record<string, string | Uint8Array>; dirs: string[] }> => {
+): Promise<{
+  files: Record<string, string | Uint8Array>;
+  dirs: string[];
+  links: Record<string, string>;
+}> => {
   const files: Record<string, string | Uint8Array> = {};
   const dirs: string[] = [];
+  // Symlinks are preserved as links rather than materialized copies: copying
+  // content to the symlink path collapses the pnpm-style store's multi-version
+  // semantics — a flat-hoisted wrong-version copy then shadows the correct
+  // per-package sibling edge, because realpath canonicalization has nothing
+  // left to canonicalize (issue #390).
+  const links: Record<string, string> = {};
   const visited = new Set<string>();
   let opsSinceYield = 0;
   const maybeYield = async () => {
@@ -98,6 +108,23 @@ export const snapshotVfsTree = async (
     }
     for (const name of entries) {
       const full = dir === "/" ? "/" + name : dir + "/" + name;
+      // lstat first: a symlink is recorded as a link edge and its target is
+      // reached through the store's own real directories, never copied here.
+      try {
+        const lst = (
+          vfs.hot as unknown as { lstatSync: (p: string) => { isSymbolicLink: () => boolean } }
+        ).lstatSync(full);
+        if (lst.isSymbolicLink()) {
+          try {
+            links[full] = (vfs.hot as unknown as { readlinkSync: (p: string) => string })
+              .readlinkSync(full) as string;
+          } catch {
+            /* unreadable link target — skip */ }
+          continue;
+        }
+      } catch {
+        continue;
+      }
       let isDir = false;
       try {
         isDir = vfs.hot.statSync(full).isDirectory();
@@ -153,7 +180,7 @@ export const snapshotVfsTree = async (
     }
   };
   await walk("/", 0);
-  return { files, dirs };
+  return { files, dirs, links };
 };
 
 // Pack a file map into a single transferable ArrayBuffer:
@@ -228,7 +255,7 @@ export const bundleEntryOffthread = async (
   };
   bcp("[off] snapshot start");
   const t0 = Date.now();
-  const { files, dirs } = await snapshotVfsTree(options.vfs);
+  const { files, dirs, links } = await snapshotVfsTree(options.vfs);
   bcp(
     "[off] snapshot done " +
       Object.keys(files).length +
@@ -251,6 +278,7 @@ export const bundleEntryOffthread = async (
     cjsInterop: options.cjsInterop,
     files,
     dirs,
+    links,
     shimShapes,
     preferLocalBundler: globalThis.__preferLocalBundler ?? false,
     rolldownBrowserUrl: globalThis.__rolldownBrowserUrl,
