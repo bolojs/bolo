@@ -87,3 +87,7 @@ Full framework/state-management portion of the matrix measured live in-container
 ## VALIDATION 5 COMPLETE — long-running stability (2026-12-06)
 
 40 sequential execs in one long-lived container session: **40/40 pass, zero failures, no degradation** — first-10 avg 1187ms vs last-10 avg 1133ms (slightly faster due to warmup), main-thread heap stable at 82MB. Interactive-class scenarios (education, AI builders, repro links — all long-lived sessions) validated against the leak/degradation adversarial concern: no observable memory growth or latency drift under sustained load.
+
+## VALIDATION 6 COMPLETE — streaming fetch to real APIs (2026-12-06)
+
+In-container global fetch hits real external endpoints directly: status 200, JSON parsing correct, streaming body reader delivers multi-chunk reads. Scenario-class 4 (API/SDK provider playgrounds) fully validated end-to-end — combined with validation 1, the entire technical surface of the lowest-bar sponsorship class works today.
