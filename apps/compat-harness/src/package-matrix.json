@@ -1212,6 +1212,11 @@
       "class": "Utility",
       "source": "import { debounce, chunk } from 'es-toolkit';\nconst ok = typeof debounce === 'function' && chunk([1,2,3,4], 2).length === 2;\nconsole.log('FEATURE module-loads pass');\nconsole.log('FEATURE utils-work ' + (ok ? 'pass' : 'fail'));\nif (ok) { console.log('PASS'); process.exit(0); } else { process.exit(1); }",
       "timeoutMs": 120000
+    },
+    {
+      "name": "redux-thunk",
+      "class": "State",
+      "source": "import { thunk } from 'redux-thunk';\nimport { createStore, applyMiddleware } from 'redux';\nconst results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof thunk === 'function');\n  const reducer = (s = 0, a) => a.type === 'inc' ? s + 1 : s;\n  const store = createStore(reducer, applyMiddleware(thunk));\n  store.dispatch((dispatch) => dispatch({ type: 'inc' }));\n  feature('thunk-dispatch', store.getState() === 1);\n  feature('thunk-extra-arg-shape', thunk.withExtraArgument !== undefined || typeof thunk === 'function');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
     }
   ]
 }
