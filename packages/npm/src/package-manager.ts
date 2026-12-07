@@ -46,6 +46,12 @@ export interface PackageManagerOptions {
   installStrategy?: InstallStrategy;
   registryBase?: string;
   /**
+   * Override fetch for registry packuments and tarballs — the injection
+   * point for private-registry auth (wrap fetch to add Authorization
+   * headers) or corporate proxies. Defaults to the global fetch.
+   */
+  fetchFn?: typeof fetch;
+  /**
    * Opt-in gate for `preinstall`/`install`/`postinstall`/`prepare` scripts —
    * they are untrusted code and never run by default. `true` runs them for
    * every installed package; a `string[]` allowlist limits execution to the
@@ -114,6 +120,8 @@ export class PackageManager {
   // ponytail: sidecar exec-bit map; lift into VfsBus metadata when more than two consumers need it
   private readonly execBits = new Map<string, number>();
   private registryBase?: string;
+  private readonly fetchFn: typeof fetch;
+  private readonly fetchOverride?: typeof fetch;
   private runScripts?: RunScriptsOption;
   private scriptRunner?: LifecycleScriptRunner;
   private scriptTimeoutMs?: number;
@@ -127,6 +135,10 @@ export class PackageManager {
     this.stderr = options.stderr;
     this.installStrategy = options.installStrategy ?? "browser-native";
     this.registryBase = options.registryBase;
+    // The global fallback resolves at call time, not construction: tests and
+    // hosts that stub globalThis.fetch after building the manager must see it.
+    this.fetchFn = ((...args) => (this.fetchOverride ?? globalThis.fetch)(...args)) as typeof fetch;
+    this.fetchOverride = options.fetchFn;
     this.runScripts = options.runScripts;
     this.scriptRunner = options.scriptRunner;
     this.scriptTimeoutMs = options.scriptTimeoutMs;
@@ -343,7 +355,7 @@ export class PackageManager {
 
     return walkDependencies(
       rootDeps,
-      fetch,
+      this.fetchFn,
       (msg) => this.warn(msg),
       cache,
       this.registryBase,
@@ -425,7 +437,7 @@ export class PackageManager {
     if (!pkg.resolvedUrl) {
       throw new Error(`No resolved URL for ${pkg.name}@${pkg.version}`);
     }
-    const res = await fetch(pkg.resolvedUrl, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    const res = await this.fetchFn(pkg.resolvedUrl, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
     if (!res.ok) {
       throw new Error(`Failed to fetch ${pkg.resolvedUrl}: ${res.status}`);
     }
