@@ -7,7 +7,7 @@
 // `pnpm build` in packages/sw-sandbox to have run first (turbo handles the
 // ordering via the workspace dependency).
 
-import { copyFileSync, readFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
@@ -17,7 +17,7 @@ const requireFromApp = createRequire(join(appDir, "package.json"));
 const sandboxPkgPath = requireFromApp.resolve("@bolojs/sandbox/package.json");
 const classicSwPath = join(dirname(sandboxPkgPath), "dist", "sw-classic.js");
 
-const SUBSITES = ["ide", "sandbox", "app", "vibe"];
+const SUBSITES = ["ide", "sandbox", "app", "vibe", "embed"];
 
 let script;
 try {
@@ -32,6 +32,7 @@ copyFileSync(classicSwPath, join(appDir, "public", "sw.js"));
 console.log(`wrote ${join(appDir, "public", "sw.js")}`);
 for (const name of SUBSITES) {
   const outPath = join(appDir, "public", name, "sw.js");
+  mkdirSync(dirname(outPath), { recursive: true });
   copyFileSync(classicSwPath, outPath);
   console.log(`wrote ${outPath}`);
 }
