@@ -345,10 +345,10 @@ export interface RawBundleSourceMap {
  */
 const replaceImportMetaOutsideStrings = (
   code: string,
-  key: "url" | "dirname" | "filename",
+  key: "url" | "dirname" | "filename" | "",
   literal: string,
 ): string => {
-  const needle = `import.meta.${key}`;
+  const needle = key === "" ? "import.meta" : `import.meta.${key}`;
   let out = "";
   let i = 0;
   const n = code.length;
@@ -463,6 +463,23 @@ const replaceImportMetaUrl = (code: string, url: string): string => {
  */
 const replaceImportMetaKey = (code: string, key: "dirname" | "filename", value: string): string => {
   return replaceImportMetaOutsideStrings(code, key, JSON.stringify(value));
+};
+
+/**
+ * Bare `import.meta` object references (not `import.meta.<prop>` — those are
+ * the keyed rewrites above). Packages that receive the object wholesale —
+ * meow's `meow({ importMeta: import.meta })` is the canonical shape — would
+ * otherwise see the bundle's real blob:/http: URL, and their downstream
+ * `fileURLToPath(importMeta.url)` dies with ERR_INVALID_URL_SCHEME (issue
+ * #396). Rewrite to a clone whose url is the synthetic file: URL; the clone
+ * keeps any other live properties (resolve, …) off the original object.
+ */
+const replaceBareImportMeta = (code: string, fileUrl: string): string => {
+  return replaceImportMetaOutsideStrings(
+    code,
+    "",
+    `Object.assign({}, import.meta, { url: ${JSON.stringify(fileUrl)} })`,
+  );
 };
 
 const dirname = (path: string): string => {
@@ -1615,6 +1632,13 @@ const vfsPlugin = (
     }
     if (contents.includes("import.meta.filename")) {
       contents = replaceImportMetaKey(contents, "filename", id);
+    }
+    // After the keyed rewrites consumed every `import.meta.<prop>` occurrence,
+    // any remaining bare `import.meta` object reference still carries the
+    // bundle's blob:/http: URL — fatal to fileURLToPath consumers receiving
+    // the object wholesale (meow's `importMeta` option, issue #396).
+    if (contents.includes("import.meta")) {
+      contents = replaceBareImportMeta(contents, `file://${id}`);
     }
     // A `.js` file with CommonJS markers is CommonJS. Files that write
     // their exports (HAS_EXPORTS_WRITE) are left raw: rolldown >=1.3 wraps
