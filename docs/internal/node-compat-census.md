@@ -388,3 +388,39 @@ exec bundling — it is specific to the vite dev-server pipeline (svelte's
 own compile step, plugin chain, or dev-server module graph) or to the
 real-toolchain mix of many large CJS conversions resident simultaneously.
 Future profiling belongs in the vite-dev-server lane, not here.
+
+## 2026-12-07 — version-split resolution cured; conversion lane rescoped
+
+Two bundler-level root causes fixed this cycle, each covering a package
+class rather than an instance:
+
+1. **Symlink-preserving bundling snapshot** (#390, fixed in #391). The vfs
+   snapshot materialized symlinks as content copies, collapsing the
+   pnpm-style multi-version store semantics — wrong-version hoisted copies
+   shadowed correct per-package sibling edges. Measured with clipboardy:
+   run-jxa@3's execa edge bound to execa@9 instead of execa@5. The snapshot
+   now carries links as edges and the worker vfs resolves them; execa@9
+   itself then passed end-to-end including real process execution,
+   closing #343 (the hanging-probe residual was resolution corruption in
+   execa's version-sensitive edge tree, not stream integration).
+
+2. **Bare `import.meta` file-schemed clones** (#396, fixed in #397).
+   Packages receiving `import.meta` wholesale (meow's `importMeta` option)
+   saw blob:/http: URLs and died in fileURLToPath. Bare references now
+   rewrite to clones with the synthetic file: URL.
+
+**Conversion-lane rescope** (#349): breadth probing with careful attention
+to upstream API drift narrowed the true gap considerably. content-type,
+cookie, statuses "failures" were probe-authoring errors — modern versions
+are pure-ESM or renamed their exports, and real Node rejects the old
+shapes identically. The genuine remaining instances:
+- **typescript**: factory-assigned API surface (ts.X inside IIFEs)
+  invisible to static detection — needs runtime export enumeration.
+- **iconv-lite**: lazy-conditional requires plus exports-object mutation
+  across the interop boundary — encodings table never materializes.
+- **statuses@2-style** prop-assignment-to-local-identifier shapes: matches
+  real Node behavior (named imports fail upstream too) — NOT a gap.
+
+Matrix at 267 entries. execa real-exec verified: `execa('echo')` promise
+settles with correct stdout, async and sync — significant for the agent
+verification-loop vertical.
