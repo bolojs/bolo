@@ -1367,6 +1367,11 @@
       "name": "semver-diff",
       "class": "CLI",
       "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const { default: semverDiff } = await import('semver-diff');\n  feature('module-loads', typeof semverDiff === 'function');\n  feature('diffs', semverDiff('1.0.0', '1.1.0') === 'minor');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
+    },
+    {
+      "name": "meow",
+      "class": "CLI",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const { default: meow } = await import('meow');\n  feature('module-loads', typeof meow === 'function');\n  const r = meow({ importMeta: import.meta, argv: ['--name', 'probe'] });\n  feature('parses-flags', r.flags && r.flags.name === 'probe');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
     }
   ]
 }
