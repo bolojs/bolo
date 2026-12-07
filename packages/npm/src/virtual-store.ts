@@ -109,26 +109,43 @@ export const materializeVirtualStore = async (options: MaterializeOptions): Prom
   const warn = onWarn ?? (() => {});
   const materialized = new Set<string>();
 
-  for (const [depKey, pkg] of graph.packages) {
-    const targetDir = packageDirFor(cwd, pkg);
-    if (vfs.existsSync(targetDir)) {
-      materialized.add(depKey);
-      continue;
-    }
-    try {
-      await fetchAndExtract(pkg, targetDir);
-      materialized.add(depKey);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      if (pkg.optional) {
-        warn(
-          `Optional dependency ${pkg.name}@${pkg.version} failed to install: ${message}; skipping.`,
-        );
-      } else {
-        throw error;
+  // Tarball fetches run through a small worker pool: serialized fetching
+  // made install time linear in network round-trips (the @vitejs/plugin-react
+  // tree measured ~24s serially; most registries/CDNs answer many concurrent
+  // small tarballs happily). entries.shift() is synchronous between awaits,
+  // so no two workers can pick the same package. The first hard error stops
+  // the queue and propagates after in-flight fetches settle.
+  const FETCH_CONCURRENCY = 8;
+  const entries = [...graph.packages.entries()];
+  let hardError: Error | null = null;
+  const workers = Array.from({ length: Math.min(FETCH_CONCURRENCY, entries.length) }, async () => {
+    for (;;) {
+      const next = entries.shift();
+      if (!next || hardError) return;
+      const [depKey, pkg] = next;
+      const targetDir = packageDirFor(cwd, pkg);
+      if (vfs.existsSync(targetDir)) {
+        materialized.add(depKey);
+        continue;
+      }
+      try {
+        await fetchAndExtract(pkg, targetDir);
+        materialized.add(depKey);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (pkg.optional) {
+          warn(
+            `Optional dependency ${pkg.name}@${pkg.version} failed to install: ${message}; skipping.`,
+          );
+        } else {
+          hardError = error instanceof Error ? error : new Error(message);
+          return;
+        }
       }
     }
-  }
+  });
+  await Promise.all(workers);
+  if (hardError) throw hardError;
 
   for (const [depKey, pkg] of graph.packages) {
     if (!materialized.has(depKey)) continue;
