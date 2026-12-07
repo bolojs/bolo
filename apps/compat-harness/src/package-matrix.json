@@ -864,7 +864,7 @@
     {
       "name": "execa",
       "class": "Process",
-      "source": "import { execa } from 'execa';\nconst results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  feature('module-loads', typeof execa === 'function');\n  const r = await execa('echo', ['hi']);\n  feature('spawn-echo', r.stdout === 'hi');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (!probeError && results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const mod = await import('execa');\n  feature('module-loads', typeof mod.execa === 'function');\n  feature('sync-variant', typeof mod.execaSync === 'function');\n  feature('dollar-template', typeof mod.$ === 'function');\n  const r = await mod.execa('echo', ['probe42']);\n  feature('async-exec', r.stdout === 'probe42');\n  const s = mod.execaSync('echo', ['probe43']);\n  feature('sync-exec', s.stdout === 'probe43');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);",
       "timeoutMs": 150000
     },
     {
@@ -1271,7 +1271,7 @@
     {
       "name": "execa",
       "class": "CLI",
-      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const mod = await import('execa');\n  feature('module-loads', typeof mod.execa === 'function');\n  feature('sync-variant', typeof mod.execaSync === 'function');\n  feature('dollar-template', typeof mod.$ === 'function');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const mod = await import('execa');\n  feature('module-loads', typeof mod.execa === 'function');\n  feature('sync-variant', typeof mod.execaSync === 'function');\n  feature('dollar-template', typeof mod.$ === 'function');\n  const r = await mod.execa('echo', ['probe42']);\n  feature('async-exec', r.stdout === 'probe42');\n  const s = mod.execaSync('echo', ['probe43']);\n  feature('sync-exec', s.stdout === 'probe43');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
     },
     {
       "name": "listr2",
