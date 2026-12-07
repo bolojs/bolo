@@ -1200,6 +1200,18 @@
       "class": "Bundler",
       "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  process.env.NAPI_RS_FORCE_WASI = '1';\n  const binding = require('@astrojs/compiler-binding');\n  feature('module-loads', typeof binding === 'object' && typeof binding.compileAstroSync === 'function');\n  const ast = binding.parseAstroSync('---const x = 1;---<h1>{x}</h1>');\n  feature('parse-astro', ast && typeof ast.ast === 'string' || (ast && typeof ast === 'object'));\n  const compiled = binding.compileAstroSync('---const x = 1;---<h1>{x}</h1>', { filename: 'test.astro' });\n  feature('compile-astro', compiled && typeof compiled.code === 'string' && compiled.code.length > 100);\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', String(e && e.message || e).slice(0, 150));\n}\nif (!probeError && results.length > 0 && results.every(Boolean)) { console.log('PASS'); process.exit(0); } else { process.exit(1); }",
       "timeoutMs": 240000
+    },
+    {
+      "name": "reselect",
+      "class": "Utility",
+      "source": "import { createSelector } from 'reselect';\nconst sel = createSelector([(s) => s.a], (a) => a * 2);\nconst ok = sel({ a: 21 }) === 42;\nconsole.log('FEATURE module-loads pass');\nconsole.log('FEATURE selector-computes ' + (ok ? 'pass' : 'fail'));\nif (ok) { console.log('PASS'); process.exit(0); } else { process.exit(1); }",
+      "timeoutMs": 120000
+    },
+    {
+      "name": "es-toolkit",
+      "class": "Utility",
+      "source": "import { debounce, chunk } from 'es-toolkit';\nconst ok = typeof debounce === 'function' && chunk([1,2,3,4], 2).length === 2;\nconsole.log('FEATURE module-loads pass');\nconsole.log('FEATURE utils-work ' + (ok ? 'pass' : 'fail'));\nif (ok) { console.log('PASS'); process.exit(0); } else { process.exit(1); }",
+      "timeoutMs": 120000
     }
   ]
 }
