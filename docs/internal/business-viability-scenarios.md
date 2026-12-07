@@ -130,3 +130,41 @@ Full framework/state-management portion of the matrix measured live in-container
 ## VALIDATION 6 COMPLETE — streaming fetch to real APIs (2026-12-06)
 
 In-container global fetch hits real external endpoints directly: status 200, JSON parsing correct, streaming body reader delivers multi-chunk reads. Scenario-class 4 (API/SDK provider playgrounds) fully validated end-to-end — combined with validation 1, the entire technical surface of the lowest-bar sponsorship class works today.
+
+## Sponsorship/backing target analysis (2026-12-06)
+
+### Tier 1 — direct strategic fit (their product IS a browser runtime customer)
+
+| Target | Why they'd care | Angle |
+|---|---|---|
+| **StackBlitz** themselves (adversarial: competitor) | Not a target — the incumbent. But their license pricing is what every conversation compares against | benchmark, not sponsor |
+| **Vercel** | ai-sdk docs need runnable examples; v0 is their builder — an OSS runtime doesn't compete with v0's hosting moat, it feeds the ecosystem | ai-sdk playground embeds (validated: agent loop + streaming fetch) |
+| **TanStack (Tanner Linsley)** | every TanStack lib has interactive docs; currently uses static examples/codesandbox | zero-cost self-hosted embeds, no license |
+| **vite/voidzero** | vite ecosystem playground infra; rolldown is already our bundler — deep technical alignment | vite playground, rolldown shared investment |
+| **Vue/Nuxt (Evan You / voidzero adjacent)** | interactive vue docs, nuxt playground exists on webcontainers — proven demand | migration cost analysis: what nuxt playground pays webcontainers vs self-hosted bolo |
+| **Angular/Google** | angular.dev interactive tutorials run on webcontainers today — the single biggest embedded-runtime deployment visible publicly | they already pay the license; bolo is the OSS leverage alternative |
+
+### Tier 2 — ecosystem sponsors (benefit from category growth)
+
+| Target | Why |
+|---|---|
+| **Cloudflare** | workers-adjacent narrative; browser compute edge story; they sponsor OSS infra heavily |
+| **GitHub** | repro links in issues is a github-adjacent workflow (validation 4 foundation) |
+| **OpenAI/Anthropic** | artifact/code-experiment surfaces; anthropic reportedly pays ~$300k/yr for webcontainers — a credible OSS alternative is directly in their interest even as a leverage play |
+
+### Tier 3 — education/platform buyers (revenue rather than sponsorship)
+
+| Target | Why |
+|---|---|
+| scrimba, codecademy-class platforms | zero-marginal-cost sessions vs per-container billing — pure cost-structure win |
+
+### Adversarial reads on the sponsorship motion itself
+1. **OSS maintainers have no budget** — tanstack/formisch-class targets can't pay; they're adoption channels, not sponsors. The money is tier-2/3.
+2. **Vercel may see a browser runtime as v0-adjacent competition** — the pitch must be ecosystem-infra, not builder.
+3. **Angular already on webcontainers is proof-of-demand AND proof-of-incumbent-lockin** — migration friction is the objection to preempt.
+4. **The strongest honest pitch artifact**: the validation numbers in this doc (1.8s cold start, 18/18 frameworks, agent loop live) + a working embedded demo. Numbers-first outreach.
+
+### Next actions
+1. Build the minimal embeddable demo artifact (the proof-of-product): editor + runtime, one file a docs site could iframe
+2. Draft outreach keyed to each tier with the validation evidence
+3. Validate private-registry install for the enterprise tier
