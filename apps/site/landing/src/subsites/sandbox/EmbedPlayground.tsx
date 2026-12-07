@@ -1,5 +1,5 @@
 import "../../demo/client-globals";
-import { createEffect, createSignal, onMount, Show } from "solid-js";
+import { createSignal, onMount } from "solid-js";
 import type { BrowserContainer } from "@bolojs/runtime";
 import { bootSubsite } from "../shared/boot";
 
@@ -54,47 +54,43 @@ const EmbedPlayground = () => {
   };
 
   onMount(async () => {
-    container = await bootSubsite();
+    container = await bootSubsite("embed");
     setReady(true);
     if (new URLSearchParams(location.search).get("autorun") === "1") void run();
   });
 
-  createEffect(() => {
-    // no-op reactive anchor; keeps solid's compiler happy about signals in JSX
-    void ready();
-  });
 
   return (
     <div style={{
-      display: "flex", "flex-direction": "column", height: "100vh",
-      "font-family": "ui-monospace, monospace", background: "#0d1117", color: "#e6edf3",
+      display: "flex", flexDirection: "column", height: "100vh",
+      fontFamily: "ui-monospace, monospace", background: "#0d1117", color: "#e6edf3",
     }}>
-      <div style={{ display: "flex", "align-items": "center", gap: "8px", padding: "6px 10px", "border-bottom": "1px solid #30363d" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "8px", padding: "6px 10px", borderBottom: "1px solid #30363d" }}>
         <button
           onClick={() => void run()}
           disabled={!ready() || running()}
           style={{
-            background: "#238636", color: "#fff", border: "none", "border-radius": "6px",
+            background: "#238636", color: "#fff", border: "none", borderRadius: "6px",
             padding: "4px 14px", cursor: "pointer", opacity: !ready() || running() ? 0.5 : 1,
           }}
         >
           {running() ? "running…" : ready() ? "▶ run" : "booting…"}
         </button>
-        <span style={{ "font-size": "11px", color: "#8b949e" }}>node in-browser · zero server</span>
+        <span style={{ fontSize: "11px", color: "#8b949e" }}>node in-browser · zero server</span>
       </div>
       <textarea
         value={code()}
-        onInput={(e) => setCode(e.currentTarget.value)}
-        spellcheck={false}
+        onInput={(e) => setCode((e.target as HTMLTextAreaElement).value)}
+        spellCheck={false}
         style={{
           flex: 1, background: "#0d1117", color: "#e6edf3", border: "none", resize: "none",
-          padding: "10px", "font-family": "inherit", "font-size": "13px", outline: "none",
-          "min-height": "40%",
+          padding: "10px", fontFamily: "inherit", fontSize: "13px", outline: "none",
+          minHeight: "40%",
         }}
       />
       <pre style={{
-        flex: 1, margin: 0, padding: "10px", overflow: "auto", "border-top": "1px solid #30363d",
-        "font-size": "12px", "white-space": "pre-wrap", color: "#a5d6a7",
+        flex: 1, margin: 0, padding: "10px", overflow: "auto", borderTop: "1px solid #30363d",
+        fontSize: "12px", whiteSpace: "pre-wrap", color: "#a5d6a7",
       }}>
         {output() || "// output appears here"}
       </pre>
