@@ -87,3 +87,42 @@ Full framework/state-management portion of the matrix measured live in-container
 ## VALIDATION 5 COMPLETE — long-running stability (2026-12-06)
 
 40 sequential execs in one long-lived container session: **40/40 pass, zero failures, no degradation** — first-10 avg 1187ms vs last-10 avg 1133ms (slightly faster due to warmup), main-thread heap stable at 82MB. Interactive-class scenarios (education, AI builders, repro links — all long-lived sessions) validated against the leak/degradation adversarial concern: no observable memory growth or latency drift under sustained load.
+
+## User flows + constraints per scenario class
+
+### 1. Library docs playgrounds (tanstack, formisch, vite, react, vue, angular, vercel ai sdk)
+**User flow**: reader hits a docs page → embedded editor with live preview of the exact example → tweak → instant re-render. Sometimes "open in playground" for a full editor.
+**Constraints**: cold-start dominates (reader bounce in seconds — validation 3 numbers are the proof-point); compile breadth per framework (validation 2 covers it); SSR-ish rendering for some framework examples; editor embedding API surface (the host page owns the iframe/worker lifecycle).
+**bolo fit**: strong — no server cost per embed, which is exactly why maintainers currently use static sandboxes or codesandbox embeds they don't control. License-free self-host is the pitch to OSS maintainers.
+
+### 2. AI codegen builders (bolt.new class)
+**User flow**: prompt → agent loop generates files → install deps → dev server boots → live preview → iterate. Long sessions, heavy fs traffic, child processes for toolchains.
+**Constraints**: agent-loop SDK support (validation 1 ✓); dev-server pipeline in-container (vite dev-server path — the scaling wall lives here, open); long-session stability (validation 5 ✓); big dep-tree install performance; WebSocket/HMR bridging.
+**bolo fit**: strongest revenue-proven class, also the deepest technical demands — dev-server maturity is the gating lane.
+
+### 3. Education platforms
+**User flow**: lesson text → embedded exercise → run tests against learner code → pass/fail feedback. Massive concurrency of cheap sessions.
+**Constraints**: cost per session (bolo zero-marginal-cost vs per-container server billing — the structural win); test-runner support (vitest/jest lanes — jest is lane-B open); deterministic resets (snapshot/restore validation 4 ✓).
+**bolo fit**: strong on cost structure; test-runner depth is the gap.
+
+### 4. API/SDK provider playgrounds (stripe/openai/vercel ai sdk docs)
+**User flow**: try API calls in-browser with own keys → see real responses. Keys never leave the browser — bolo's strongest honest differentiator (validation 1 proves the SDK layer).
+**Constraints**: CORS/network egress to real APIs (fetch passthrough works; some APIs block browser origins — keys-in-browser is the pattern regardless); streaming responses.
+**bolo fit**: very strong, lowest technical bar. Fastest sponsorship target class.
+
+### 5. Repro links (issue reproductions)
+**User flow**: bug reporter forks template → reproduces → shares URL → maintainer opens exact state.
+**Constraints**: state serialization into URL/store (validation 4 ✓ primitives work); template boot speed; framework dev-server for real repros (same gap as class 2).
+**bolo fit**: strong once state-sharing product surface exists (small effort).
+
+### 6. Enterprise internal tooling
+**User flow**: internal docs/platform teams embed runnable examples of internal libraries.
+**Constraints**: private registry support (unvalidated — needs auth-header plumbing in pm); SSO/airgapped deployment; licensing clarity (bolo is OSS — advantage vs webcontainers' commercial license).
+**bolo fit**: unknown until private-registry validation — queued.
+
+## Remaining validation queue
+1. Private-registry install path (enterprise constraint)
+2. vite dev-server end-to-end maturity per framework (the class-2/5 gate — shares the scaling-wall lane)
+3. Editor embedding API surface definition (what the host page needs: boot/write/exec/events)
+4. Streaming fetch to real APIs in-container (class-4 detail)
+5. Concrete sponsorship target list + outreach draft
