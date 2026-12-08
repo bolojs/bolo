@@ -1392,6 +1392,26 @@
       "name": "langchain",
       "class": "AI",
       "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const lc = await import('langchain');\n  feature('module-loads', Object.keys(lc).length > 0);\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
+    },
+    {
+      "name": "drizzle-orm",
+      "class": "Data",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const { drizzle } = await import('drizzle-orm/sqlite-proxy');\n  feature('module-loads', typeof drizzle === 'function');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
+    },
+    {
+      "name": "kysely",
+      "class": "Data",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const { Kysely } = await import('kysely');\n  feature('module-loads', typeof Kysely === 'function');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
+    },
+    {
+      "name": "@tanstack/react-query",
+      "class": "State",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const { QueryClient } = await import('@tanstack/react-query');\n  feature('module-loads', typeof QueryClient === 'function');\n  const c = new QueryClient();\n  feature('client-constructs', typeof c.fetchQuery === 'function');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
+    },
+    {
+      "name": "@trpc/server",
+      "class": "RPC",
+      "source": "const results = [];\nlet probeError = null;\nconst feature = (name, ok) => { results.push(ok); console.log('FEATURE ' + name + (ok ? ' pass' : ' fail')); };\ntry {\n  const trpc = await import('@trpc/server');\n  feature('module-loads', typeof trpc.initTRPC === 'function' || typeof (trpc.initTRPC && trpc.initTRPC.create) === 'function');\n} catch (e) {\n  probeError = String(e && e.message || e).slice(0, 150);\n  console.log('probe error:', probeError);\n}\nif (probeError || results.includes(false) || results.length === 0) {\n  console.log('FAIL');\n  process.exit(1);\n}\nconsole.log('PASS');\nprocess.exit(0);"
     }
   ]
 }
