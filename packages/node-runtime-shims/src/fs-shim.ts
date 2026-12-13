@@ -278,7 +278,59 @@ interface FsMkdirFn {
   (path: string, opts: { recursive?: boolean }, cb: (err: unknown, path?: string) => void): void;
 }
 
-export const createFsShim = (vfs: VfsBus) => {
+export const createFsShim = (vfs: VfsBus, options?: { getCwd?: () => string }) => {
+  // Node resolves relative fs paths against process.cwd(); the volume itself
+  // has no per-process cwd (memfs resolves them against "/", so a raw
+  // relative write lands at the volume root — invisible to anything that
+  // resolves the same logical path absolutely, like spawn-time bundling:
+  // issue #403). Absolutize every string path ingress against the process
+  // cwd. `getCwd` is read lazily per call so `process.chdir` moves resolution
+  // with it, exactly as in Node.
+  const resolveCwd = (p: string): string => {
+    if (p.startsWith("/")) return p;
+    const cwd = options?.getCwd?.() ?? "/";
+    const joined = `${cwd === "/" ? "" : cwd}/${p}`;
+    const out: string[] = [];
+    for (const seg of joined.split("/")) {
+      if (seg === "" || seg === ".") continue;
+      if (seg === "..") {
+        if (out.length > 0) out.pop();
+        continue;
+      }
+      out.push(seg);
+    }
+    return `/${out.join("/")}`;
+  };
+  const absArg = (v: unknown): unknown =>
+    typeof v === "string" && v.length > 0 && !v.startsWith("/") && !/^[a-z]+:/i.test(v)
+      ? resolveCwd(v)
+      : v;
+  // rename/copyFile/link resolve BOTH path arguments against cwd; symlink's
+  // target is stored verbatim in Node (it is interpreted relative to the
+  // link's directory at read time, never against cwd) — only the link path
+  // itself absolutizes.
+  const BOTH_PATH_METHODS = new Set(["rename", "renameSync", "copyFile", "copyFileSync", "link", "linkSync"]);
+  const SECOND_PATH_METHODS = new Set(["symlink", "symlinkSync"]);
+  const wrapVolume = <T extends object>(vol: T): T =>
+    new Proxy(vol, {
+      get: (target, prop, receiver) => {
+        const value = Reflect.get(target, prop, receiver);
+        if (typeof value !== "function" || typeof prop !== "string") return value;
+        return (...args: unknown[]) => {
+          const next = [...args];
+          if (typeof next[0] === "string") next[0] = absArg(next[0]);
+          if (BOTH_PATH_METHODS.has(prop) && typeof next[1] === "string") {
+            next[1] = absArg(next[1]);
+          }
+          if (SECOND_PATH_METHODS.has(prop) && typeof next[1] === "string") {
+            next[1] = absArg(next[1]);
+          }
+          return (value as (...a: unknown[]) => unknown).apply(target, next);
+        };
+      },
+    });
+  const hotP = wrapVolume(vfs.hot);
+  const vfsP = wrapVolume(vfs);
   const readFileImpl = async (
     path: string | number,
     opts?: { encoding?: string; signal?: AbortSignal } | string,
@@ -291,7 +343,7 @@ export const createFsShim = (vfs: VfsBus) => {
     // An open fd is served by the sync volume directly (Node reads the fd
     // position, same as fs.readFileSync(fd)).
     if (typeof path === "number") {
-      const out = vfs.hot.readFileSync(path, encoding as BufferEncoding | undefined) as
+      const out = hotP.readFileSync(path, encoding as BufferEncoding | undefined) as
         | string
         | Uint8Array;
       if (typeof out === "string") {
@@ -300,16 +352,16 @@ export const createFsShim = (vfs: VfsBus) => {
       return Buffer.from(out);
     }
     // Node refuses to buffer files larger than ~2 GiB.
-    if (vfs.hot.existsSync(path)) {
-      const size = (vfs.hot.statSync(path) as { size?: number })?.size;
+    if (hotP.existsSync(path)) {
+      const size = (hotP.statSync(path) as { size?: number })?.size;
       if (typeof size === "number" && size > K_IO_MAX_LENGTH) throw fileTooLarge(size);
     }
     // Hot-layer files read through memfs so the no-encoding result is a real
     // Buffer (Node parity — `vfs.readFile` returns a utf8 string). Without an
     // encoding the result must ALWAYS be a Buffer — memfs can hand back ''
     // for an empty file, which `assert.ok`-style consumers reject.
-    if (vfs.hot.existsSync(path)) {
-      const out = vfs.hot.readFileSync(path, encoding as BufferEncoding | undefined) as
+    if (hotP.existsSync(path)) {
+      const out = hotP.readFileSync(path, encoding as BufferEncoding | undefined) as
         | string
         | Uint8Array;
       if (encoding !== undefined && encoding !== null) {
@@ -320,7 +372,7 @@ export const createFsShim = (vfs: VfsBus) => {
       return Buffer.from(out as Uint8Array);
     }
     // Cold-layer (OPFS) fallthrough: eviction misses and cold-only paths.
-    const result = await vfs.readFile(path);
+    const result = await vfsP.readFile(path);
     const buf = result instanceof Uint8Array ? Buffer.from(result) : Buffer.from(String(result));
     if (encoding !== undefined && encoding !== null) {
       return buf.toString(encoding as BufferEncoding);
@@ -359,14 +411,14 @@ export const createFsShim = (vfs: VfsBus) => {
         typeof opts === "object" &&
         (opts.flag !== undefined || opts.mode !== undefined))
     ) {
-      vfs.hot.writeFileSync(
+      hotP.writeFileSync(
         path as never,
         data as never,
         typeof opts === "object" ? (opts as never) : undefined,
       );
       return;
     }
-    await vfs.writeFile(path, data);
+    await vfsP.writeFile(path, data);
   };
 
   /**
@@ -403,7 +455,7 @@ export const createFsShim = (vfs: VfsBus) => {
     let targetIsDir = false;
     let targetExists = false;
     try {
-      targetIsDir = (vfs.hot.statSync(norm) as { isDirectory(): boolean }).isDirectory();
+      targetIsDir = (hotP.statSync(norm) as { isDirectory(): boolean }).isDirectory();
       targetExists = true;
     } catch {
       /* missing — fall through to ancestor check / backend */
@@ -421,7 +473,7 @@ export const createFsShim = (vfs: VfsBus) => {
       const ancestor = `/${segs.slice(0, i).join("/")}`;
       let st: { isDirectory(): boolean } | null = null;
       try {
-        st = vfs.hot.statSync(ancestor === "/" ? "/" : ancestor) as {
+        st = hotP.statSync(ancestor === "/" ? "/" : ancestor) as {
           isDirectory(): boolean;
         };
       } catch {
@@ -444,7 +496,7 @@ export const createFsShim = (vfs: VfsBus) => {
     for (const seg of segs) {
       cur += `/${seg}`;
       try {
-        vfs.hot.statSync(cur);
+        hotP.statSync(cur);
       } catch {
         return cur;
       }
@@ -459,12 +511,12 @@ export const createFsShim = (vfs: VfsBus) => {
     const recursive = opts !== null && typeof opts === "object" && opts.recursive === true;
     mkdirPreflight(path, recursive);
     const first = recursive ? firstCreatedPath(path) : undefined;
-    await vfs.mkdir(path, { recursive });
+    await vfsP.mkdir(path, { recursive });
     return first;
   };
 
   const rmImpl = async (path: string, opts?: { recursive?: boolean }): Promise<void> => {
-    await vfs.rm(path, opts);
+    await vfsP.rm(path, opts);
   };
 
   // Realm-safe Dirent construction: memfs Dirent instances lose their
@@ -479,7 +531,7 @@ export const createFsShim = (vfs: VfsBus) => {
     const full = parentPath === "/" ? `/${name}` : `${parentPath}/${name}`;
     let kind = 0;
     try {
-      kind = (Number((vfs.hot.lstatSync(full) as { mode?: number })?.mode) || 0) & S_IFMT;
+      kind = (Number((hotP.lstatSync(full) as { mode?: number })?.mode) || 0) & S_IFMT;
     } catch {
       // Entry vanished between readdir and lstat — report all-false, like a
       // Dirent for a type we cannot determine.
@@ -499,8 +551,8 @@ export const createFsShim = (vfs: VfsBus) => {
   };
 
   const readdirNames = async (path: string, recursive?: boolean): Promise<string[]> => {
-    if (recursive) return vfs.hot.readdirSync(path, { recursive: true }) as string[];
-    const entries = await vfs.readdir(path);
+    if (recursive) return hotP.readdirSync(path, { recursive: true }) as string[];
+    const entries = await vfsP.readdir(path);
     return typeof entries[0] === "string"
       ? (entries as string[])
       : (entries as { name: string }[]).map((e) => e.name);
@@ -523,7 +575,7 @@ export const createFsShim = (vfs: VfsBus) => {
   };
 
   const existsImpl = async (path: string): Promise<boolean> => {
-    return await vfs.exists(path);
+    return await vfsP.exists(path);
   };
 
   const statImpl = async (path: string): Promise<FsStat> => {
@@ -532,13 +584,13 @@ export const createFsShim = (vfs: VfsBus) => {
     // which lives entirely in the hot layer. Only fall back to the
     // synthesized-flags path (which can't see symlinks) for cold-layer-only
     // paths, so eviction-miss reads into OPFS keep working.
-    if (vfs.hot.existsSync(path)) {
-      return vfs.hot.statSync(path) as unknown as FsStat;
+    if (hotP.existsSync(path)) {
+      return hotP.statSync(path) as unknown as FsStat;
     }
 
-    const content = await vfs.readFile(path).catch(() => null);
+    const content = await vfsP.readFile(path).catch(() => null);
     const isFile = content !== null;
-    const isDirectory = Array.isArray(await vfs.readdir(path).catch(() => null));
+    const isDirectory = Array.isArray(await vfsP.readdir(path).catch(() => null));
     return {
       isFile: () => isFile,
       isDirectory: () => isDirectory,
@@ -560,14 +612,14 @@ export const createFsShim = (vfs: VfsBus) => {
   };
 
   const symlinkImpl = async (target: string, path: string, _type?: string): Promise<void> => {
-    vfs.hot.symlinkSync(target, path);
+    hotP.symlinkSync(target, path);
   };
 
   const readlinkImpl = async (path: string): Promise<string> =>
-    vfs.hot.readlinkSync(path) as string;
+    hotP.readlinkSync(path) as string;
 
   const lstatImpl = async (path: string): Promise<FsStat> =>
-    vfs.hot.lstatSync(path) as unknown as FsStat;
+    hotP.lstatSync(path) as unknown as FsStat;
 
   // Path/data validation is synchronous in Node (a TypeError thrown before
   // any callback or IO is scheduled), so it lives in the exported wrappers,
@@ -643,11 +695,11 @@ export const createFsShim = (vfs: VfsBus) => {
     validatePath(path, "path", true);
     const encoding = typeof opts === "string" ? opts : opts?.encoding;
     const p = typeof path === "number" ? path : pathOf(path);
-    if (typeof p === "string" && vfs.hot.existsSync(p)) {
-      const size = (vfs.hot.statSync(p) as { size?: number })?.size;
+    if (typeof p === "string" && hotP.existsSync(p)) {
+      const size = (hotP.statSync(p) as { size?: number })?.size;
       if (typeof size === "number" && size > K_IO_MAX_LENGTH) throw fileTooLarge(size);
     }
-    const out = vfs.hot.readFileSync(p as never, encoding as BufferEncoding | undefined) as
+    const out = hotP.readFileSync(p as never, encoding as BufferEncoding | undefined) as
       | string
       | Uint8Array;
     // memfs returns its own Buffer class; re-wrap so `instanceof Buffer`
@@ -683,7 +735,7 @@ export const createFsShim = (vfs: VfsBus) => {
         });
       }
     }
-    vfs.hot.writeFileSync(
+    hotP.writeFileSync(
       (typeof path === "number" ? path : pathOf(path)) as never,
       data as never,
       (typeof opts === "object" ? opts : opts ? { encoding: opts } : undefined) as never,
@@ -700,16 +752,16 @@ export const createFsShim = (vfs: VfsBus) => {
     // undefined otherwise — computed before the write so it reflects the
     // pre-mkdir tree regardless of backend return-value quirks.
     const first = recursive ? firstCreatedPath(p) : undefined;
-    vfs.hot.mkdirSync(p, { recursive } as never);
+    hotP.mkdirSync(p, { recursive } as never);
     return first;
   };
 
   const rmSync = (path: string, opts?: { recursive?: boolean }): void => {
-    vfs.hot.rmSync(path, opts);
+    hotP.rmSync(path, opts);
   };
 
   const readdirSync = (path: string, opts?: { withFileTypes?: boolean; recursive?: boolean }) => {
-    const names = vfs.hot.readdirSync(path, opts?.recursive ? { recursive: true } : undefined) as
+    const names = hotP.readdirSync(path, opts?.recursive ? { recursive: true } : undefined) as
       | string[]
       | { name: string }[];
     const plain =
@@ -725,17 +777,17 @@ export const createFsShim = (vfs: VfsBus) => {
     });
   };
 
-  const existsSync = (path: string): boolean => vfs.hot.existsSync(path);
+  const existsSync = (path: string): boolean => hotP.existsSync(path);
 
-  const statSync = (path: string): FsStat => vfs.hot.statSync(path) as unknown as FsStat;
+  const statSync = (path: string): FsStat => hotP.statSync(path) as unknown as FsStat;
 
   const symlinkSync = (target: string, path: string, _type?: string): void => {
-    vfs.hot.symlinkSync(target, path);
+    hotP.symlinkSync(target, path);
   };
 
-  const readlinkSync = (path: string): string => vfs.hot.readlinkSync(path) as string;
+  const readlinkSync = (path: string): string => hotP.readlinkSync(path) as string;
 
-  const lstatSync = (path: string): FsStat => vfs.hot.lstatSync(path) as unknown as FsStat;
+  const lstatSync = (path: string): FsStat => hotP.lstatSync(path) as unknown as FsStat;
 
   // Breadth passthrough: memfs implements Node's signatures faithfully —
   // error codes, callback validation, options parsing — so the surface
@@ -753,12 +805,12 @@ export const createFsShim = (vfs: VfsBus) => {
   const vol = vfs.vol as unknown as
     | Record<string, ((...args: any[]) => any) | undefined>
     | undefined;
-  const hotPromises = vfs.hot.promises as unknown as
+  const hotPromises = hotP.promises as unknown as
     | Record<string, ((...args: any[]) => any) | undefined>
     | undefined;
   // Node guarantees fs.constants === fs.promises.constants by reference;
   // read once so a facade that deserializes per access cannot split them.
-  const fsConstants = vfs.hot.constants;
+  const fsConstants = hotP.constants;
 
   const unsupported = (name: string): Error =>
     new Error(`fs.${name} is not supported by this VFS backend`);
@@ -842,36 +894,36 @@ export const createFsShim = (vfs: VfsBus) => {
     }
 
     async close(): Promise<void> {
-      vfs.hot.closeSync(this.fd);
+      hotP.closeSync(this.fd);
       this.emit("close");
     }
 
     async stat(opts?: { bigint?: boolean }): Promise<FsStat> {
-      return vfs.hot.fstatSync(this.fd, opts as never) as unknown as FsStat;
+      return hotP.fstatSync(this.fd, opts as never) as unknown as FsStat;
     }
 
     async truncate(len?: number): Promise<void> {
-      vfs.hot.ftruncateSync(this.fd, len);
+      hotP.ftruncateSync(this.fd, len);
     }
 
     async chmod(mode: string | number): Promise<void> {
-      vfs.hot.fchmodSync(this.fd, mode as never);
+      hotP.fchmodSync(this.fd, mode as never);
     }
 
     async chown(uid: number, gid: number): Promise<void> {
-      vfs.hot.fchownSync(this.fd, uid, gid);
+      hotP.fchownSync(this.fd, uid, gid);
     }
 
     async utimes(atime: unknown, mtime: unknown): Promise<void> {
-      vfs.hot.futimesSync(this.fd, atime as never, mtime as never);
+      hotP.futimesSync(this.fd, atime as never, mtime as never);
     }
 
     async datasync(): Promise<void> {
-      vfs.hot.fdatasyncSync(this.fd);
+      hotP.fdatasyncSync(this.fd);
     }
 
     async sync(): Promise<void> {
-      vfs.hot.fsyncSync(this.fd);
+      hotP.fsyncSync(this.fd);
     }
 
     async read(
@@ -880,7 +932,7 @@ export const createFsShim = (vfs: VfsBus) => {
       length?: number,
       position?: number | null,
     ): Promise<{ bytesRead: number; buffer: Uint8Array }> {
-      const bytesRead = vfs.hot.readSync(
+      const bytesRead = hotP.readSync(
         this.fd,
         buffer as never,
         offset ?? 0,
@@ -892,7 +944,7 @@ export const createFsShim = (vfs: VfsBus) => {
 
     async readFile(opts?: { encoding?: string } | string): Promise<string | Uint8Array> {
       const encoding = typeof opts === "string" ? opts : opts?.encoding;
-      const out = vfs.hot.readFileSync(this.fd, encoding as BufferEncoding | undefined) as
+      const out = hotP.readFileSync(this.fd, encoding as BufferEncoding | undefined) as
         | string
         | Uint8Array;
       return typeof out === "string" ? out : Buffer.from(out);
@@ -904,7 +956,7 @@ export const createFsShim = (vfs: VfsBus) => {
       length?: number,
       position?: number | null,
     ): Promise<{ bytesWritten: number; buffer: Uint8Array | string }> {
-      const bytesWritten = vfs.hot.writeSync(
+      const bytesWritten = hotP.writeSync(
         this.fd,
         buffer as never,
         offset ?? 0,
@@ -918,7 +970,7 @@ export const createFsShim = (vfs: VfsBus) => {
       data: string | Uint8Array,
       opts?: { encoding?: string } | string,
     ): Promise<void> {
-      vfs.hot.writeFileSync(
+      hotP.writeFileSync(
         this.fd,
         data as never,
         (typeof opts === "object" ? opts : opts ? { encoding: opts } : undefined) as never,
@@ -929,7 +981,7 @@ export const createFsShim = (vfs: VfsBus) => {
       data: string | Uint8Array,
       opts?: { encoding?: string } | string,
     ): Promise<void> {
-      vfs.hot.appendFileSync(
+      hotP.appendFileSync(
         this.fd,
         data as never,
         (typeof opts === "object" ? opts : opts ? { encoding: opts } : undefined) as never,
@@ -959,7 +1011,7 @@ export const createFsShim = (vfs: VfsBus) => {
    * family.
    */
   const promisesOpen =
-    typeof vfs.hot.openSync === "function"
+    typeof hotP.openSync === "function"
       ? async (
           path: string | Uint8Array | URL,
           flags?: string | number,
@@ -968,7 +1020,7 @@ export const createFsShim = (vfs: VfsBus) => {
           validatePath(path, "path", true);
           if (typeof path === "number") return new FileHandleShim(path);
           return new FileHandleShim(
-            vfs.hot.openSync(pathOf(path), (flags ?? "r") as never, mode as never),
+            hotP.openSync(pathOf(path), (flags ?? "r") as never, mode as never),
           );
         }
       : () => Promise.reject(unsupported("promises.open"));
@@ -1006,7 +1058,7 @@ export const createFsShim = (vfs: VfsBus) => {
 
     private ensureOpen(): number {
       if (this.fdValue === null) {
-        this.fdValue = vfs.hot.openSync(this.path, "r") as number;
+        this.fdValue = hotP.openSync(this.path, "r") as number;
         this.pending = false;
         this.emit("open", this.fdValue);
       }
@@ -1018,7 +1070,7 @@ export const createFsShim = (vfs: VfsBus) => {
       this.fdValue = null;
       if (fd !== null && this.autoCloseFd) {
         try {
-          vfs.hot.closeSync(fd);
+          hotP.closeSync(fd);
         } catch {
           /* already closed */
         }
@@ -1031,7 +1083,7 @@ export const createFsShim = (vfs: VfsBus) => {
         const fd = this.ensureOpen();
         const length = Math.max(1, Math.min(size > 0 ? size : 64 * 1024, 1024 * 1024));
         const buf = Buffer.alloc(length);
-        const n = vfs.hot.readSync(fd, buf, 0, length, null) as number;
+        const n = hotP.readSync(fd, buf, 0, length, null) as number;
         this.bytesRead += n;
         if (n <= 0) {
           this.push(null);
@@ -1064,7 +1116,7 @@ export const createFsShim = (vfs: VfsBus) => {
   );
   const realpathSyncNativeFn = (hot.realpathSync as { native?: unknown } | undefined)?.native;
   const realpathSync = Object.assign(
-    (path: string, opts?: unknown) => vfs.hot.realpathSync(path, opts as never) as string,
+    (path: string, opts?: unknown) => hotP.realpathSync(path, opts as never) as string,
     typeof realpathSyncNativeFn === "function"
       ? {
           native: (path: string, opts?: unknown) =>
@@ -1165,51 +1217,51 @@ export const createFsShim = (vfs: VfsBus) => {
     // Callback/promise dual surface backed by memfs directly (or by the
     // worker RPC facade, which presents the same callback contract).
     access: dualHot("access"),
-    accessSync: (path: string, mode?: number) => vfs.hot.accessSync(path, mode),
+    accessSync: (path: string, mode?: number) => hotP.accessSync(path, mode),
     appendFile: dualHot("appendFile"),
     appendFileSync: (path: string, data: string | Uint8Array, opts?: unknown) =>
-      vfs.hot.appendFileSync(path, data, opts as never),
+      hotP.appendFileSync(path, data, opts as never),
     chmod: dualHot("chmod"),
-    chmodSync: (path: string, mode: string | number) => vfs.hot.chmodSync(path, mode as never),
+    chmodSync: (path: string, mode: string | number) => hotP.chmodSync(path, mode as never),
     chown: dualHot("chown"),
-    chownSync: (path: string, uid: number, gid: number) => vfs.hot.chownSync(path, uid, gid),
+    chownSync: (path: string, uid: number, gid: number) => hotP.chownSync(path, uid, gid),
     close: dualHot("close"),
-    closeSync: (fd: number) => vfs.hot.closeSync(fd),
+    closeSync: (fd: number) => hotP.closeSync(fd),
     copyFile: dualHot("copyFile"),
     copyFileSync: (src: string, dest: string, mode?: number) =>
-      vfs.hot.copyFileSync(src, dest, mode),
+      hotP.copyFileSync(src, dest, mode),
     cp: dualHot("cp"),
     cpSync: (src: string, dest: string, opts?: unknown) => syncVol("cpSync")(src, dest, opts),
     fchmod: dualHot("fchmod"),
-    fchmodSync: (fd: number, mode: string | number) => vfs.hot.fchmodSync(fd, mode as never),
+    fchmodSync: (fd: number, mode: string | number) => hotP.fchmodSync(fd, mode as never),
     fchown: dualHot("fchown"),
-    fchownSync: (fd: number, uid: number, gid: number) => vfs.hot.fchownSync(fd, uid, gid),
+    fchownSync: (fd: number, uid: number, gid: number) => hotP.fchownSync(fd, uid, gid),
     fdatasync: dualHot("fdatasync"),
-    fdatasyncSync: (fd: number) => vfs.hot.fdatasyncSync(fd),
+    fdatasyncSync: (fd: number) => hotP.fdatasyncSync(fd),
     fstat: dualHot("fstat"),
-    fstatSync: (fd: number) => vfs.hot.fstatSync(fd) as unknown as FsStat,
+    fstatSync: (fd: number) => hotP.fstatSync(fd) as unknown as FsStat,
     fsync: dualHot("fsync"),
-    fsyncSync: (fd: number) => vfs.hot.fsyncSync(fd),
+    fsyncSync: (fd: number) => hotP.fsyncSync(fd),
     ftruncate: dualHot("ftruncate"),
-    ftruncateSync: (fd: number, len?: number) => vfs.hot.ftruncateSync(fd, len),
+    ftruncateSync: (fd: number, len?: number) => hotP.ftruncateSync(fd, len),
     futimes: dualHot("futimes"),
     futimesSync: (fd: number, atime: unknown, mtime: unknown) =>
-      vfs.hot.futimesSync(fd, atime as never, mtime as never),
+      hotP.futimesSync(fd, atime as never, mtime as never),
     lchmod: dualHot("lchmod"),
-    lchmodSync: (path: string, mode: string | number) => vfs.hot.lchmodSync(path, mode as never),
+    lchmodSync: (path: string, mode: string | number) => hotP.lchmodSync(path, mode as never),
     lchown: dualHot("lchown"),
-    lchownSync: (path: string, uid: number, gid: number) => vfs.hot.lchownSync(path, uid, gid),
+    lchownSync: (path: string, uid: number, gid: number) => hotP.lchownSync(path, uid, gid),
     link: dualHot("link"),
-    linkSync: (existingPath: string, newPath: string) => vfs.hot.linkSync(existingPath, newPath),
+    linkSync: (existingPath: string, newPath: string) => hotP.linkSync(existingPath, newPath),
     lutimes: dualHot("lutimes"),
     lutimesSync: (path: string, atime: unknown, mtime: unknown) =>
-      vfs.hot.lutimesSync(path, atime as never, mtime as never),
+      hotP.lutimesSync(path, atime as never, mtime as never),
     mkdtemp: dualHot("mkdtemp"),
     mkdtempSync: (prefix: string, opts?: unknown) =>
-      vfs.hot.mkdtempSync(prefix, opts as never) as string,
+      hotP.mkdtempSync(prefix, opts as never) as string,
     open: dualHot("open"),
     openSync: (path: string, flags: string | number = "r", mode?: string | number) =>
-      vfs.hot.openSync(path, flags as never, mode as never),
+      hotP.openSync(path, flags as never, mode as never),
     opendir: dualHot("opendir"),
     opendirSync: (path: string, opts?: unknown): FsDirShim =>
       syncHot("opendirSync")(path, opts) as unknown as FsDirShim,
@@ -1220,16 +1272,16 @@ export const createFsShim = (vfs: VfsBus) => {
       offset: number,
       length: number,
       position: number | null,
-    ) => vfs.hot.readSync(fd, buffer as never, offset, length, position),
+    ) => hotP.readSync(fd, buffer as never, offset, length, position),
     readv: dualHot("readv"),
     readvSync: (fd: number, buffers: Uint8Array[], position?: number | null) =>
-      vfs.hot.readvSync(fd, buffers as never[], position),
+      hotP.readvSync(fd, buffers as never[], position),
     realpath,
     realpathSync,
     rename: dualHot("rename"),
-    renameSync: (oldPath: string, newPath: string) => vfs.hot.renameSync(oldPath, newPath),
+    renameSync: (oldPath: string, newPath: string) => hotP.renameSync(oldPath, newPath),
     rmdir: dualHot("rmdir"),
-    rmdirSync: (path: string, opts?: unknown) => vfs.hot.rmdirSync(path, opts as never),
+    rmdirSync: (path: string, opts?: unknown) => hotP.rmdirSync(path, opts as never),
     // Same free-space cap as statfsSync/promises.statfs — applied to the
     // callback arg and the promise result (capStatfsBavail mutates in place).
     statfs: ((...args: any[]) => {
@@ -1246,18 +1298,18 @@ export const createFsShim = (vfs: VfsBus) => {
     statfsSync: (path: string, opts?: unknown) =>
       capStatfsBavail(syncVol("statfsSync")(path, opts)),
     truncate: dualHot("truncate"),
-    truncateSync: (path: string, len?: number) => vfs.hot.truncateSync(path, len),
+    truncateSync: (path: string, len?: number) => hotP.truncateSync(path, len),
     unlink: dualHot("unlink"),
-    unlinkSync: (path: string) => vfs.hot.unlinkSync(path),
+    unlinkSync: (path: string) => hotP.unlinkSync(path),
     utimes: dualHot("utimes"),
     utimesSync: (path: string, atime: unknown, mtime: unknown) =>
-      vfs.hot.utimesSync(path, atime as never, mtime as never),
+      hotP.utimesSync(path, atime as never, mtime as never),
     write: dualHot("write"),
     writeSync: (fd: number, buffer: Uint8Array | string, ...rest: any[]) =>
-      vfs.hot.writeSync(fd, buffer as never, ...(rest as [number, number, number | null])),
+      hotP.writeSync(fd, buffer as never, ...(rest as [number, number, number | null])),
     writev: dualHot("writev"),
     writevSync: (fd: number, buffers: Uint8Array[], position?: number | null) =>
-      vfs.hot.writevSync(fd, buffers as never[], position),
+      hotP.writevSync(fd, buffers as never[], position),
     // Stat polling watchers (Node semantics: listener gets (curr, prev)
     // Stats). Stat watchers are main-realm objects — absent on a worker
     // facade, so this degrades to a clear error there.
