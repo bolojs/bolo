@@ -90,3 +90,4 @@ export type {
   WorkerThreadsBackendDeps,
   ShimMessagePort,
 } from "./worker-threads-shim.js";
+export { createWispTransport } from "./wisp-transport.js";
