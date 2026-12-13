@@ -285,7 +285,7 @@ export const createLiveShimRegistry = (
     // defineProperty writes back onto the caller's sandbox object.
     vm: nodeWebShims.vm,
     dns: createDnsShim({ dohEndpoint: options.dohEndpoint }),
-    fs: createFsShim(options.vfs),
+    fs: createFsShim(options.vfs, { getCwd: () => processShim.cwd() }),
     child_process: createChildProcessShim(
       options.wasmRegistry,
       options.shellService,
