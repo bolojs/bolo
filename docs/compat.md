@@ -57,7 +57,7 @@ depend on raw sockets, native addons, or server-only clustering run here.
 | `fs`, `fs/promises` | node-runtime-shims | Real | Backed by VfsBus (memfs + OPFS): `*Sync`, async, symlink/readlink/lstat |
 | `http` (createServer) | node-runtime-shims | Real | VirtualServer via `@bolojs/sandbox` |
 | `http` (client) | node-runtime-shims | Real | `ClientRequest`/`Agent`/`request`/`get` — fetch-backed (no real socket semantics; keep-alive pooling is simulated) |
-| `net` | node-runtime-shims | Real (with relay) | `connect`/`listen` via `ByteTransport` (WS/WebTransport → self-hosted TCP relay); throws without a relay configured |
+| `net` | node-runtime-shims | Real (with relay) | `connect`/`listen` via `ByteTransport`. Two relay protocols: `bespoke` (default, self-hosted relay — carries inbound listen/accept) and `wisp` (`tcpRelay: { url, protocol: "wisp" }` — standardized [wisp protocol](https://github.com/MercuryWorkshop/wisp-protocol), compatible with any wisp server including the Cloudflare Workers-hosted `wisp-server-workers`, so outbound TCP needs no dedicated host; wisp is outbound-only). Throws without a relay configured |
 | `child_process` | node-runtime-shims | Partial | `spawn`/`exec` via shell/WASM dispatch, `fork` via Worker + IPC; sync variants throw, stdin is a no-op for `spawn`/`exec` |
 | `fs.watch` | node-runtime-shims | Real | `VfsBus.watch()`; also backs `chokidar` |
 | `process` | node-runtime-shims | Partial | cwd/hrtime/nextTick/stdout real, `exit()` uncatchable with faithful codes, `memoryUsage()` best-effort via `performance.memory` (zeros elsewhere) |
