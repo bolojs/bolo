@@ -1,5 +1,6 @@
 import type { NetConnectOptions, StreamSocket } from "./live.js";
 import { events, stream, unsupportedError } from "@bolojs/node-web-shims";
+import { createWispTransport } from "./wisp-transport.js";
 
 const EventEmitter = events;
 const DuplexCtor = stream.Duplex;
@@ -1679,7 +1680,17 @@ Server.prototype.unref = function unref(this: ServerInternal): Server {
 // ---------------------------------------------------------------------------
 
 export interface NetShimOptions {
-  tcpRelay?: { url: string };
+  tcpRelay?: {
+    url: string;
+    /**
+     * Relay wire protocol. `wisp` speaks the standardized wisp v1 protocol —
+     * any wisp-compatible server works (including the Cloudflare Workers
+     * implementation), and the loopback/private destination filtering is the
+     * server's own policy. `bespoke` (default) is bolo's original framing,
+     * which additionally carries inbound listen/accept semantics.
+     */
+    protocol?: "bespoke" | "wisp";
+  };
   onPortEvent?: (event: string, data: { port: number; url?: string }) => void;
   /** Loop-handle tracker override (tests / custom liveness plumbing). */
   handleTracker?: NetHandleTracker;
@@ -1711,7 +1722,11 @@ export const createNetShim = (_sandbox?: unknown, options?: NetShimOptions) => {
   // `tcpRelay` or explicit `transport` still wins for real egress.
   const transport: ByteTransport =
     options?.transport ??
-    (options?.tcpRelay?.url ? new WebSocketTransport(options.tcpRelay.url) : defaultLoopback);
+    (options?.tcpRelay?.url
+      ? options.tcpRelay.protocol === "wisp"
+        ? createWispTransport({ url: options.tcpRelay.url })
+        : new WebSocketTransport(options.tcpRelay.url)
+      : defaultLoopback);
   const tracker = options?.handleTracker ?? defaultHandleTracker;
 
   const bindTracker = <T extends { _tracker?: NetHandleTracker }>(obj: T): T => {
