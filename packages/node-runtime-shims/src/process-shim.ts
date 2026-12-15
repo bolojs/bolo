@@ -1,6 +1,7 @@
-import { createEventsShim } from "@bolojs/node-web-shims";
+import { createEventsShim, createStringDecoderShim } from "@bolojs/node-web-shims";
 
 const { EventEmitter } = createEventsShim();
+const { StringDecoder } = createStringDecoderShim();
 
 /**
  * Node version the runtime reports for compatibility (`process.version`,
@@ -185,18 +186,31 @@ export interface StdinStream extends InstanceType<typeof EventEmitter> {
   resume: () => StdinStream;
   ref: () => StdinStream;
   unref: () => StdinStream;
+  setEncoding: (encoding: string) => StdinStream;
   setRawMode?: (flag: boolean) => StdinStream;
   _push: (chunk: string | Uint8Array) => void;
   _end: () => void;
   _setSize: (cols: number, rows: number) => void;
+  /**
+   * Whether the stream currently holds the event loop open, Node-style: an
+   * explicit ref() wins, an explicit unref() loses, and otherwise the stream
+   * is ref'd while it is reading (flowing 'data' mode or a 'readable'
+   * listener) and not ended. The process worker's drain loop consults this —
+   * a guest whose only pending work is "wait for stdin" must not exit.
+   */
+  _hasRef: () => boolean;
 }
 
 const createStdinStream = (tty?: ProcessTtyOptions): StdinStream => {
   const stream = new EventEmitter() as unknown as StdinStream;
-  const decoder = new TextDecoder();
+  let decoder = new StringDecoder("utf8");
   const pending: string[] = [];
   let flowing = false;
   let ended = false;
+  let readableListeners = 0;
+  // Explicit ref()/unref() overrides the automatic read-state liveness, like
+  // Node's handle.ref()/unref() on the underlying socket.
+  let userRef: boolean | undefined;
 
   stream.isTTY = tty !== undefined;
   stream.columns = tty?.cols ?? 80;
@@ -207,22 +221,42 @@ const createStdinStream = (tty?: ProcessTtyOptions): StdinStream => {
     return stream;
   };
   stream.resume = () => {
+    if (ended) return stream;
     flowing = true;
     while (pending.length > 0) stream.emit("data", pending.shift());
     return stream;
   };
-  stream.ref = stream.unref = () => stream;
+  stream.ref = () => {
+    userRef = true;
+    return stream;
+  };
+  stream.unref = () => {
+    userRef = false;
+    return stream;
+  };
+  stream.setEncoding = (encoding: string) => {
+    // StringDecoder normalizes aliases and throws ERR_UNKNOWN_ENCODING for
+    // anything Node wouldn't accept — same validation as setEncoding.
+    decoder = new StringDecoder(encoding);
+    return stream;
+  };
+  stream._hasRef = () => !ended && (userRef ?? (flowing || readableListeners > 0));
   stream._push = (chunk: string | Uint8Array) => {
     if (ended) return;
-    const text = typeof chunk === "string" ? chunk : decoder.decode(chunk, { stream: true });
+    const text = typeof chunk === "string" ? chunk : decoder.write(chunk);
     if (flowing) stream.emit("data", text);
     else pending.push(text);
   };
   stream._end = () => {
     if (ended) return;
     ended = true;
-    const rest = decoder.decode();
-    if (rest) stream._push(rest);
+    // Flush the decoder's trailing partial character before 'end' — Node
+    // delivers it ahead of the 'end' event like any other chunk.
+    const rest = decoder.end();
+    if (rest) {
+      if (flowing) stream.emit("data", rest);
+      else pending.push(rest);
+    }
     // Node delivers queued chunks before 'end' once the stream is flowing.
     if (flowing) while (pending.length > 0) stream.emit("data", pending.shift());
     stream.emit("end");
@@ -239,7 +273,9 @@ const createStdinStream = (tty?: ProcessTtyOptions): StdinStream => {
     };
   }
   // Node switches a readable to flowing mode when the first 'data' listener
-  // attaches; flush on a microtask so the listener is registered first.
+  // attaches; flush on a microtask so the listener is registered first. A
+  // 'readable' listener keeps the handle reading in paused mode — both count
+  // toward _hasRef through the state above.
   stream.on("newListener", (event: string) => {
     if (event === "data" && !flowing) {
       flowing = true;
@@ -247,6 +283,10 @@ const createStdinStream = (tty?: ProcessTtyOptions): StdinStream => {
         while (pending.length > 0) stream.emit("data", pending.shift());
       });
     }
+    if (event === "readable") readableListeners++;
+  });
+  stream.on("removeListener", (event: string) => {
+    if (event === "readable") readableListeners = Math.max(0, readableListeners - 1);
   });
   return stream;
 };
