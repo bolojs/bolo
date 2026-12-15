@@ -24,6 +24,10 @@ interface TtyWrapBinding {
   TTY?: new (fd: number, ctx?: { code?: number }) => unknown;
   /** Node's `isTTY(fd)` — truthiness decides `tty.isatty`. */
   isTTY?: (fd: number) => boolean;
+  /** Winsize lookup — `[cols, rows]` for the fd's terminal, like `uv_tty_get_winsize`. */
+  windowSize?: (fd: number) => [number, number];
+  /** Raw-mode switch — the tty_wrap `setRawMode` equivalent; reaches the host pty. */
+  setRawMode?: (fd: number, raw: boolean) => unknown;
 }
 
 const ttyWrapBinding = (): TtyWrapBinding | undefined =>
@@ -63,8 +67,24 @@ export class WriteStream extends tty.WriteStream {
   constructor(fd: number) {
     super(fd);
     this.isTTY = true;
+    const size = ttyWrapBinding()?.windowSize?.(fd);
+    if (size) {
+      this.columns = size[0];
+      this.rows = size[1];
+    }
   }
 }
+
+const streamFd = (stream: unknown): number | undefined =>
+  (stream as { fd?: unknown }).fd as number | undefined;
+
+(WriteStream.prototype as unknown as Record<string, unknown>).setRawMode = function setRawMode(
+  this: WriteStream,
+  mode: boolean,
+): WriteStream {
+  ttyWrapBinding()?.setRawMode?.(streamFd(this) ?? -1, mode);
+  return this;
+};
 
 // Node resolves the helper through the live readline module each call. Note
 // the prototype methods must stay enumerable own-properties of the class:
@@ -104,6 +124,23 @@ WriteStream.prototype.clearScreenDown = function clearScreenDown(
 };
 
 /**
+ * Node's `tty.ReadStream`: reports isTTY from the binding and routes
+ * `setRawMode` to it so a pty-backed host sees the mode change (unenv's
+ * stub only records `isRaw` locally).
+ */
+export class ReadStream extends tty.ReadStream {
+  constructor(fd: number) {
+    super(fd);
+    this.isTTY = ttyWrapBinding()?.isTTY?.(fd) ?? false;
+  }
+
+  setRawMode(mode: boolean): this {
+    ttyWrapBinding()?.setRawMode?.(streamFd(this) ?? -1, mode);
+    return super.setRawMode(mode);
+  }
+}
+
+/**
  * Node's `isatty(fd)`: integer fd in [0, 2^31-1] that the binding reports as
  * a TTY. Without a binding every fd reports not-a-TTY — a browser container's
  * stdio is always piped, never a terminal (matches Node run under a pipe).
@@ -119,14 +156,17 @@ export const isatty = (fd: number): boolean => {
  */
 export const createTtyShim = (): typeof tty & {
   WriteStream: typeof WriteStream;
+  ReadStream: typeof ReadStream;
   isatty: typeof isatty;
 } => {
   const base = tty as unknown as Record<string, unknown>;
   return Object.assign(Object.create(Object.getPrototypeOf(base)), base, {
     WriteStream,
+    ReadStream,
     isatty,
   }) as typeof tty & {
     WriteStream: typeof WriteStream;
+    ReadStream: typeof ReadStream;
     isatty: typeof isatty;
   };
 };
