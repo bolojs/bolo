@@ -155,7 +155,7 @@ export interface ProcRunMessage {
 
 /** Host → worker control messages (posted by NodeProcess). */
 export type ProcHostMessage =
-  | { type: "STDIN"; data: string | Uint8Array }
+  | { type: "STDIN"; data: string | Uint8Array; seq?: number }
   | { type: "STDIN_END" }
   | { type: "RESIZE"; cols: number; rows: number }
   | { type: "SIGNAL"; signal: string };
@@ -172,6 +172,7 @@ export type ProcWorkerMessage =
   | { type: "PORT_EVENT"; event: string; data: { port: number; url?: string } }
   | { type: "THREAD_MSG"; data: unknown }
   | { type: "TTY_MODE"; raw: boolean }
+  | { type: "STDIN_ACK"; seq: number }
   | { type: "HEARTBEAT" };
 
 declare global {
@@ -580,6 +581,10 @@ const runProcess = async (msg: ProcRunMessage) => {
     switch (host.type) {
       case "STDIN":
         stdin?._push(host.data);
+        // Backpressure: the host's Process.input WritableStream awaits this
+        // ack before accepting the next chunk, so a fast producer can't
+        // outrun the guest's stdin queue.
+        if (host.seq !== undefined) post({ type: "STDIN_ACK", seq: host.seq });
         return;
       case "STDIN_END":
         stdin?._end();
@@ -652,6 +657,12 @@ const runProcess = async (msg: ProcRunMessage) => {
   shims["timers/promises"] = timerPromises;
 
   const hasRefedTimers = () => loop.hasRefed();
+  // process.stdin is a ref'd handle while the guest reads it (flowing 'data',
+  // a 'readable' listener, resume(), or an explicit ref()): a process whose
+  // only pending work is "wait for stdin data" must not drain to exit — the
+  // same reason an active stdin keeps a real Node process alive.
+  const stdin = processShim?.stdin as unknown as { _hasRef?: () => boolean } | undefined;
+  const stdinKeepsAlive = () => stdin?._hasRef?.() === true;
   const origSet = globalThis.setTimeout.bind(globalThis);
 
   // Node's event loop is already active while the entry module is being
@@ -740,7 +751,7 @@ const runProcess = async (msg: ProcRunMessage) => {
     // delivered as tasks after the last timer; quiescence must not race them.
     await sleep(10);
     if (exited) return;
-    if (hasRefedTimers()) continue;
+    if (hasRefedTimers() || stdinKeepsAlive()) continue;
     // A live worker thread or child process is a ref'd handle in Node — the
     // process stays alive until it exits (so its 'exit' event still fires).
     // Poll instead of awaiting the handle: the loop must keep running timers
@@ -774,12 +785,12 @@ const runProcess = async (msg: ProcRunMessage) => {
     // the loop runs another iteration — Node re-emits beforeExit after that
     // drain, which is what lets a listen→close cycle inside a beforeExit
     // handler still reach the next beforeExit (test-process-beforeexit).
-    if (hasRefedTimers() || liveThreads.size > 0 || serving()) continue;
+    if (hasRefedTimers() || liveThreads.size > 0 || serving() || stdinKeepsAlive()) continue;
     await loop.yieldTask();
     processShim.drainTicks();
     if (exited) return;
     // beforeExit scheduled new work — drain again before exiting.
-    if (hasRefedTimers() || liveThreads.size > 0 || serving()) continue;
+    if (hasRefedTimers() || liveThreads.size > 0 || serving() || stdinKeepsAlive()) continue;
     break;
   }
 

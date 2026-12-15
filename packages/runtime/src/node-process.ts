@@ -116,6 +116,14 @@ export class NodeProcess {
 
   /** Threads this process spawned via the `thread.*` ops — killed on exit. */
   private readonly spawnedThreads = new Set<{ terminate(): void }>();
+  /**
+   * stdin backpressure: each STDIN message carries a seq the worker echoes
+   * back as STDIN_ACK once the guest has consumed it. writeInput resolves on
+   * the ack, so Process.input's WritableStream applies real backpressure
+   * instead of queueing unboundedly in the message port.
+   */
+  private stdinSeq = 0;
+  private readonly stdinAcks = new Map<number, () => void>();
   /** Ports announced open and not yet closed. A terminated worker cannot
    * report its own closes, so finish() synthesizes them for listeners. */
   private readonly openPorts = new Map<number, string | undefined>();
@@ -227,6 +235,14 @@ export class NodeProcess {
           return this.onThreadMessage?.(msg.data);
         case "TTY_MODE":
           return this.onRawMode?.(msg.raw);
+        case "STDIN_ACK": {
+          const ack = this.stdinAcks.get(msg.seq);
+          if (ack) {
+            this.stdinAcks.delete(msg.seq);
+            ack();
+          }
+          return;
+        }
         case "HEARTBEAT":
           this.missedHeartbeats = 0;
           return;
@@ -264,9 +280,21 @@ export class NodeProcess {
     this.worker?.postMessage({ type: "THREAD_MSG", data: value });
   }
 
-  /** Write to the process's stdin (its `process.stdin` 'data' events). */
-  writeInput(data: string | Uint8Array): void {
-    this.worker?.postMessage({ type: "STDIN", data });
+  /**
+   * Write to the process's stdin (its `process.stdin` 'data' events).
+   * Resolves once the worker acknowledges the chunk — the guest has pushed it
+   * into `process.stdin` — so callers get backpressure for free. Resolves
+   * immediately when no worker is running (the chunk is dropped, same as
+   * before) or the process already exited.
+   */
+  writeInput(data: string | Uint8Array): Promise<void> {
+    const worker = this.worker;
+    if (!worker || this.exited) return Promise.resolve();
+    const seq = ++this.stdinSeq;
+    return new Promise<void>((resolve) => {
+      this.stdinAcks.set(seq, resolve);
+      worker.postMessage({ type: "STDIN", data, seq });
+    });
   }
 
   /** Close the process's stdin (its `process.stdin` 'end' event). */
@@ -330,6 +358,9 @@ export class NodeProcess {
       }
     }
     this.spawnedThreads.clear();
+    // The worker is gone — release any stdin writes still awaiting an ack.
+    for (const ack of this.stdinAcks.values()) ack();
+    this.stdinAcks.clear();
     if (this.heartbeatTimer) clearTimeout(this.heartbeatTimer);
     this.worker?.terminate();
     this.worker = null;

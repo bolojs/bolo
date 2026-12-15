@@ -329,6 +329,98 @@ describe("process stdin / tty / signals", () => {
     expect(process.stdout.isTTY).toBe(false);
     expect((process.stdin as unknown as { setRawMode?: unknown }).setRawMode).toBeUndefined();
   });
+
+  it("stdin _hasRef tracks read state like a Node handle", () => {
+    const process = createProcessShim();
+    const stdin = process.stdin as unknown as {
+      _hasRef(): boolean;
+      pause(): unknown;
+      resume(): unknown;
+      ref(): unknown;
+      unref(): unknown;
+      _end(): void;
+    };
+    // Untouched stdin does not hold the loop open.
+    expect(stdin._hasRef()).toBe(false);
+    // A 'data' listener switches to flowing mode → ref'd.
+    process.stdin.on("data", () => {});
+    expect(stdin._hasRef()).toBe(true);
+    // pause() stops the read → unref'd until resume().
+    stdin.pause();
+    expect(stdin._hasRef()).toBe(false);
+    stdin.resume();
+    expect(stdin._hasRef()).toBe(true);
+    // Explicit unref() wins over the read state; ref() restores it.
+    stdin.unref();
+    expect(stdin._hasRef()).toBe(false);
+    stdin.ref();
+    expect(stdin._hasRef()).toBe(true);
+    // 'end' closes the handle — nothing keeps the loop alive afterwards.
+    stdin._end();
+    expect(stdin._hasRef()).toBe(false);
+  });
+
+  it("stdin _hasRef follows 'readable' listeners and explicit unref", () => {
+    const process = createProcessShim();
+    const stdin = process.stdin as unknown as {
+      _hasRef(): boolean;
+      unref(): unknown;
+    };
+    const onReadable = () => {};
+    process.stdin.on("readable", onReadable);
+    expect(stdin._hasRef()).toBe(true);
+    process.stdin.removeListener("readable", onReadable);
+    expect(stdin._hasRef()).toBe(false);
+    // unref() is sticky: a later 'data' listener does not re-ref the stream.
+    process.stdin.on("data", () => {});
+    stdin.unref();
+    expect(stdin._hasRef()).toBe(false);
+  });
+
+  it("stdin setEncoding decodes bytes with the selected encoding", () => {
+    const process = createProcessShim();
+    const stdin = process.stdin as unknown as {
+      _push(c: string | Uint8Array): void;
+      setEncoding(e: string): unknown;
+    };
+    const got: string[] = [];
+    process.stdin.on("data", (d) => got.push(String(d)));
+    // latin1 preserves high bytes that UTF-8 would corrupt to U+FFFD.
+    stdin.setEncoding("latin1");
+    stdin._push(new Uint8Array([0x63, 0x61, 0x66, 0xe9, 0x0a]));
+    expect(got.join("")).toBe("café\n");
+    // utf16le decodes 2-byte units, including a surrogate pair split across
+    // pushes (U+1F600 = D83D DE00).
+    stdin.setEncoding("utf16le");
+    stdin._push(new Uint8Array([0x41, 0x00, 0x3d, 0xd8]));
+    stdin._push(new Uint8Array([0x00, 0xde, 0x42, 0x00]));
+    expect(got.slice(1).join("")).toBe("A\u{1f600}B");
+    // Unknown encodings throw like Node.
+    expect(() => stdin.setEncoding("nope")).toThrow(
+      expect.objectContaining({ code: "ERR_UNKNOWN_ENCODING" }),
+    );
+  });
+
+  it("stdin _end flushes a trailing partial character before 'end'", () => {
+    const process = createProcessShim();
+    const stdin = process.stdin as unknown as {
+      _push(c: Uint8Array): void;
+      _end(): void;
+    };
+    const got: string[] = [];
+    let ended = false;
+    process.stdin.on("data", (d) => got.push(String(d)));
+    process.stdin.on("end", () => {
+      ended = true;
+    });
+    // A truncated trailing UTF-8 sequence flushes as U+FFFD on end, the way
+    // Node's string_decoder resolves leftover bytes.
+    stdin._push(new Uint8Array([0x65]));
+    stdin._push(new Uint8Array([0xc3]));
+    stdin._end();
+    expect(ended).toBe(true);
+    expect(got.join("")).toBe("e\uFFFD");
+  });
 });
 
 describe("deliverProcessSignal", () => {

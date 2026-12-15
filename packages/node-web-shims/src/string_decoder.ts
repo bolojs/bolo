@@ -211,6 +211,9 @@ export class StringDecoder {
   #utf8: Utf8StreamDecoder | null = null;
   #utf16: Utf16StreamDecoder | null = null;
   #base64Carry: number[] = [];
+  // A trailing odd hex digit can't decode until the next chunk supplies its
+  // pair — Node's string_decoder holds it the same way.
+  #hexCarry = "";
 
   constructor(encoding = "utf8") {
     this.encoding = normalizeEncoding(encoding);
@@ -238,6 +241,15 @@ export class StringDecoder {
       const cut = input.length - rem;
       this.#base64Carry = input.slice(cut);
       return decodeBytes(getBuffer().from(input.slice(0, cut)), this.encoding);
+    }
+    if (this.encoding === "hex") {
+      let hex = this.#hexCarry + b.toString("hex");
+      this.#hexCarry = "";
+      if (hex.length % 2 === 1) {
+        this.#hexCarry = hex.slice(-1);
+        hex = hex.slice(0, -1);
+      }
+      return hex;
     }
     // Single-byte encodings pass bytes straight through.
     return decodeBytes(b, this.encoding);
@@ -267,6 +279,8 @@ export class StringDecoder {
       }
       return r;
     }
+    // A lone trailing hex digit can never complete — end() drops it.
+    this.#hexCarry = "";
     return r;
   }
 
@@ -277,6 +291,7 @@ export class StringDecoder {
     this.#utf8 = this.encoding === "utf8" ? new Utf8StreamDecoder() : null;
     this.#utf16 = this.encoding === "utf16le" ? new Utf16StreamDecoder() : null;
     this.#base64Carry = [];
+    this.#hexCarry = "";
     const b = toBuffer(buf);
     return this.write(b.slice(offset ?? 0));
   }

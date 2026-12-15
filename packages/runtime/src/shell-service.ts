@@ -441,15 +441,17 @@ export class ShellService {
    * (no worker registered under `tag` yet) the chunk is queued and flushed
    * when the process starts; capped so non-process commands can't grow it.
    */
-  writeInput(tag: unknown, data: string | Uint8Array): void {
+  writeInput(tag: unknown, data: string | Uint8Array): Promise<void> {
     const proc = this.processes.get(tag);
     if (proc) {
-      proc.writeInput(data);
-      return;
+      // Resolves when the guest worker acks the chunk — Process.input turns
+      // that into WritableStream backpressure.
+      return proc.writeInput(data);
     }
     const queue = this.pendingInput.get(tag) ?? [];
     if (queue.length < ShellService.PENDING_INPUT_CAP) queue.push(data);
     this.pendingInput.set(tag, queue);
+    return Promise.resolve();
   }
 
   /** Close a running process's stdin (its 'end' event). */
@@ -497,7 +499,7 @@ export class ShellService {
     const input = this.pendingInput.get(tag);
     if (input) {
       this.pendingInput.delete(tag);
-      for (const chunk of input) proc.writeInput(chunk);
+      for (const chunk of input) void proc.writeInput(chunk);
     }
     if (this.pendingInputEnded.delete(tag)) proc.endInput();
     const resize = this.pendingResize.get(tag);
