@@ -450,7 +450,11 @@ describe("browser-native install", () => {
           },
           { name: "package/index.js", content: "module.exports = 42;" },
         ]);
-        return { ok: true, status: 200, arrayBuffer: async () => tarball.slice().buffer } as Response;
+        return {
+          ok: true,
+          status: 200,
+          arrayBuffer: async () => tarball.slice().buffer,
+        } as Response;
       }
       return { ok: false, status: 404 } as Response;
     }) as typeof fetch;

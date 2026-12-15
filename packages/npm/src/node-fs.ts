@@ -1,4 +1,13 @@
-import { existsSync, mkdirSync, symlinkSync, writeFileSync, readFileSync, lstatSync, unlinkSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  symlinkSync,
+  writeFileSync,
+  readFileSync,
+  lstatSync,
+  unlinkSync,
+  rmSync,
+} from "node:fs";
 import { writeFile } from "node:fs/promises";
 import type { PmFs } from "./fs-interface.js";
 

@@ -254,10 +254,11 @@ export interface BundleEntryOptions {
    * a standalone browser module that consumers import with named imports
    * (browsers have no CJS interop).
    */
-  readonly cjsInterop?: "native" | "convert";  /** Mutable usage collector — when present, bundling records runtime-surface
-   * usage into it and the result echoes it as `usage`. */
+  readonly cjsInterop?:
+    | "native"
+    | "convert" /** Mutable usage collector — when present, bundling records runtime-surface
+   * usage into it and the result echoes it as `usage`. */;
   readonly usage?: MutableUsage;
-
 }
 
 /** Runtime-surface usage observed while bundling one entry — see
@@ -547,9 +548,7 @@ const findPackageDir = (vfs: VfsBus, fromDir: string, name: string): string | un
   let dir = fromDir;
   for (;;) {
     const insideNodeModules = dir.split("/").pop() === "node_modules";
-    const candidate = insideNodeModules
-      ? joinPath(dir, name)
-      : joinPath(dir, "node_modules", name);
+    const candidate = insideNodeModules ? joinPath(dir, name) : joinPath(dir, "node_modules", name);
     if (vfs.hot.existsSync(candidate)) return candidate;
     if (dir === "/") return undefined;
     dir = dirname(dir);
@@ -1649,8 +1648,7 @@ const vfsPlugin = (
     // no exports writes (parcel's `lib/bin.js`: `require('./cli')`) — those
     // classify "unknown", and `import x from "<that file>"` then fails the
     // build with MISSING_EXPORT "default". Convert only those here.
-    const heuristicProbe =
-      ext === ".js" ? stripStringsAndComments(contents) : contents;
+    const heuristicProbe = ext === ".js" ? stripStringsAndComments(contents) : contents;
     if (
       ext === ".js" &&
       LOOKS_CJS.test(heuristicProbe) &&
