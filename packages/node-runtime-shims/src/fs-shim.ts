@@ -309,7 +309,14 @@ export const createFsShim = (vfs: VfsBus, options?: { getCwd?: () => string }) =
   // target is stored verbatim in Node (it is interpreted relative to the
   // link's directory at read time, never against cwd) — only the link path
   // itself absolutizes.
-  const BOTH_PATH_METHODS = new Set(["rename", "renameSync", "copyFile", "copyFileSync", "link", "linkSync"]);
+  const BOTH_PATH_METHODS = new Set([
+    "rename",
+    "renameSync",
+    "copyFile",
+    "copyFileSync",
+    "link",
+    "linkSync",
+  ]);
   const SECOND_PATH_METHODS = new Set(["symlink", "symlinkSync"]);
   const wrapVolume = <T extends object>(vol: T): T =>
     new Proxy(vol, {
@@ -615,8 +622,7 @@ export const createFsShim = (vfs: VfsBus, options?: { getCwd?: () => string }) =
     hotP.symlinkSync(target, path);
   };
 
-  const readlinkImpl = async (path: string): Promise<string> =>
-    hotP.readlinkSync(path) as string;
+  const readlinkImpl = async (path: string): Promise<string> => hotP.readlinkSync(path) as string;
 
   const lstatImpl = async (path: string): Promise<FsStat> =>
     hotP.lstatSync(path) as unknown as FsStat;
@@ -1228,8 +1234,7 @@ export const createFsShim = (vfs: VfsBus, options?: { getCwd?: () => string }) =
     close: dualHot("close"),
     closeSync: (fd: number) => hotP.closeSync(fd),
     copyFile: dualHot("copyFile"),
-    copyFileSync: (src: string, dest: string, mode?: number) =>
-      hotP.copyFileSync(src, dest, mode),
+    copyFileSync: (src: string, dest: string, mode?: number) => hotP.copyFileSync(src, dest, mode),
     cp: dualHot("cp"),
     cpSync: (src: string, dest: string, opts?: unknown) => syncVol("cpSync")(src, dest, opts),
     fchmod: dualHot("fchmod"),

@@ -323,7 +323,8 @@ export const createModuleShim = (options: ModuleShimOptions) => {
     if (pending) lines.push(pending);
     const out: string[] = [];
     const exportAssignments: string[] = [];
-    const importRe = /^\s*import\s+(?:([\w$]+)\s*,\s*)?(?:\{([\s\S]*?)\})?(?:\*\s+as\s+([\w$]+))?\s*(?:([\w$]+)\s*)?from\s+['"]([^'"]+)['"]\s*;?\s*$/;
+    const importRe =
+      /^\s*import\s+(?:([\w$]+)\s*,\s*)?(?:\{([\s\S]*?)\})?(?:\*\s+as\s+([\w$]+))?\s*(?:([\w$]+)\s*)?from\s+['"]([^'"]+)['"]\s*;?\s*$/;
     const sideEffectImportRe = /^\s*import\s+['"]([^'"]+)['"]\s*;?\s*$/;
     const exportNamedRe = /^\s*export\s+\{([^}]*)\}\s*;?\s*$/;
     const exportDeclRe = /^\s*export\s+(const|let|var|function|class|async\s+function)\s+([\w$]+)?/;
@@ -343,10 +344,14 @@ export const createModuleShim = (options: ModuleShimOptions) => {
         } else {
           const parts: string[] = [];
           if (named && named.trim()) {
-            const entries = named.split(",").map((n) => n.trim()).filter(Boolean).map((n) => {
-              const asMatch = /^(\w+)\s+as\s+(\w+)$/.exec(n);
-              return asMatch ? `${asMatch[1]}: ${asMatch[2]}` : n;
-            });
+            const entries = named
+              .split(",")
+              .map((n) => n.trim())
+              .filter(Boolean)
+              .map((n) => {
+                const asMatch = /^(\w+)\s+as\s+(\w+)$/.exec(n);
+                return asMatch ? `${asMatch[1]}: ${asMatch[2]}` : n;
+              });
             parts.push(`const { ${entries.join(", ")} } = ${req};`);
           }
           const localDefault = def || bareDef;
@@ -362,11 +367,16 @@ export const createModuleShim = (options: ModuleShimOptions) => {
         out.push(`Object.assign(exports, require(${JSON.stringify(starReExport[1])}));`);
         continue;
       }
-      const namedReExport = /^\s*export\s+\{([\s\S]*?)\}\s+from\s+['"]([^'"]+)['"]\s*;?\s*$/.exec(line);
+      const namedReExport = /^\s*export\s+\{([\s\S]*?)\}\s+from\s+['"]([^'"]+)['"]\s*;?\s*$/.exec(
+        line,
+      );
       if (namedReExport) {
         const req = `require(${JSON.stringify(namedReExport[2])})`;
-        const entries = namedReExport[1].split(",").map((n) => n.trim()).filter(Boolean);
-        const tmp = `__reexport_${Math.abs(entries.join("").length * 2654435761 % 100000)}`;
+        const entries = namedReExport[1]
+          .split(",")
+          .map((n) => n.trim())
+          .filter(Boolean);
+        const tmp = `__reexport_${Math.abs((entries.join("").length * 2654435761) % 100000)}`;
         out.push(`const ${tmp} = ${req};`);
         for (const entry of entries) {
           const asMatch = /^(\w+)\s+as\s+(\w+)$/.exec(entry);
@@ -394,7 +404,9 @@ export const createModuleShim = (options: ModuleShimOptions) => {
       if (edecl) {
         const rest = line.replace(/^\s*export\s+/, "");
         out.push(rest);
-        const nameMatch = /^(?:const|let|var|function|class|async\s+function)\s+([\w$]+)/.exec(rest);
+        const nameMatch = /^(?:const|let|var|function|class|async\s+function)\s+([\w$]+)/.exec(
+          rest,
+        );
         if (nameMatch) exportAssignments.push(`exports.${nameMatch[1]} = ${nameMatch[1]};`);
         continue;
       }
