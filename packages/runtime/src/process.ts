@@ -24,11 +24,13 @@ export function createProcess(
 ): Process {
   let closed = false;
   let aborted = false;
-  const tag = `proc-${++processCounter}`;
+  const pid = ++processCounter;
+  const tag = `proc-${pid}`;
   let resolveExit: (code: number) => void;
   const exit = new Promise<number>((resolve) => {
     resolveExit = resolve;
   });
+  let signalCode: string | null = null;
 
   // Exec ceiling. Node's `spawn(..., { timeout })` kills the child when the
   // deadline passes; the browser runtime needs the same guarantee, because a
@@ -70,6 +72,9 @@ export function createProcess(
           stdout: enqueue,
           stderr: enqueue,
           tag,
+          env: options.env,
+          terminal: options.terminal,
+          pid,
         })
         .then((result) => {
           clearTimeoutTimer();
@@ -94,6 +99,7 @@ export function createProcess(
       // Reclaim the worker and report the ceiling, so a caller waiting on
       // `exit` is released instead of hanging forever.
       aborted = true;
+      signalCode = "SIGKILL";
       deps.shell.kill(tag);
       resolveExit(TIMEOUT_EXIT_CODE);
       if (!closed) {
@@ -115,6 +121,7 @@ export function createProcess(
   const kill = (): void => {
     aborted = true;
     clearTimeoutTimer();
+    signalCode = "SIGKILL";
     // Terminates this process's dedicated worker when the command is a node
     // app running under the process model — a real reclaim, including
     // synchronous infinite loops. Other commands share the shell and only
@@ -122,7 +129,8 @@ export function createProcess(
     deps.shell.kill(tag);
     if (!closed) {
       closed = true;
-      resolveExit(1);
+      // SIGKILL semantics: 128 + 9, same convention as the exec ceiling.
+      resolveExit(137);
       // The output stream closes like the timeout path: a reader draining to
       // EOF (a terminal awaiting the prompt) is released even when nothing
       // killable was registered under the tag — the underlying command still
@@ -137,5 +145,28 @@ export function createProcess(
     }
   };
 
-  return { exit, output: stream, kill };
+  const input = new WritableStream<Uint8Array | string>({
+    write(chunk) {
+      deps.shell.writeInput(tag, chunk);
+    },
+    close() {
+      deps.shell.endInput(tag);
+    },
+  });
+
+  return {
+    exit,
+    output: stream,
+    input,
+    pid,
+    kill,
+    resize: (cols, rows) => deps.shell.resizeProcess(tag, cols, rows),
+    signal: (sig) => {
+      if (sig === "SIGKILL" || sig === "SIGSTOP") signalCode = sig;
+      deps.shell.signalProcess(tag, sig);
+    },
+    get signalCode() {
+      return signalCode;
+    },
+  };
 }

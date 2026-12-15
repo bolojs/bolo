@@ -5,6 +5,7 @@ import {
   BOLO_NODE_VERSION,
   createLiveShimRegistry,
   createParentPortBridge,
+  deliverProcessSignal,
   ProcessExit,
 } from "@bolojs/node-runtime-shims";
 import type { ProcessShim, SpawnedProcess } from "@bolojs/node-runtime-shims";
@@ -142,7 +143,27 @@ export interface ProcRunMessage {
   sourceMap?: RawBundleSourceMap;
   /** Present when this process runs a worker_threads thread. */
   thread?: { workerData?: unknown; threadId?: number };
+  /**
+   * Attach a terminal (pty) to the process's stdio: stdin/stdout/stderr
+   * report isTTY with these dimensions, resize events flow back through
+   * RESIZE, and setRawMode reports through TTY_MODE.
+   */
+  terminal?: { cols: number; rows: number };
+  /** Numeric pid exposed as `process.pid` inside the guest (container Process.pid). */
+  numericPid?: number;
 }
+
+/** Host → worker control messages (posted by NodeProcess). */
+export type ProcHostMessage =
+  | { type: "STDIN"; data: string | Uint8Array }
+  | { type: "STDIN_END" }
+  | { type: "RESIZE"; cols: number; rows: number }
+  | { type: "SIGNAL"; signal: string };
+
+export const isProcHostMessage = (msg: unknown): msg is ProcHostMessage => {
+  const type = (msg as { type?: string } | null)?.type;
+  return type === "STDIN" || type === "STDIN_END" || type === "RESIZE" || type === "SIGNAL";
+};
 
 export type ProcWorkerMessage =
   | { type: "STDOUT"; data: string }
@@ -150,6 +171,7 @@ export type ProcWorkerMessage =
   | { type: "EXIT"; code: number }
   | { type: "PORT_EVENT"; event: string; data: { port: number; url?: string } }
   | { type: "THREAD_MSG"; data: unknown }
+  | { type: "TTY_MODE"; raw: boolean }
   | { type: "HEARTBEAT" };
 
 declare global {
@@ -166,6 +188,14 @@ declare global {
           clearInterval: (t: unknown) => unknown;
           setImmediate?: (fn: (...a: unknown[]) => void, ...rest: unknown[]) => unknown;
           clearImmediate?: (t: unknown) => unknown;
+        };
+        /** tty_wrap binding published when the process has a terminal — see
+         * node-web-shims/src/tty.ts. */
+        ttyWrap?: {
+          isTTY?: (fd: number) => boolean;
+          windowSize?: (fd: number) => [number, number];
+          setRawMode?: (fd: number, raw: boolean) => unknown;
+          TTY?: new (fd: number, ctx?: { code?: number }) => unknown;
         };
       }
     | undefined;
@@ -184,6 +214,12 @@ setInterval(() => {
 
 let processShim: ProcessShim | null = null;
 let exited = false;
+// Host control messages (STDIN/STDIN_END/RESIZE/SIGNAL) that arrive after
+// PROC_RUN but before runProcess installs its listener are queued here and
+// flushed once the process shim exists — postMessage ordering guarantees
+// they would otherwise be dropped.
+const pendingHostMessages: ProcHostMessage[] = [];
+let hostListenerReady = false;
 /** Fatal uncaught error: Node prints it, runs 'exit' handlers with code 1, then exits 1. */
 const crash = (err: unknown) => {
   post({
@@ -262,6 +298,13 @@ self.addEventListener("unhandledrejection", (ev: PromiseRejectionEvent) => {
 });
 
 const runProcess = async (msg: ProcRunMessage) => {
+  // Live winsize for the tty_wrap binding — RESIZE messages update these.
+  let ttyCols = msg.terminal?.cols ?? 80;
+  let ttyRows = msg.terminal?.rows ?? 24;
+  // process.stdin.setRawMode / tty.WriteStream.setRawMode report through
+  // here to the host (NodeProcess.onRawMode → SpawnOptions.terminal
+  // .onRawMode), which flips its line discipline to match.
+  const reportRawMode = (raw: boolean) => post({ type: "TTY_MODE", raw });
   // The bundle's hidden source map resolves a stack frame that points at the
   // single `blob:` URL back to the original module — `assert.ok(expr)` then
   // reports the falsy expression the way Node does (reading the caller's
@@ -421,6 +464,9 @@ const runProcess = async (msg: ProcRunMessage) => {
     // `child_process.*Sync`: the worker blocks on the sync channel while the
     // main thread runs the child to completion and ships stdio back.
     spawnSyncProcess: remote.spawnSync,
+    tty: msg.terminal
+      ? { cols: msg.terminal.cols, rows: msg.terminal.rows, onRawMode: reportRawMode }
+      : undefined,
     workerThread: thread
       ? {
           workerData: msg.thread!.workerData,
@@ -458,16 +504,28 @@ const runProcess = async (msg: ProcRunMessage) => {
     }
     return nextTick(wrapped, ...args);
   }) as ProcessShim["nextTick"];
-  // PROC_RUN carries the spawn-time env (already a plain cloneable record);
-  // the live registry has no env option, so seed the shim env here. Wrap the
-  // coercion proxy so empty-name assignments are dropped (POSIX semantics,
-  // test-process-env).
+  // PROC_RUN carries the spawn-time env as a plain cloneable record; Node
+  // semantics are that options.env *replaces* the environment, so a provided
+  // env is installed wholesale (the coercion proxy is rebuilt over it).
+  // Wrap the coercion proxy so empty-name assignments are dropped (POSIX
+  // semantics, test-process-env).
   processShim.env = wrapEnv(processShim.env ?? {});
   if (msg.env) {
-    for (const [key, value] of Object.entries(msg.env)) {
-      processShim.env[key] = value;
-    }
+    processShim.env = wrapEnv(snapshotEnv(msg.env));
   }
+  // A pty-attached process gets terminal defaults — user-supplied env wins.
+  if (msg.terminal) {
+    processShim.env.TERM ??= "xterm-256color";
+    processShim.env.COLUMNS ??= String(msg.terminal.cols);
+    processShim.env.LINES ??= String(msg.terminal.rows);
+  }
+  if (msg.numericPid !== undefined) {
+    processShim.pid = msg.numericPid;
+  }
+  // REPL fidelity: eval/new Function inside the guest can only see `process`
+  // when it is a realm global — bundled modules get it as a binding, but
+  // dynamically evaluated code resolves through globalThis.
+  (globalThis as { process?: unknown }).process = processShim;
   // child_process.fork IPC: `process.send`/`process.on('message')` ride the
   // same THREAD_MSG transport as parentPort, wrapped in IPC envelopes.
   const ipcProcess = processShim as ProcessShim & {
@@ -503,7 +561,48 @@ const runProcess = async (msg: ProcRunMessage) => {
     vfs: remote.vfs,
     sandbox: remote.sandbox,
     shims,
+    // tty_wrap binding for node:tty (tty.isatty, WriteStream/ReadStream
+    // setRawMode + windowSize) — only published for pty-attached processes.
+    ttyWrap: msg.terminal
+      ? {
+          isTTY: (fd: number) => fd === 0 || fd === 1 || fd === 2,
+          windowSize: () => [ttyCols, ttyRows] as [number, number],
+          setRawMode: (_fd: number, raw: boolean) => reportRawMode(raw),
+        }
+      : undefined,
   };
+
+  // Host → worker control channel: stdin bytes/EOF, winsize, signals.
+  // Anything that arrived before this listener existed was queued by the
+  // PROC_RUN dispatcher and is flushed now, in order.
+  const handleHostMessage = (host: ProcHostMessage) => {
+    const stdin = processShim?.stdin;
+    switch (host.type) {
+      case "STDIN":
+        stdin?._push(host.data);
+        return;
+      case "STDIN_END":
+        stdin?._end();
+        return;
+      case "RESIZE":
+        // Winsize/SIGWINCH only exist for a pty-attached process.
+        if (!msg.terminal) return;
+        ttyCols = host.cols;
+        ttyRows = host.rows;
+        processShim?._ttyResize(host.cols, host.rows);
+        processShim?.emit("SIGWINCH");
+        return;
+      case "SIGNAL":
+        if (processShim) deliverProcessSignal(processShim, host.signal);
+        return;
+    }
+  };
+  self.addEventListener("message", (ev: MessageEvent) => {
+    const data = ev.data as ProcHostMessage | null;
+    if (isProcHostMessage(data)) handleHostMessage(data);
+  });
+  hostListenerReady = true;
+  for (const queued of pendingHostMessages.splice(0)) handleHostMessage(queued);
 
   // Route worker-realm rpc-* and thread/IPC messages arriving while running.
   self.addEventListener("message", (ev: MessageEvent) => {
@@ -705,5 +804,11 @@ self.onmessage = (ev: MessageEvent) => {
       });
       finish(1);
     });
+    return;
+  }
+  // Host control messages that beat runProcess's listener setup are queued
+  // for the flush; once the listener is live they are handled directly.
+  if (!hostListenerReady && isProcHostMessage(msg)) {
+    pendingHostMessages.push(msg);
   }
 };
