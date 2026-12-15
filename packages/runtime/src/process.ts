@@ -146,8 +146,10 @@ export function createProcess(
   };
 
   const input = new WritableStream<Uint8Array | string>({
+    // Returning the ack promise makes the stream wait for the guest worker
+    // to consume each chunk — real backpressure on Process.input.
     write(chunk) {
-      deps.shell.writeInput(tag, chunk);
+      return deps.shell.writeInput(tag, chunk);
     },
     close() {
       deps.shell.endInput(tag);
