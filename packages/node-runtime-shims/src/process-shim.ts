@@ -9,12 +9,27 @@ const { EventEmitter } = createEventsShim();
  */
 export const BOLO_NODE_VERSION = "v22.12.0";
 
+/**
+ * Terminal (pty) attachment for the process's stdio. Present when the host
+ * spawned the process with `SpawnOptions.terminal`: stdin/stdout/stderr
+ * report `isTTY`, carry `columns`/`rows`, and `setRawMode` reports mode
+ * changes back to the host through `onRawMode` so the host's line
+ * discipline (e.g. a ptylib soft pty) can follow.
+ */
+export interface ProcessTtyOptions {
+  readonly cols: number;
+  readonly rows: number;
+  readonly onRawMode?: (raw: boolean) => void;
+}
+
 export interface ProcessShimOptions {
   readonly cwd?: string;
   readonly argv?: string[];
   readonly env?: Record<string, string | undefined>;
   readonly onStdout?: (data: string) => void;
   readonly onStderr?: (data: string) => void;
+  /** Attach a terminal to stdin/stdout/stderr (pty semantics). */
+  readonly tty?: ProcessTtyOptions;
   /**
    * Resolves a `node:*` builtin name (with or without the `node:` prefix)
    * to its live shim — the backing for `process.getBuiltinModule`.
@@ -110,11 +125,39 @@ const formatReceivedValue = (value: unknown): string => {
 // constructor name, and Node prints `#<process>`.
 const ProcessShim = class process extends EventEmitter {};
 
-const createStdioStream = (onWrite?: (data: string) => void) => {
-  const stream = new EventEmitter() as unknown as {
-    write: (chunk: unknown, ...rest: unknown[]) => boolean;
-    isTTY: boolean;
+interface StdioStream extends InstanceType<typeof EventEmitter> {
+  write: (chunk: unknown, ...rest: unknown[]) => boolean;
+  isTTY: boolean;
+  columns?: number;
+  rows?: number;
+  setRawMode?: (flag: boolean) => unknown;
+  /** Host-side winsize update: refresh columns/rows and emit 'resize'. */
+  _setSize?: (cols: number, rows: number) => void;
+}
+
+const applyTty = (stream: StdioStream, tty: ProcessTtyOptions | undefined): void => {
+  if (!tty) return;
+  stream.isTTY = true;
+  stream.columns = tty.cols;
+  stream.rows = tty.rows;
+  if (tty.onRawMode) {
+    stream.setRawMode = (flag: boolean) => {
+      tty.onRawMode!(flag);
+      return stream;
+    };
+  }
+  stream._setSize = (cols: number, rows: number) => {
+    stream.columns = cols;
+    stream.rows = rows;
+    stream.emit("resize");
   };
+};
+
+const createStdioStream = (
+  onWrite?: (data: string) => void,
+  tty?: ProcessTtyOptions,
+): StdioStream => {
+  const stream = new EventEmitter() as unknown as StdioStream;
   stream.isTTY = false;
   stream.write = (chunk: unknown, ...rest: unknown[]) => {
     onWrite?.(toText(chunk));
@@ -122,7 +165,169 @@ const createStdioStream = (onWrite?: (data: string) => void) => {
     callback?.();
     return true;
   };
+  applyTty(stream, tty);
   return stream;
+};
+
+/**
+ * `process.stdin` — a readable-side EventEmitter the host feeds through
+ * `_push`/`_end` (the worker's STDIN/STDIN_END messages). Chunks queue while
+ * paused and flush on resume or when the first 'data' listener attaches
+ * (Node's flowing-mode switch). With a `tty` option the stream reports
+ * isTTY/columns/rows and `setRawMode` forwards to the host.
+ */
+export interface StdinStream extends InstanceType<typeof EventEmitter> {
+  isTTY: boolean;
+  columns: number;
+  rows: number;
+  isPaused: () => boolean;
+  pause: () => StdinStream;
+  resume: () => StdinStream;
+  ref: () => StdinStream;
+  unref: () => StdinStream;
+  setRawMode?: (flag: boolean) => StdinStream;
+  _push: (chunk: string | Uint8Array) => void;
+  _end: () => void;
+  _setSize: (cols: number, rows: number) => void;
+}
+
+const createStdinStream = (tty?: ProcessTtyOptions): StdinStream => {
+  const stream = new EventEmitter() as unknown as StdinStream;
+  const decoder = new TextDecoder();
+  const pending: string[] = [];
+  let flowing = false;
+  let ended = false;
+
+  stream.isTTY = tty !== undefined;
+  stream.columns = tty?.cols ?? 80;
+  stream.rows = tty?.rows ?? 24;
+  stream.isPaused = () => !flowing;
+  stream.pause = () => {
+    flowing = false;
+    return stream;
+  };
+  stream.resume = () => {
+    flowing = true;
+    while (pending.length > 0) stream.emit("data", pending.shift());
+    return stream;
+  };
+  stream.ref = stream.unref = () => stream;
+  stream._push = (chunk: string | Uint8Array) => {
+    if (ended) return;
+    const text = typeof chunk === "string" ? chunk : decoder.decode(chunk, { stream: true });
+    if (flowing) stream.emit("data", text);
+    else pending.push(text);
+  };
+  stream._end = () => {
+    if (ended) return;
+    ended = true;
+    const rest = decoder.decode();
+    if (rest) stream._push(rest);
+    // Node delivers queued chunks before 'end' once the stream is flowing.
+    if (flowing) while (pending.length > 0) stream.emit("data", pending.shift());
+    stream.emit("end");
+  };
+  stream._setSize = (cols: number, rows: number) => {
+    stream.columns = cols;
+    stream.rows = rows;
+    stream.emit("resize");
+  };
+  if (tty?.onRawMode) {
+    stream.setRawMode = (flag: boolean) => {
+      tty.onRawMode!(flag);
+      return stream;
+    };
+  }
+  // Node switches a readable to flowing mode when the first 'data' listener
+  // attaches; flush on a microtask so the listener is registered first.
+  stream.on("newListener", (event: string) => {
+    if (event === "data" && !flowing) {
+      flowing = true;
+      queueMicrotask(() => {
+        while (pending.length > 0) stream.emit("data", pending.shift());
+      });
+    }
+  });
+  return stream;
+};
+
+/**
+ * POSIX signal number → exit status (128 + n), the code a process reports
+ * when a fatal signal's default action runs. `null` for signals that cannot
+ * be caught or have no default exit status in this table.
+ */
+const SIGNAL_NUMBERS: Record<string, number> = {
+  SIGHUP: 1,
+  SIGINT: 2,
+  SIGQUIT: 3,
+  SIGILL: 4,
+  SIGTRAP: 5,
+  SIGABRT: 6,
+  SIGBUS: 7,
+  SIGFPE: 8,
+  SIGKILL: 9,
+  SIGUSR1: 10,
+  SIGSEGV: 11,
+  SIGUSR2: 12,
+  SIGPIPE: 13,
+  SIGALRM: 14,
+  SIGTERM: 15,
+  SIGSTKFLT: 16,
+  SIGCHLD: 17,
+  SIGCONT: 18,
+  SIGSTOP: 19,
+  SIGTSTP: 20,
+  SIGTTIN: 21,
+  SIGTTOU: 22,
+  SIGURG: 23,
+  SIGXCPU: 24,
+  SIGXFSZ: 25,
+  SIGVTALRM: 26,
+  SIGPROF: 27,
+  SIGWINCH: 28,
+  SIGIO: 29,
+  SIGPWR: 30,
+  SIGSYS: 31,
+};
+
+/** Signals that terminate the process when unhandled (Node default action). */
+const FATAL_SIGNALS = new Set([
+  "SIGHUP",
+  "SIGINT",
+  "SIGQUIT",
+  "SIGILL",
+  "SIGTRAP",
+  "SIGABRT",
+  "SIGBUS",
+  "SIGFPE",
+  "SIGSEGV",
+  "SIGPIPE",
+  "SIGALRM",
+  "SIGTERM",
+  "SIGSTKFLT",
+  "SIGXCPU",
+  "SIGXFSZ",
+  "SIGVTALRM",
+  "SIGPROF",
+  "SIGSYS",
+]);
+
+/**
+ * Deliver `signal` to the process shim the way Node's signal handling does:
+ * emit the signal event; when nothing listens and the signal's default
+ * action is fatal, exit with 128 + signo. Returns true when the signal was
+ * delivered (always true — the exit is performed via `process.exit`, which
+ * throws ProcessExit in the worker context).
+ */
+export const deliverProcessSignal = (
+  proc: { emit: (event: string, ...args: unknown[]) => boolean; exit: (code?: number) => unknown },
+  signal: string,
+): void => {
+  const handled = proc.emit(signal);
+  if (handled || !FATAL_SIGNALS.has(signal)) return;
+  const signo = SIGNAL_NUMBERS[signal];
+  if (signo === undefined) return;
+  proc.exit(128 + signo);
 };
 
 type MemUsage = {
@@ -286,6 +491,10 @@ export const createProcessShim = (options: ProcessShimOptions = {}) => {
     tickQueue.push(() => fn(...args));
   };
 
+  const stdin = createStdinStream(options.tty);
+  const stdout = createStdioStream(options.onStdout, options.tty);
+  const stderr = createStdioStream(options.onStderr, options.tty);
+
   const process = Object.assign(new EventEmitter(), {
     // Node's error text says `Cannot delete property 'exitCode' of #<process>`;
     // the object stringifies via its constructor, so name the class.
@@ -387,9 +596,20 @@ export const createProcessShim = (options: ProcessShimOptions = {}) => {
       throw new ProcessExit(process.exitCode ?? 0);
     },
     hrtime,
-    stdout: createStdioStream(options.onStdout),
-    stderr: createStdioStream(options.onStderr),
-    stdin: createStdioStream(),
+    stdout,
+    stderr,
+    stdin,
+    /**
+     * Host-side winsize update (the worker's RESIZE message): refresh
+     * columns/rows on all three stdio streams and emit 'resize' on each —
+     * Node's tty.WriteStream resize event. Host code only; not part of the
+     * public process surface.
+     */
+    _ttyResize: (cols: number, rows: number) => {
+      stdin._setSize(cols, rows);
+      stdout._setSize?.(cols, rows);
+      stderr._setSize?.(cols, rows);
+    },
     umask: () => 0,
     uptime: () => (performance.now() - startedAt) / 1000,
     memoryUsage: Object.assign(memoryUsage, {

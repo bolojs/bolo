@@ -264,3 +264,110 @@ describe("process.exitCode validation", () => {
     );
   });
 });
+
+describe("process stdin / tty / signals", () => {
+  it("stdin queues chunks until a data listener attaches, then flows", async () => {
+    const process = createProcessShim();
+    const stdin = process.stdin as unknown as {
+      _push(c: string | Uint8Array): void;
+      _end(): void;
+    };
+    stdin._push("hello ");
+    stdin._push(new TextEncoder().encode("world\n"));
+    const got: string[] = [];
+    process.stdin.on("data", (d) => got.push(String(d)));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(got.join("")).toBe("hello world\n");
+    let ended = false;
+    process.stdin.on("end", () => {
+      ended = true;
+    });
+    stdin._end();
+    expect(ended).toBe(true);
+  });
+
+  it("stdin pause/resume buffers delivery", async () => {
+    const process = createProcessShim();
+    const stdin = process.stdin as unknown as {
+      _push(c: string): void;
+      pause(): unknown;
+      resume(): unknown;
+    };
+    stdin.pause();
+    stdin._push("a");
+    stdin._push("b");
+    const got: string[] = [];
+    process.stdin.on("data", (d) => got.push(String(d)));
+    await new Promise((r) => setTimeout(r, 0));
+    // 'data' listener flips flowing mode in Node — the queue flushes.
+    expect(got.join("")).toBe("ab");
+  });
+
+  it("tty option marks stdio isTTY with size, setRawMode and resize", () => {
+    const rawModes: boolean[] = [];
+    const process = createProcessShim({
+      tty: { cols: 80, rows: 24, onRawMode: (r) => rawModes.push(r) },
+    });
+    expect(process.stdin.isTTY).toBe(true);
+    expect(process.stdout.isTTY).toBe(true);
+    expect(process.stdout.columns).toBe(80);
+    expect(process.stdout.rows).toBe(24);
+    const resizes: number[] = [];
+    process.stdout.on("resize", () => resizes.push(1));
+    (process.stdin as { setRawMode(f: boolean): unknown }).setRawMode(true);
+    expect(rawModes).toEqual([true]);
+    (process as unknown as { _ttyResize(c: number, r: number): void })._ttyResize(100, 30);
+    expect(process.stdout.columns).toBe(100);
+    expect(process.stdout.rows).toBe(30);
+    expect(process.stdin.columns).toBe(100);
+    expect(resizes).toHaveLength(1);
+  });
+
+  it("without tty, stdin has no setRawMode and stdio isTTY is false", () => {
+    const process = createProcessShim();
+    expect(process.stdin.isTTY).toBe(false);
+    expect(process.stdout.isTTY).toBe(false);
+    expect((process.stdin as unknown as { setRawMode?: unknown }).setRawMode).toBeUndefined();
+  });
+});
+
+describe("deliverProcessSignal", () => {
+  it("emits the signal and exits 128+n when unhandled", async () => {
+    const { deliverProcessSignal } = await import("./process-shim.js");
+    const process = createProcessShim();
+    let exited: number | undefined;
+    process.exit = ((code?: number) => {
+      exited = code;
+      return undefined as never;
+    }) as typeof process.exit;
+    deliverProcessSignal(process, "SIGINT");
+    expect(exited).toBe(130);
+  });
+
+  it("does not exit when a listener handles the signal", async () => {
+    const { deliverProcessSignal } = await import("./process-shim.js");
+    const process = createProcessShim();
+    let got = "";
+    process.on("SIGTERM", () => {
+      got = "term";
+    });
+    deliverProcessSignal(process, "SIGTERM");
+    expect(got).toBe("term");
+  });
+
+  it("ignores non-fatal and unknown signals", async () => {
+    const { deliverProcessSignal } = await import("./process-shim.js");
+    const process = createProcessShim();
+    let exited = false;
+    const origExit = process.exit;
+    process.exit = (() => {
+      exited = true;
+      return undefined as never;
+    }) as typeof process.exit;
+    deliverProcessSignal(process, "SIGWINCH");
+    deliverProcessSignal(process, "SIGKILL");
+    deliverProcessSignal(process, "NOT_A_SIGNAL");
+    expect(exited).toBe(false);
+    void origExit;
+  });
+});
