@@ -103,3 +103,84 @@ describe("node-web-shims: readline", () => {
     expect(lines).toEqual(["partial"]);
   });
 });
+
+describe("node-web-shims: readline terminal/close semantics", () => {
+  class TrackedInput extends EventEmitter {
+    isTTY = false;
+    paused = false;
+    pause(): this {
+      this.paused = true;
+      return this;
+    }
+    resume(): this {
+      this.paused = false;
+      return this;
+    }
+    emitData(chunk: string): void {
+      this.emit("data", chunk);
+    }
+  }
+
+  it("close() pauses input and removes data/end listeners", () => {
+    const input = new TrackedInput();
+    const rli = createInterface({ input: input as never, terminal: false });
+    expect(input.listenerCount("data")).toBe(1);
+    expect(input.listenerCount("end")).toBe(1);
+    rli.close();
+    expect(input.paused).toBe(true);
+    expect(input.listenerCount("data")).toBe(0);
+    expect(input.listenerCount("end")).toBe(0);
+    // Post-close input must not reach the interface.
+    let lines = 0;
+    rli.on("line", () => lines++);
+    input.emitData("ignored\n");
+    expect(lines).toBe(0);
+  });
+
+  it("infers terminal from output.isTTY when the option is omitted", () => {
+    const input = new TrackedInput();
+    const output = new ArrayStream() as unknown as { isTTY: boolean; write(d: string): void };
+    output.isTTY = true;
+    const rli = createInterface({ input: input as never, output: output as never });
+    expect(rli.terminal).toBe(true);
+    const rli2 = createInterface({
+      input: new TrackedInput() as never,
+      output: { write: () => true } as never,
+      terminal: false,
+    });
+    expect(rli2.terminal).toBe(false);
+  });
+
+  it("pty-backed input (isTTY) suppresses Interface echo — the ldisc owns it", () => {
+    const input = new TrackedInput();
+    input.isTTY = true;
+    const written: string[] = [];
+    const output = {
+      isTTY: true,
+      write: (d: string) => {
+        written.push(d);
+        return true;
+      },
+    };
+    const rli = createInterface({ input: input as never, output: output as never });
+    input.emitData("abc\n");
+    expect(rli.terminal).toBe(true);
+    // No Interface echo: the terminal's line discipline already echoed.
+    expect(written).toEqual([]);
+  });
+
+  it("pipe-fed input still echoes in terminal mode", () => {
+    const input = new TrackedInput();
+    const written: string[] = [];
+    const output = {
+      isTTY: true,
+      write: (d: string) => {
+        written.push(d);
+        return true;
+      },
+    };
+    createInterface({ input: input as never, output: output as never });
+    input.emitData("abc\n");
+    expect(written.join("")).toContain("abc");
+  });
+});

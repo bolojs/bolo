@@ -72,6 +72,10 @@ export interface NodeProcessRunOptions {
   sourceMap?: RawBundleSourceMap;
   /** Present when this process runs a worker_threads thread. */
   thread?: { workerData?: unknown; threadId?: number };
+  /** Attach a terminal (pty) to the process's stdio — see ProcRunMessage. */
+  terminal?: { cols: number; rows: number };
+  /** Numeric pid exposed as `process.pid` inside the guest. */
+  numericPid?: number;
 }
 
 export interface NodeProcessCallbacks {
@@ -97,6 +101,18 @@ export class NodeProcess {
   onPortEvent: ((event: string, data: { port: number; url?: string }) => void) | null = null;
   /** Values the process posts up via `parentPort.postMessage`/`process.send`. */
   onThreadMessage: ((value: unknown) => void) | null = null;
+  /**
+   * `process.stdin.setRawMode`/`tty.*Stream.setRawMode` inside the guest —
+   * the host flips its line discipline (pty) to match. Set from
+   * `SpawnOptions.terminal.onRawMode`.
+   */
+  onRawMode: ((raw: boolean) => void) | null = null;
+  /**
+   * Signal that terminated this process when the host killed it
+   * (`kill()`/SIGKILL-class termination reports "SIGKILL"); null for exits
+   * the guest initiated itself.
+   */
+  signalCode: string | null = null;
 
   /** Threads this process spawned via the `thread.*` ops — killed on exit. */
   private readonly spawnedThreads = new Set<{ terminate(): void }>();
@@ -209,6 +225,8 @@ export class NodeProcess {
           return this.onPortEvent?.(msg.event, msg.data);
         case "THREAD_MSG":
           return this.onThreadMessage?.(msg.data);
+        case "TTY_MODE":
+          return this.onRawMode?.(msg.raw);
         case "HEARTBEAT":
           this.missedHeartbeats = 0;
           return;
@@ -233,6 +251,8 @@ export class NodeProcess {
       quiescenceCapMs: deps.quiescenceCapMs,
       sourceMap: opts.sourceMap,
       thread: opts.thread,
+      terminal: opts.terminal,
+      numericPid: opts.numericPid,
     };
     worker.postMessage(run);
     this.startWatchdog();
@@ -244,11 +264,45 @@ export class NodeProcess {
     this.worker?.postMessage({ type: "THREAD_MSG", data: value });
   }
 
-  /** Terminate the worker. Resolves exit as 1 (SIGKILL has no numeric code in
-   * this API; callers that need signal semantics can wrap). */
+  /** Write to the process's stdin (its `process.stdin` 'data' events). */
+  writeInput(data: string | Uint8Array): void {
+    this.worker?.postMessage({ type: "STDIN", data });
+  }
+
+  /** Close the process's stdin (its `process.stdin` 'end' event). */
+  endInput(): void {
+    this.worker?.postMessage({ type: "STDIN_END" });
+  }
+
+  /** Update the attached terminal's winsize; the guest emits 'resize' and SIGWINCH. */
+  resize(cols: number, rows: number): void {
+    this.worker?.postMessage({ type: "RESIZE", cols, rows });
+  }
+
+  /**
+   * Deliver a POSIX signal to the process (`process.kill(pid, sig)`
+   * semantics): the guest emits the signal event and runs Node's default
+   * action (exit 128 + signo) when nothing listens. SIGKILL/SIGSTOP cannot
+   * be caught — they map to `kill()`.
+   */
+  signal(sig: string): void {
+    if (sig === "SIGKILL" || sig === "SIGSTOP") {
+      this.kill();
+      return;
+    }
+    this.worker?.postMessage({ type: "SIGNAL", signal: sig });
+  }
+
+  /**
+   * Terminate the worker — SIGKILL semantics. Resolves exit as 137 with
+   * `signalCode` "SIGKILL" (128 + 9), matching the convention the exec
+   * timeout already uses; a real reclaim, including synchronous infinite
+   * loops.
+   */
   kill(): void {
     this.killed = true;
-    this.finish(1);
+    this.signalCode = "SIGKILL";
+    this.finish(137);
   }
 
   private startWatchdog(): void {

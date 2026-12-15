@@ -21,7 +21,11 @@ let files = [];
 if (readStdin) {
   const chunks = [];
   for await (const c of process.stdin) chunks.push(c);
-  files = chunks.join("").split("\n").map((l) => l.trim()).filter(Boolean);
+  files = chunks
+    .join("")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
 } else {
   const fi = args.indexOf("--files");
   if (fi >= 0) files = args.slice(fi + 1).filter((a) => !a.startsWith("--") && a !== matrixPath);
@@ -45,8 +49,14 @@ const SURFACE_RULES = [
   { pattern: /node-web-shims\/src\/wasi/, surfaces: ["builtin:wasi"] },
   { pattern: /node-web-shims\//, surfaces: ["builtins"] },
   // the bundler: conversion, interop, deferral, builtin-binding all live here
-  { pattern: /wasm-registry\/src\/bundle\.ts/, surfaces: ["conversions", "deferrals", "builtin-resolution", "interop"] },
-  { pattern: /wasm-registry\/src\/bundle-offthread|bundle-worker/, surfaces: ["snapshot-transfer", "worker-bundling"] },
+  {
+    pattern: /wasm-registry\/src\/bundle\.ts/,
+    surfaces: ["conversions", "deferrals", "builtin-resolution", "interop"],
+  },
+  {
+    pattern: /wasm-registry\/src\/bundle-offthread|bundle-worker/,
+    surfaces: ["snapshot-transfer", "worker-bundling"],
+  },
   { pattern: /wasm-registry\/src\/native-addon/, surfaces: ["wasi-bridge", "native-addons"] },
   { pattern: /wasm-registry\//, surfaces: ["bundling"] },
   // install engine
@@ -89,11 +99,18 @@ const intersects = (usage) => {
     if (allSurfaces.has("builtins")) reasons.push(`uses ${b}`);
   }
   const conv = usage.conversions || {};
-  if (allSurfaces.has("conversions") && (conv.cjs > 0 || conv.umd > 0)) reasons.push(`conversions cjs:${conv.cjs} umd:${conv.umd}`);
-  if (allSurfaces.has("deferrals") && ((usage.deferrals || []).length > 0 || (usage.builtinDeferrals || []).length > 0)) {
-    reasons.push(`deferrals ${(usage.deferrals || []).length}+${(usage.builtinDeferrals || []).length}`);
+  if (allSurfaces.has("conversions") && (conv.cjs > 0 || conv.umd > 0))
+    reasons.push(`conversions cjs:${conv.cjs} umd:${conv.umd}`);
+  if (
+    allSurfaces.has("deferrals") &&
+    ((usage.deferrals || []).length > 0 || (usage.builtinDeferrals || []).length > 0)
+  ) {
+    reasons.push(
+      `deferrals ${(usage.deferrals || []).length}+${(usage.builtinDeferrals || []).length}`,
+    );
   }
-  if (allSurfaces.has("interop") && (conv.cjs > 0 || conv.umd > 0 || conv.bareRequires > 0)) reasons.push("interop conversions");
+  if (allSurfaces.has("interop") && (conv.cjs > 0 || conv.umd > 0 || conv.bareRequires > 0))
+    reasons.push("interop conversions");
   return reasons.length > 0 ? reasons : null;
 };
 
@@ -111,6 +128,9 @@ for (const row of rows) {
 // packages without usage data can never be selected by intersection — say so
 // once, because absence is the honest signal to go measure, not a pass.
 const unmeasured = rows.filter((r) => r && r.name && !r.usage && r.status !== "skip").length;
-if (unmeasured > 0) console.error(`note: ${unmeasured} packages carry no usage record yet — they cannot be control-picked`);
+if (unmeasured > 0)
+  console.error(
+    `note: ${unmeasured} packages carry no usage record yet — they cannot be control-picked`,
+  );
 
 console.log(picked.join("\n"));

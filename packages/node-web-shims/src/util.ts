@@ -152,10 +152,7 @@ const STYLE_TEXT_CODES: Record<string, [number, number]> = {
   bgbrightwhite: [107, 49],
 };
 
-export const styleText = (
-  format: string | string[],
-  text: string,
-): string => {
+export const styleText = (format: string | string[], text: string): string => {
   const formats = Array.isArray(format) ? format : [format];
   const parts = formats.map((name) => {
     const codes = STYLE_TEXT_CODES[String(name).toLowerCase()];
@@ -167,7 +164,10 @@ export const styleText = (
     return codes;
   });
   const open = parts.map(([o]) => o).join(";");
-  const close = parts.map(([, c]) => c).reverse().join(";");
+  const close = parts
+    .map(([, c]) => c)
+    .reverse()
+    .join(";");
   return `\x1B[${open}m${String(text)}\x1B[${close}m`;
 };
 

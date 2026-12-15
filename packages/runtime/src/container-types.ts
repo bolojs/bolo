@@ -111,17 +111,52 @@ export interface DirEnt {
 
 // ── Process handle ────────────────────────────────────────────────────
 
+/**
+ * Terminal (pty) attachment for a spawned process. The host owns the line
+ * discipline on its side of `Process.input`/`Process.output`; the guest's
+ * stdio reports isTTY with `cols`×`rows`, `Process.resize` delivers
+ * winsize + SIGWINCH, and `process.stdin.setRawMode` calls inside the guest
+ * surface here through `onRawMode`.
+ */
+export interface TerminalOptions {
+  cols: number;
+  rows: number;
+  /** Guest called `setRawMode(flag)` — flip the host line discipline to match. */
+  onRawMode?: (raw: boolean) => void;
+}
+
 export interface SpawnOptions {
   cwd?: string;
   env?: Record<string, string>;
   timeout?: number;
   httpShimOptions?: { onPortEvent?: (event: string, data: { port: number; url?: string }) => void };
+  /** Attach a terminal to the process's stdio (pty semantics). */
+  terminal?: TerminalOptions;
 }
 
 export interface Process {
   exit: Promise<number>;
   output: ReadableStream<string>;
+  /** Write to the process's stdin; close it to deliver EOF ('end'). */
+  input: WritableStream<Uint8Array | string>;
   kill(): void;
+  /** Update the attached terminal's winsize (no-op without `terminal`). */
+  resize(cols: number, rows: number): void;
+  /**
+   * Deliver a POSIX signal ("SIGINT", "SIGTERM", …) with Node semantics:
+   * the guest emits the signal event and runs its default action (exit
+   * 128 + signo) when nothing listens. "SIGKILL"/"SIGSTOP" cannot be
+   * caught and behave like `kill()`.
+   */
+  signal(signal: string): void;
+  /** Unique numeric pid — also exposed as `process.pid` inside the guest. */
+  readonly pid: number;
+  /**
+   * Signal that terminated the process when the host killed it
+   * (`kill()` reports "SIGKILL"); null for exits the guest initiated —
+   * including signal-driven exits, which surface as exit code 128 + signo.
+   */
+  signalCode: string | null;
 }
 
 // ── Watcher ───────────────────────────────────────────────────────────

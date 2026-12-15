@@ -116,10 +116,12 @@ export const snapshotVfsTree = async (
         ).lstatSync(full);
         if (lst.isSymbolicLink()) {
           try {
-            links[full] = (vfs.hot as unknown as { readlinkSync: (p: string) => string })
-              .readlinkSync(full) as string;
+            links[full] = (
+              vfs.hot as unknown as { readlinkSync: (p: string) => string }
+            ).readlinkSync(full) as string;
           } catch {
-            /* unreadable link target — skip */ }
+            /* unreadable link target — skip */
+          }
           continue;
         }
       } catch {

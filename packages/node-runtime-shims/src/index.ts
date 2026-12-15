@@ -54,8 +54,18 @@ export type {
   WorkerSpawnSpec,
   WorkerLike,
 } from "./child-process-shim.js";
-export { createProcessShim, ProcessExit, BOLO_NODE_VERSION } from "./process-shim.js";
-export type { ProcessShim, ProcessShimOptions } from "./process-shim.js";
+export {
+  createProcessShim,
+  deliverProcessSignal,
+  ProcessExit,
+  BOLO_NODE_VERSION,
+} from "./process-shim.js";
+export type {
+  ProcessShim,
+  ProcessShimOptions,
+  ProcessTtyOptions,
+  StdinStream,
+} from "./process-shim.js";
 export { createModuleShim } from "./module-shim.js";
 export type { ModuleShim, ModuleShimOptions } from "./module-shim.js";
 export { nodeRuntimeShims } from "./vite-plugin.js";

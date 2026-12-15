@@ -27,7 +27,7 @@ import { joinShellArgs, splitShellArgs } from "./shell-words.js";
 import { superviseRun } from "./supervise-run.js";
 import { NodeProcess } from "./node-process.js";
 import { DEFAULT_SAB_BYTES } from "./sync-channel.js";
-import { snapshotEnv } from "./env-snapshot.js";
+import { snapshotEnv, wrapEnv } from "./env-snapshot.js";
 import type { SyncServer } from "./sync-channel.js";
 
 declare global {
@@ -47,6 +47,14 @@ declare global {
           clearInterval: (t: unknown) => unknown;
           setImmediate?: (fn: (...a: unknown[]) => void, ...rest: unknown[]) => unknown;
           clearImmediate?: (t: unknown) => unknown;
+        };
+        /** tty_wrap binding published by process workers that own a terminal —
+         * see node-web-shims/src/tty.ts. */
+        ttyWrap?: {
+          isTTY?: (fd: number) => boolean;
+          windowSize?: (fd: number) => [number, number];
+          setRawMode?: (fd: number, raw: boolean) => unknown;
+          TTY?: new (fd: number, ctx?: { code?: number }) => unknown;
         };
       }
     | undefined;
@@ -88,6 +96,16 @@ interface OutputCallbacks {
   /** Opaque tag identifying this execution; `kill(tag)` terminates a process
    * worker started under it. */
   tag?: unknown;
+  /** Spawn-time environment for node apps (SpawnOptions.env). */
+  env?: Record<string, string>;
+  /** Terminal (pty) attachment for node apps (SpawnOptions.terminal). */
+  terminal?: {
+    cols: number;
+    rows: number;
+    onRawMode?: (raw: boolean) => void;
+  };
+  /** Numeric pid exposed as `process.pid` inside the guest. */
+  pid?: number;
 }
 
 export interface ShellDeps {
@@ -280,6 +298,17 @@ export class ShellService {
    */
   private killedTags = new Set<unknown>();
   /**
+   * Host → process control messages that arrived while the command was
+   * still bundling (no NodeProcess registered under the tag yet). Flushed
+   * in runNodeAppInWorker once the worker exists; bounded so a non-node
+   * command can't grow them forever.
+   */
+  private readonly pendingInput = new Map<unknown, Array<string | Uint8Array>>();
+  private readonly pendingInputEnded = new Set<unknown>();
+  private readonly pendingResize = new Map<unknown, { cols: number; rows: number }>();
+  private readonly pendingSignals = new Map<unknown, string[]>();
+  private static readonly PENDING_INPUT_CAP = 256;
+  /**
    * Warmed `.node` → WASM-variant exports, populated lazily by
    * `ensureWasmAddons()` the first time a bundle contains a `.node` require.
    * The map is mutated in place so the synchronous `nativeAddonLoader`
@@ -322,6 +351,9 @@ export class ShellService {
     const callbacks: OutputCallbacks = {
       // Carried through so runNodeAppInWorker can register the process for kill(tag).
       tag: output?.tag,
+      env: output?.env,
+      terminal: output?.terminal,
+      pid: output?.pid,
       stdout: (data: string) => {
         stdoutChunks.push(data);
         output?.stdout?.(data);
@@ -337,6 +369,10 @@ export class ShellService {
       if (output?.tag !== undefined) {
         this.processes.delete(output.tag);
         this.killedTags.delete(output.tag);
+        this.pendingInput.delete(output.tag);
+        this.pendingInputEnded.delete(output.tag);
+        this.pendingResize.delete(output.tag);
+        this.pendingSignals.delete(output.tag);
       }
       return {
         stdout: stdoutChunks.join(""),
@@ -347,6 +383,10 @@ export class ShellService {
       if (output?.tag !== undefined) {
         this.processes.delete(output.tag);
         this.killedTags.delete(output.tag);
+        this.pendingInput.delete(output.tag);
+        this.pendingInputEnded.delete(output.tag);
+        this.pendingResize.delete(output.tag);
+        this.pendingSignals.delete(output.tag);
       }
       const message = err instanceof Error ? err.message : String(err);
       callbacks.stderr(message);
@@ -394,6 +434,82 @@ export class ShellService {
       }
     }
     return procs.length;
+  }
+
+  /**
+   * Write to a running process's stdin. When the command is still bundling
+   * (no worker registered under `tag` yet) the chunk is queued and flushed
+   * when the process starts; capped so non-process commands can't grow it.
+   */
+  writeInput(tag: unknown, data: string | Uint8Array): void {
+    const proc = this.processes.get(tag);
+    if (proc) {
+      proc.writeInput(data);
+      return;
+    }
+    const queue = this.pendingInput.get(tag) ?? [];
+    if (queue.length < ShellService.PENDING_INPUT_CAP) queue.push(data);
+    this.pendingInput.set(tag, queue);
+  }
+
+  /** Close a running process's stdin (its 'end' event). */
+  endInput(tag: unknown): void {
+    const proc = this.processes.get(tag);
+    if (proc) {
+      proc.endInput();
+      return;
+    }
+    this.pendingInputEnded.add(tag);
+  }
+
+  /** Update a running process's terminal winsize (resize + SIGWINCH inside). */
+  resizeProcess(tag: unknown, cols: number, rows: number): void {
+    const proc = this.processes.get(tag);
+    if (proc) {
+      proc.resize(cols, rows);
+      return;
+    }
+    this.pendingResize.set(tag, { cols, rows });
+  }
+
+  /**
+   * Deliver a POSIX signal to a running process. Queued like stdin while the
+   * command bundles; SIGKILL/SIGSTOP before the worker exists abort the
+   * spawn through killedTags (same path kill(tag) takes).
+   */
+  signalProcess(tag: unknown, sig: string): void {
+    const proc = this.processes.get(tag);
+    if (proc) {
+      proc.signal(sig);
+      return;
+    }
+    if (sig === "SIGKILL" || sig === "SIGSTOP") {
+      this.killedTags.add(tag);
+      return;
+    }
+    const queue = this.pendingSignals.get(tag) ?? [];
+    queue.push(sig);
+    this.pendingSignals.set(tag, queue);
+  }
+
+  /** Flush host → process control messages queued while the worker booted. */
+  private flushPendingControls(tag: unknown, proc: NodeProcess): void {
+    const input = this.pendingInput.get(tag);
+    if (input) {
+      this.pendingInput.delete(tag);
+      for (const chunk of input) proc.writeInput(chunk);
+    }
+    if (this.pendingInputEnded.delete(tag)) proc.endInput();
+    const resize = this.pendingResize.get(tag);
+    if (resize) {
+      this.pendingResize.delete(tag);
+      proc.resize(resize.cols, resize.rows);
+    }
+    const signals = this.pendingSignals.get(tag);
+    if (signals) {
+      this.pendingSignals.delete(tag);
+      for (const sig of signals) proc.signal(sig);
+    }
   }
 
   /** Resolve a user-supplied path against the workdir. */
@@ -475,7 +591,8 @@ export class ShellService {
     const topic = args[0];
     if (topic === "node" || topic === "bun") output.stdout(NODE_USAGE);
     else if (topic === "npm") output.stdout(NPM_USAGE);
-    else if (topic === "pm" || topic === "pnpm" || topic === "bun" || topic === "yarn") output.stdout(PM_USAGE);
+    else if (topic === "pm" || topic === "pnpm" || topic === "bun" || topic === "yarn")
+      output.stdout(PM_USAGE);
     else if (topic === "npx") output.stdout(NPX_USAGE);
     else output.stdout(HELP_TEXT);
     return Promise.resolve(0);
@@ -588,7 +705,14 @@ export class ShellService {
         continue;
       }
       if (arg.startsWith("-") && arg !== "-") {
-        if (arg === "-D" || arg === "--save-dev" || arg === "-E" || arg === "--save-exact" || arg === "-P" || arg === "--save-prod") {
+        if (
+          arg === "-D" ||
+          arg === "--save-dev" ||
+          arg === "-E" ||
+          arg === "--save-exact" ||
+          arg === "-P" ||
+          arg === "--save-prod"
+        ) {
           flags.add(arg);
         } else {
           unknownFlags.push(arg);
@@ -649,7 +773,9 @@ export class ShellService {
             `  ${label} (${specs.length} pkg${specs.length > 1 ? "s" : ""}): cold ${coldMs.toFixed(0)}ms warm ${warmMs.toFixed(1)}ms\n`,
           );
         } catch (err) {
-          output.stderr(`  ${label}: failed — ${err instanceof Error ? err.message : String(err)}\n`);
+          output.stderr(
+            `  ${label}: failed — ${err instanceof Error ? err.message : String(err)}\n`,
+          );
           return 1;
         }
       }
@@ -825,11 +951,25 @@ export class ShellService {
     proc.onStdout = output.stdout;
     proc.onStderr = output.stderr;
     proc.onPortEvent = onPortEvent;
+    proc.onRawMode = output.terminal?.onRawMode ?? null;
     if (output.tag !== undefined) this.processes.set(output.tag, proc);
     void proc.exit.finally(() => {
       if (output.tag !== undefined) this.processes.delete(output.tag);
     });
-    proc.run({ code, filename: entry, args, cwd: this.cwd, sourceMap: map });
+    proc.run({
+      code,
+      filename: entry,
+      args,
+      env: output.env,
+      cwd: this.cwd,
+      sourceMap: map,
+      terminal: output.terminal
+        ? { cols: output.terminal.cols, rows: output.terminal.rows }
+        : undefined,
+      numericPid: output.pid,
+    });
+    // stdin/resize/signal calls that landed while the bundle resolved.
+    if (output.tag !== undefined) this.flushPendingControls(output.tag, proc);
     return proc;
   }
 
@@ -1016,7 +1156,12 @@ export class ShellService {
       tapUsage(
         useOffthread
           ? bundleEntryOffthread(entry, { vfs: this.deps.vfs, cwd: this.cwd, getShim })
-          : bundleEntry(entry, { vfs: this.deps.vfs, cwd: this.cwd, getShim, usage: createUsage() }),
+          : bundleEntry(entry, {
+              vfs: this.deps.vfs,
+              cwd: this.cwd,
+              getShim,
+              usage: createUsage(),
+            }),
       ),
       new Promise<never>((_resolve, reject) => {
         bundleTimer = setTimeout(() => {
@@ -1103,6 +1248,22 @@ export class ShellService {
         sandbox: this.deps.swSandbox,
         shims,
       };
+
+      // SpawnOptions.env / numeric pid / terminal env defaults on the
+      // main-realm path — the worker path installs the same values from
+      // PROC_RUN. Terminal stdio, stdin bytes and resize/signal need the
+      // worker channel and are unsupported on this fallback.
+      const mainProc = shims.process as {
+        env?: Record<string, string>;
+        pid?: number;
+      };
+      if (output.env) mainProc.env = wrapEnv(snapshotEnv(output.env));
+      if (output.pid !== undefined) mainProc.pid = output.pid;
+      if (output.terminal && mainProc.env) {
+        mainProc.env.TERM ??= "xterm-256color";
+        mainProc.env.COLUMNS ??= String(output.terminal.cols);
+        mainProc.env.LINES ??= String(output.terminal.rows);
+      }
 
       const { code, warnings, map } = await spec.loadCode();
       for (const warning of warnings ?? []) output.stderr(`[bundle warning] ${warning}\n`);

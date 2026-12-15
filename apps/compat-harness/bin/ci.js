@@ -74,7 +74,6 @@ const runCli = (args) =>
     child.on("close", (code, signal) => resolve({ code, signal, stderr }));
   });
 
-
 const ENVIRONMENTAL_SIGNATURE =
   /timed out|never settled|out of memory|target closed|browser (process )?crash|webassembly.memory/i;
 

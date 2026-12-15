@@ -15,7 +15,7 @@ import {
   type WasmRegistry,
   type ShellService,
 } from "./child-process-shim.js";
-import { createProcessShim, type ProcessShim } from "./process-shim.js";
+import { createProcessShim, type ProcessShim, type ProcessTtyOptions } from "./process-shim.js";
 import {
   createWorkerThreadsBackend,
   spawnedProcessToWorkerLike,
@@ -190,6 +190,8 @@ export interface LiveShimRegistryOptions {
   readonly argv?: string[];
   readonly onStdout?: (data: string) => void;
   readonly onStderr?: (data: string) => void;
+  /** Attach a terminal (pty) to the process's stdio — see ProcessTtyOptions. */
+  readonly tty?: ProcessTtyOptions;
   readonly tcpRelay?: { url: string };
   readonly dohEndpoint?: string;
   /**
@@ -312,6 +314,7 @@ export const createLiveShimRegistry = (
     argv: options.argv,
     onStdout: options.onStdout,
     onStderr: options.onStderr,
+    tty: options.tty,
     // `process.getBuiltinModule("fs/promises")` and friends: try the
     // registry key first ("timers/promises" is a real key), then walk the
     // "<top>/<sub>" path off the top-level shim ("fs/promises" → fs.promises,

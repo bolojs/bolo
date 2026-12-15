@@ -437,7 +437,9 @@ export class PackageManager {
     if (!pkg.resolvedUrl) {
       throw new Error(`No resolved URL for ${pkg.name}@${pkg.version}`);
     }
-    const res = await this.fetchFn(pkg.resolvedUrl, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    const res = await this.fetchFn(pkg.resolvedUrl, {
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
     if (!res.ok) {
       throw new Error(`Failed to fetch ${pkg.resolvedUrl}: ${res.status}`);
     }

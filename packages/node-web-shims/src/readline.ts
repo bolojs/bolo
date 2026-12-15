@@ -7,13 +7,18 @@ export * from "unenv/node/readline";
 export interface ReadableLike {
   on(event: "data", listener: (chunk: unknown) => void): unknown;
   on(event: "end", listener: () => void): unknown;
+  off?(event: "data" | "end", listener: (...args: never[]) => void): unknown;
+  removeListener?(event: "data" | "end", listener: (...args: never[]) => void): unknown;
   pause?: () => unknown;
   resume?: () => unknown;
+  /** True when the input is a tty/pty — its line discipline owns echo. */
+  isTTY?: boolean;
 }
 
 /** Minimal structural shape of the output stream readline echoes to. */
 export interface WritableLike {
   write(chunk: string): unknown;
+  isTTY?: boolean;
 }
 
 export interface InterfaceOptions {
@@ -48,19 +53,28 @@ export class Interface extends EventEmitter {
   private processing = false;
   private closed = false;
   private readonly crlfDelay: number;
+  /** Echo is owned by the terminal's line discipline when input is a tty. */
+  private readonly ptyEcho: boolean;
+  private readonly onData: (chunk: unknown) => void;
+  private readonly onEnd: () => void;
 
   constructor(options: InterfaceOptions) {
     super();
     this.input = options.input;
     this.output = options.output;
-    this.terminal = options.terminal === true;
+    // Node infers `terminal` from the output stream's isTTY when the option
+    // is not given explicitly.
+    this.terminal = options.terminal ?? this.output?.isTTY === true;
     this.crlfDelay = options.crlfDelay ?? 100;
-    this.input.on("data", (chunk) => {
+    this.ptyEcho = this.input.isTTY === true;
+    this.onData = (chunk) => {
       this.write(String(chunk));
-    });
-    this.input.on("end", () => {
+    };
+    this.onEnd = () => {
       this.close();
-    });
+    };
+    this.input.on("data", this.onData);
+    this.input.on("end", this.onEnd);
     this.input.resume?.();
   }
 
@@ -91,7 +105,10 @@ export class Interface extends EventEmitter {
       this.buffer += text;
       return true;
     }
-    if (this.terminal && this.output) {
+    // A pty-backed input already echoes through the terminal's line
+    // discipline — echoing here too would double every keystroke. Pipe-fed
+    // input still gets Interface echo in terminal mode, matching Node.
+    if (this.terminal && this.output && !this.ptyEcho) {
       this.output.write(text.replace(/\r?\n/g, "\r\n"));
     }
     this.buffer += text;
@@ -115,6 +132,12 @@ export class Interface extends EventEmitter {
   close(): void {
     if (this.closed) return;
     this.closed = true;
+    // Node's Interface.close pauses the input and drops its listeners — a
+    // closed interface must not keep the process alive on a flowing stdin.
+    this.input.pause?.();
+    const off = this.input.off ?? this.input.removeListener;
+    off?.call(this.input, "data", this.onData);
+    off?.call(this.input, "end", this.onEnd);
     if (this.buffer.length > 0) {
       const line = this.buffer;
       this.buffer = "";

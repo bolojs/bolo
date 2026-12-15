@@ -115,9 +115,13 @@ describe("wisp transport", () => {
   it("surfaces non-zero CLOSE reasons as errors", async () => {
     const transport = freshTransport();
     let surfaced: Error | undefined;
-    const conn = await transport.connect({ host: "a.test", port: 80 } as never, () => {}, (e) => {
-      surfaced = e;
-    });
+    const conn = await transport.connect(
+      { host: "a.test", port: 80 } as never,
+      () => {},
+      (e) => {
+        surfaced = e;
+      },
+    );
     const ws = MockWebSocket.instances[0]!;
     const streamId = frameStreamId(ws.sent[0]!);
     ws.receive(0x04, streamId, new Uint8Array([0x02]));
@@ -129,8 +133,13 @@ describe("wisp transport", () => {
 
   it("rejects listen as not expressible in the protocol", async () => {
     const transport = freshTransport();
-    await expect(transport.listen(8080, "0.0.0.0", () => {}, () => {})).rejects.toThrow(
-      /not expressible/,
-    );
+    await expect(
+      transport.listen(
+        8080,
+        "0.0.0.0",
+        () => {},
+        () => {},
+      ),
+    ).rejects.toThrow(/not expressible/);
   });
 });

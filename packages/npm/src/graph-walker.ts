@@ -147,7 +147,13 @@ export const walkDependencies = async (
         // real npm install of the same root package works.
         for (const [depName, depRange] of Object.entries(resolved.peerDependencies)) {
           if (resolved.peerDependenciesMeta?.[depName]?.optional) continue;
-          deferredPeers.push({ name: depName, range: depRange, optional: false, parentKey: key, peer: true });
+          deferredPeers.push({
+            name: depName,
+            range: depRange,
+            optional: false,
+            parentKey: key,
+            peer: true,
+          });
         }
       }),
     );
